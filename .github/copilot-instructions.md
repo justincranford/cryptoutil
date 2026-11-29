@@ -57,7 +57,6 @@ See [.github/skills/README.md](.github/skills/README.md) for the full catalogue.
 | File | Description |
 |------|-------------|
 | [01-01.terminology](.github/instructions/01-01.terminology.instructions.md) | RFC 2119 keywords (MUST, SHOULD, MAY, CRITICAL) |
-| [01-02.beast-mode](.github/instructions/01-02.beast-mode.instructions.md) | Continuous work directive |
 | [02-01.architecture](.github/instructions/02-01.architecture.instructions.md) | Architecture, service template, and HTTPS patterns |
 | [02-02.versions](.github/instructions/02-02.versions.instructions.md) | Version requirements |
 | [02-03.observability](.github/instructions/02-03.observability.instructions.md) | Observability and monitoring |

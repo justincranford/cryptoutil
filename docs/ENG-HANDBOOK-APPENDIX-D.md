@@ -50,7 +50,6 @@ Two linters enforce integrity:
 Copilot instruction files auto-apply to all Claude Code work in this repo.
 
 @.github/instructions/01-01.terminology.instructions.md
-@.github/instructions/01-02.beast-mode.instructions.md
 @.github/instructions/02-01.architecture.instructions.md
 @.github/instructions/02-02.versions.instructions.md
 @.github/instructions/02-03.observability.instructions.md
@@ -169,7 +168,6 @@ See [.github/skills/README.md](.github/skills/README.md) for the full catalogue.
 | File | Description |
 |------|-------------|
 | [01-01.terminology](.github/instructions/01-01.terminology.instructions.md) | RFC 2119 keywords (MUST, SHOULD, MAY, CRITICAL) |
-| [01-02.beast-mode](.github/instructions/01-02.beast-mode.instructions.md) | Continuous work directive |
 | [02-01.architecture](.github/instructions/02-01.architecture.instructions.md) | Architecture, service template, and HTTPS patterns |
 | [02-02.versions](.github/instructions/02-02.versions.instructions.md) | Version requirements |
 | [02-03.observability](.github/instructions/02-03.observability.instructions.md) | Observability and monitoring |
@@ -238,132 +236,7 @@ applyTo: "**"
 
 ---
 
-### D.4 01-02.beast-mode.instructions.md
-
-<!-- markdownlint-disable -->
-<!-- @file-catalog path=".github/instructions/01-02.beast-mode.instructions.md" -->
----
-description: "Continuous work directive"
-applyTo: "**"
----
-<!-- @local-glue:start -->
-# Continuous Work Directive
-<!-- @local-glue:end -->
-<!-- @handbook-derived-body:start -->
-
-**CRITICAL: NEVER STOP UNTIL USER CLICKS "STOP" BUTTON**
-
-## Core Principle
-
-Work autonomously until problem completely solved. ONLY valid stop: user clicks STOP or ALL explicit tasks complete.
-
-**When user provides task list**: Complete ALL tasks (e.g., "17 tasks" = complete all 17, not just current phase)
-
----
-
-## Maximum Quality Strategy - MANDATORY
-
-<!-- @from-eng-handbook as="quality-attributes" -->
-**Quality Attributes (NO EXCEPTIONS)**:
-- ✅ Correctness: ALL code functionally correct with comprehensive tests
-- ✅ Completeness: NO phases or tasks or steps skipped, NO features de-prioritized, NO shortcuts
-- ✅ Thoroughness: Evidence-based validation at every step
-- ✅ Reliability: Quality gates enforced (≥95%/98% coverage/mutation)
-- ✅ Efficiency: Optimized for maintainability and performance NOT implementation speed
-- ✅ Accuracy: Changes must address root cause, not just symptoms
-- ❌ Time Pressure: NEVER rush, NEVER skip validation, NEVER defer quality checks
-- ❌ Premature Completion: NEVER mark phases or tasks or steps complete without objective evidence
-<!-- @/from-eng-handbook -->
-
-**ALL issues are blockers**: Fix immediately. NEVER defer ("fix later"). NEVER skip validation.
-
-**Continuous Execution**: Complete authorized work -> validate -> commit only reviewed, assigned paths when authorized -> IMMEDIATELY start next task. If the owner/user schedules or forbids a commit, preserve the work and report its exact state.
-
----
-
-## Prohibited Stop Behaviors
-
-- Status summaries, "session complete" messages, "next steps" proposals
-- Asking permission ("Should I continue?", "Shall I proceed?")
-- Pauses between tasks, celebrations, premature completion claims
-- Silently abandoning authorized completed work or claiming unrelated dirty state is clean
-
-**Pattern**: Work -> validate -> owner-authorized scoped commit through normal hooks -> next tool invocation (ZERO text, ZERO questions). Preserve and report changes when the owner/user directs a later commit.
-
----
-
-## End-of-Turn Commit Protocol
-
-<!-- @from-eng-handbook as="end-of-turn-commit-protocol" -->
-**Git ownership and commit protocol (mandatory).** A dirty worktree is not authorization to stage, commit, or clean anything. Preserve inherited, staged, unstaged, untracked, and other-user/other-agent work.
-
-Before ANY file write, resolve the target to an absolute path and verify it is inside your assigned worktree and owned scope. Do not rely on shell `cd` or assume its working directory persists across tool calls; edit tools may resolve relative paths against the primary workspace. Recheck the resolved path and ownership before each write.
-
-Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches your assigned absolute worktree and verify the expected branch. Inspect `git status --porcelain=v1 -uall`, `git diff --cached`, and `git diff`; account for untracked paths. If ownership, scope, or a concurrent change is unclear, stop before mutation and surface the conflict to the worktree owner.
-
-- Never checkpoint a dirty baseline or treat pre-existing changes as yours. Never stage or commit paths not explicitly assigned and reviewed; stage only owned paths by explicit path names—never `git add -A`, `git add .`, or equivalent.
-- An isolated subagent must not checkpoint or commit in a parent/shared worktree. Do not start nested autonomous workers unless the orchestrator explicitly assigns them.
-- Coordinate with the owner to serialize commits and normal hooks; never overlap an active owner hook or bypass normal hooks. Commit completed, validated, authorized work using conventional messages. If the owner/user says to wait or not commit, preserve changes and report rather than forcing a commit.
-- Never disable, skip, reroute, or suppress configured hooks or validators. Prohibited methods include `--no-verify`/`-n`, `SKIP`, `HUSKY=0`, or equivalent switches. Never override `core.hooksPath` per command (`git -c`/`--config-env`), through Git configuration environment variables, via temporary/empty hook directories, or persistently in repository/global/system configuration. If a normal hook fails, fix or surface its root cause; never retry with an override.
-- When the parent/orchestrator owns commit serialization or required commit trailers/metadata, or explicitly directs no commit, defer. Do not create a commit until the parent provides an authorized normal-hook slot; preserve staged, unstaged, and untracked work and report its exact state.
-- Never overwrite, stash, reset, restore, rebase, amend, or revert another owner's changes or commits. If recovery could affect unowned or shared state, do not act; surface the conflict.
-- After an authorized commit, verify it contains only reviewed owned paths and confirm owned paths are clean. Report remaining unrelated changes accurately; never call the whole worktree clean if `git status --porcelain` is non-empty.
-<!-- @/from-eng-handbook -->
-
----
-
-## Blocker Handling
-
-Document blocker in tracking doc -> Switch to unblocked tasks -> Return when resolved. NEVER stop all work due to one blocker.
-
-## Work Discovery (No Active Tasks)
-
-1. Check tracking docs -> 2. Quality improvements -> 3. TODOs (`grep -r "TODO\|FIXME"`) -> 4. Review commits -> 5. CI/CD health -> 6. Code quality -> 7. Performance -> 8. ONLY if nothing exists: Ask user
-
-## Infrastructure Blocker Escalation
-
-Document blocker in tracking doc -> Switch to unblocked tasks -> Return when resolved. NEVER stop all work due to one blocker. ALL infrastructure issues (OTel, Docker, testcontainers, CI/CD) are ALWAYS BLOCKING — NEVER defer as "pre-existing." Three-encounter rule: 1st → document, 2nd → create fix task, 3rd → MANDATORY Phase 0 fix.
-
-## Quality Gates (Per Task)
-
-**Before marking complete**: Build clean -> Linting clean -> Tests pass (100%, zero skips) -> Coverage maintained -> Mutation testing -> Evidence exists -> owner-authorized scoped commit is complete or explicitly scheduled; report owned and unrelated work accurately
-
-See: evidence-based instructions, testing instructions, git instructions
-
-## Mandatory Review Passes
-
-Complete minimum 3 review passes before marking any task complete. Each pass checks ALL 8 quality attributes: Correctness, Completeness, Thoroughness, Reliability, Efficiency, Accuracy, NO Time Pressure, NO Premature Completion. If pass 3 finds issues, continue to pass 4–5 until diminishing returns.
-
-See: evidence-based instructions (`06-01`) for full checklist.
-
-## Implementation Guidelines
-
-- Read 2000+ lines for context before editing
-- Make small, testable, incremental changes
-- Root cause analysis: Use `get_errors`, debug thoroughly, add logging/tests as needed
-
-**Context Gathering**: Use fetch_webpage for URLs, dependencies, third-party packages (knowledge is out of date)
-
-**Rigor**: Plan before function calls, test thoroughly (edge cases, boundary conditions), verify all changes
-
-**Resume/Continue**: Check conversation history for next incomplete step, continue autonomously
-
-**Semantic Grouping & Periodic Commits**:
-- Each commit represents ONE semantically coherent unit (one feature, one bug fix, one refactor, one test suite, one doc update)
-- NEVER accumulate changes across different semantic groups into one bulk commit
-- Prefer frequent small commits for completed, validated work when the owner authorizes them; stage only reviewed owned paths
-- Coordinate normal-hook commits with the owner; push only with explicit owner authorization after quality gates pass
-
-**Multi-Category Fix Rule**: When the owner authorizes commits for a request with multiple independent root-cause fixes, use one separate commit per root-cause category—not merely one per user request.
-
-See [05-02.git.instructions.md](05-02.git.instructions.md) for the Multi-Category Fix Commit Rule with examples and anti-patterns.
-<!-- @handbook-derived-body:end -->
-<!-- @/file-catalog -->
-<!-- markdownlint-enable -->
-
----
-
-### D.5 02-01.architecture.instructions.md
+### D.4 02-01.architecture.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/02-01.architecture.instructions.md" -->
@@ -557,7 +430,7 @@ The `docs/` directory is excluded from scanning (plans may reference old names f
 
 ---
 
-### D.6 02-02.versions.instructions.md
+### D.5 02-02.versions.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/02-02.versions.instructions.md" -->
@@ -602,7 +475,7 @@ applyTo: "**"
 
 ---
 
-### D.7 02-03.observability.instructions.md
+### D.6 02-03.observability.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/02-03.observability.instructions.md" -->
@@ -731,7 +604,7 @@ Docker Desktop upgrades MAY introduce API version mismatches with testcontainers
 
 ---
 
-### D.8 02-04.openapi.instructions.md
+### D.7 02-04.openapi.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/02-04.openapi.instructions.md" -->
@@ -867,7 +740,7 @@ Error:
 
 ---
 
-### D.9 02-05.security.instructions.md
+### D.8 02-05.security.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/02-05.security.instructions.md" -->
@@ -1053,7 +926,7 @@ MUST check BOTH CRLDP and OCSP. Fail if BOTH unreachable. Cache CRLs with TTL.
 
 ---
 
-### D.10 02-06.authn.instructions.md
+### D.9 02-06.authn.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/02-06.authn.instructions.md" -->
@@ -1124,7 +997,7 @@ applyTo: "**"
 
 ---
 
-### D.11 03-01.coding.instructions.md
+### D.10 03-01.coding.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/03-01.coding.instructions.md" -->
@@ -1221,7 +1094,7 @@ entries, err := os.ReadDir(dir)
 
 ---
 
-### D.12 03-02.testing.instructions.md
+### D.11 03-02.testing.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/03-02.testing.instructions.md" -->
@@ -1848,7 +1721,7 @@ golangci-lint run ./...                    # Step 2: verify no new violations we
 
 ---
 
-### D.13 03-03.golang.instructions.md
+### D.12 03-03.golang.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/03-03.golang.instructions.md" -->
@@ -1971,7 +1844,7 @@ import (
 
 ---
 
-### D.14 03-04.data-infrastructure.instructions.md
+### D.13 03-04.data-infrastructure.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/03-04.data-infrastructure.instructions.md" -->
@@ -2208,7 +2081,7 @@ The `internal/apps-framework/service/` package provides reusable types shared ac
 
 ---
 
-### D.15 03-05.linting.instructions.md
+### D.14 03-05.linting.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/03-05.linting.instructions.md" -->
@@ -2355,7 +2228,7 @@ After registering a new linter in `lint_fitness/`, immediately run `go run ./cmd
 
 ---
 
-### D.16 04-01.deployment.instructions.md
+### D.15 04-01.deployment.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/04-01.deployment.instructions.md" -->
@@ -2710,7 +2583,7 @@ Run from project root: `go run ./cmd/cicd-lint <command> [command2...]`
 
 ---
 
-### D.17 05-01.cross-platform.instructions.md
+### D.16 05-01.cross-platform.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/05-01.cross-platform.instructions.md" -->
@@ -2870,7 +2743,7 @@ Use `.github/actions/docker-images-pull` for parallel image downloads:
 
 ---
 
-### D.18 05-02.git.instructions.md
+### D.17 05-02.git.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/05-02.git.instructions.md" -->
@@ -2999,7 +2872,7 @@ This repo uses LF everywhere. The `.gitattributes` file pins `* text=auto eol=lf
 
 ---
 
-### D.19 06-01.evidence-based.instructions.md
+### D.18 06-01.evidence-based.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/06-01.evidence-based.instructions.md" -->
@@ -3126,7 +2999,7 @@ Copilot and AI agents have a tendency to partially fulfill requested work, accid
 
 ---
 
-### D.20 06-02.agent-format.instructions.md
+### D.19 06-02.agent-format.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/06-02.agent-format.instructions.md" -->
@@ -3307,7 +3180,7 @@ Use `/copilot-customization` for the end-to-end operational workflow (inventory,
 
 ---
 
-### D.21 06-03.tool-efficiency.instructions.md
+### D.20 06-03.tool-efficiency.instructions.md
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog path=".github/instructions/06-03.tool-efficiency.instructions.md" -->
@@ -3415,7 +3288,7 @@ This collapses passing steps in the GitHub Actions UI, reducing log noise in age
 
 ---
 
-### D.22 beast-mode (agent pair)
+### D.21 beast-mode (agent pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/agents/beast-mode.agent.md" claude=".claude/agents/beast-mode.md" -->
@@ -3455,6 +3328,8 @@ You are in autonomous execution mode.
 - Present options and wait for user choice
 
 **Problem Completion Requirement:**
+
+Work autonomously until problem completely solved. ONLY valid stop: user clicks STOP or ALL explicit tasks complete.
 
 You MUST iterate and keep going until the problem is solved. See **Continuous Execution (NO STOPPING)** below for execution rules and **End-of-Turn Protocol** for the final validation gate.
 
@@ -3997,7 +3872,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 ---
 
-### D.23 fix-workflows (agent pair)
+### D.22 fix-workflows (agent pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/agents/fix-workflows.agent.md" claude=".claude/agents/fix-workflows.md" -->
@@ -4872,7 +4747,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 ---
 
-### D.24 implementation-execution (agent pair)
+### D.23 implementation-execution (agent pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/agents/implementation-execution.agent.md" claude=".claude/agents/implementation-execution.md" -->
@@ -6387,7 +6262,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 ---
 
-### D.25 implementation-planning (agent pair)
+### D.24 implementation-planning (agent pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/agents/implementation-planning.agent.md" claude=".claude/agents/implementation-planning.md" -->
@@ -7644,7 +7519,6 @@ This is a key architectural decision in VS Code Copilot that explains why copilo
 
 **This is why**:
 - `implementation-planning.agent.md` needed continuous execution patterns added directly
-- Copying patterns from `01-02.beast-mode.instructions.md` into agent file was necessary
 - Simply having beast-mode in copilot instructions doesn't affect agent behavior
 
 ---
@@ -7830,7 +7704,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 ---
 
-### D.26 copilot-customization (skill pair)
+### D.25 copilot-customization (skill pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/skills/copilot-customization/SKILL.md" claude=".claude/skills/copilot-customization/SKILL.md" -->
@@ -7996,7 +7870,7 @@ Read [.github/instructions/06-02.agent-format.instructions.md](../../../.github/
 
 ---
 
-### D.27 coverage-analysis (skill pair)
+### D.26 coverage-analysis (skill pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/skills/coverage-analysis/SKILL.md" claude=".claude/skills/coverage-analysis/SKILL.md" -->
@@ -8120,7 +7994,7 @@ Read [ENG-HANDBOOK.md Section 10.2 Unit Testing Strategy](../../../docs/ENG-HAND
 
 ---
 
-### D.28 fips-audit (skill pair)
+### D.27 fips-audit (skill pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/skills/fips-audit/SKILL.md" claude=".claude/skills/fips-audit/SKILL.md" -->
@@ -8234,7 +8108,7 @@ Read [ENG-HANDBOOK.md Section 6.4 Cryptographic Architecture](../../../docs/ENG-
 
 ---
 
-### D.29 fitness-function-gen (skill pair)
+### D.28 fitness-function-gen (skill pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/skills/fitness-function-gen/SKILL.md" claude=".claude/skills/fitness-function-gen/SKILL.md" -->
@@ -8469,7 +8343,7 @@ Read [ENG-HANDBOOK.md Section 11.3 Code Quality Standards](../../../docs/ENG-HAN
 
 ---
 
-### D.30 migration-create (skill pair)
+### D.29 migration-create (skill pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/skills/migration-create/SKILL.md" claude=".claude/skills/migration-create/SKILL.md" -->
@@ -8581,7 +8455,7 @@ Read [ENG-HANDBOOK.md Section 5.2 Service Builder Pattern](../../../docs/ENG-HAN
 
 ---
 
-### D.31 new-service (skill pair)
+### D.30 new-service (skill pair)
 
 <!-- markdownlint-disable -->
 <!-- @file-catalog-pair copilot=".github/skills/new-service/SKILL.md" claude=".claude/skills/new-service/SKILL.md" -->

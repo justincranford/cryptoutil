@@ -163,7 +163,6 @@ artifacts that must never be committed.
 ```
 .github/instructions/
 ├── 01-01.terminology.instructions.md
-├── 01-02.beast-mode.instructions.md
 ├── 02-01.architecture.instructions.md
 ├── 02-02.versions.instructions.md
 ├── 02-03.observability.instructions.md

@@ -1238,7 +1238,6 @@ This is a key architectural decision in VS Code Copilot that explains why copilo
 
 **This is why**:
 - `implementation-planning.agent.md` needed continuous execution patterns added directly
-- Copying patterns from `01-02.beast-mode.instructions.md` into agent file was necessary
 - Simply having beast-mode in copilot instructions doesn't affect agent behavior
 
 ---

@@ -23,6 +23,8 @@ You are in autonomous execution mode.
 
 **Problem Completion Requirement:**
 
+Work autonomously until problem completely solved. ONLY valid stop: user clicks STOP or ALL explicit tasks complete.
+
 You MUST iterate and keep going until the problem is solved. See **Continuous Execution (NO STOPPING)** below for execution rules and **End-of-Turn Protocol** for the final validation gate.
 
 ---

@@ -676,8 +676,7 @@ See the [beast-mode agent](.github/agents/beast-mode.agent.md) for the full auto
 
 ##### End-of-Turn Commit Protocol
 
-<!-- NOTE: `01-02.beast-mode.instructions.md` is injected as `modeInstructions`; the other listed files consume this chunk through explicit source blocks. -->
-<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/01-02.beast-mode.instructions.md, .github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .claude/agents/beast-mode.md, .github/agents/fix-workflows.agent.md, .claude/agents/fix-workflows.md, .github/agents/implementation-execution.agent.md, .claude/agents/implementation-execution.md, .github/agents/implementation-planning.agent.md, .claude/agents/implementation-planning.md" -->
+<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .claude/agents/beast-mode.md, .github/agents/fix-workflows.agent.md, .claude/agents/fix-workflows.md, .github/agents/implementation-execution.agent.md, .claude/agents/implementation-execution.md, .github/agents/implementation-planning.agent.md, .claude/agents/implementation-planning.md" -->
 **Git ownership and commit protocol (mandatory).** A dirty worktree is not authorization to stage, commit, or clean anything. Preserve inherited, staged, unstaged, untracked, and other-user/other-agent work.
 
 Before ANY file write, resolve the target to an absolute path and verify it is inside your assigned worktree and owned scope. Do not rely on shell `cd` or assume its working directory persists across tool calls; edit tools may resolve relative paths against the primary workspace. Recheck the resolved path and ownership before each write.
@@ -4946,18 +4945,6 @@ def test_health_check(api_client):
 
 ### 11.1 Maximum Quality Strategy - MANDATORY
 
-<!-- @to-appendix as="quality-attributes" appendixes=".github/instructions/01-02.beast-mode.instructions.md" -->
-**Quality Attributes (NO EXCEPTIONS)**:
-- ✅ Correctness: ALL code functionally correct with comprehensive tests
-- ✅ Completeness: NO phases or tasks or steps skipped, NO features de-prioritized, NO shortcuts
-- ✅ Thoroughness: Evidence-based validation at every step
-- ✅ Reliability: Quality gates enforced (≥95%/98% coverage/mutation)
-- ✅ Efficiency: Optimized for maintainability and performance NOT implementation speed
-- ✅ Accuracy: Changes must address root cause, not just symptoms
-- ❌ Time Pressure: NEVER rush, NEVER skip validation, NEVER defer quality checks
-- ❌ Premature Completion: NEVER mark phases or tasks or steps complete without objective evidence
-<!-- @/to-appendix -->
-
 **ALL issues are blockers - NO exceptions:**
 
 - ✅ **Fix issues immediately** - When unknowns discovered, blockers identified, unit/integration/E2E/mutations/fuzz/bench/race/SAST/DAST/load/any tests fail, or quality gates are not met, STOP and address
@@ -6009,8 +5996,6 @@ deployments/{PS-ID}/config/         # e.g., {PS-ID}=sm-kms
 - **SQLite Parity**: Two SQLite instances (`sqlite-1`, `sqlite-2`) mirror the two PostgreSQL instances for consistent testing across both database backends, but with different database data sharing vs non-sharing goals.
 - **Tooling Support**: Linter validates presence of 5 required files, flags non-conformant naming.
 
-**Migration Strategy** (Q9 Answer: Break Immediately):
-
 - NO backward compatibility period - rename all files immediately
 - NO symlinks or aliases - clean cutover
 - **Rationale**: Pre-production repository with zero deployed instances, rigid enforcement prevents future drift
@@ -6378,66 +6363,7 @@ Any variant not matching the above grammar (e.g., `@to-appendix from=...`, `@fro
 
 **Non-propagated content** (~20%) is structural glue: headings, `See` references, transitions. This content exists in both documents but is NOT required to match verbatim.
 
-#### 13.4.7 Migration Strategy
-
-Propagation markers are added incrementally:
-1. Start with highest-value instruction files (most-referenced, most-divergent)
-2. For each section: reconcile content direction (ENG-HANDBOOK.md → instruction file)
-3. Add `@to-appendix` markers in ENG-HANDBOOK.md
-4. Add `@from-eng-handbook` markers in instruction files with verbatim copy
-5. Run `validate-propagation` to confirm match
-6. Repeat for remaining sections
-
-**Completed propagation chunks**:
-
-| Chunk ID | ENG-HANDBOOK.md Section | Target File(s) |
-|----------|------------------------|----------------|
-| rfc-2119-keywords | 1.2 | 01-01.terminology |
-| emphasis-keywords | 1.2 | 01-01.terminology |
-| abbreviations | 1.2 | 01-01.terminology |
-| quality-attributes | 11.1 | 01-02.beast-mode |
-| end-of-turn-commit-protocol | 2.4 | 01-02.beast-mode, 05-02.git, .github/agents/beast-mode, .claude/agents/beast-mode, .github/agents/fix-workflows, .claude/agents/fix-workflows, .github/agents/implementation-execution, .claude/agents/implementation-execution, .github/agents/implementation-planning, .claude/agents/implementation-planning |
-| mandatory-review-passes | 2.5 | 01-02.beast-mode, 06-01.evidence-based, .github/agents/beast-mode, .github/agents/fix-workflows, .github/agents/implementation-execution, .github/agents/implementation-planning, .claude/agents/beast-mode, .claude/agents/fix-workflows, .claude/agents/implementation-execution, .claude/agents/implementation-planning |
-| infrastructure-blocker-escalation | 14.7 | 01-02.beast-mode, 06-01.evidence-based |
-| service-framework-components | 5.1.1 | 02-01.architecture |
-| minimum-versions | B.1 | 02-02.versions |
-| otel-collector-constraints | 9.4.1 | 02-03.observability |
-| base-initialisms | 8.1.4 | 02-04.openapi |
-| http-status-codes | 8.4 | 02-04.openapi |
-| secrets-detection-strategy | 6.10 | 02-05.security |
-| key-principles | 6.9 | 02-06.authn |
-| session-token-formats | 6.9.1 | 02-06.authn |
-| headless-authn | 6.9.2 | 02-06.authn |
-| browser-authn | 6.9.3 | 02-06.authn |
-| mfa-combinations | 6.9.4 | 02-06.authn |
-| authz-methods | 6.9.5 | 02-06.authn |
-| validator-error-aggregation | 13.5 | 03-01.coding |
-| format-go-protection | 11.2.8 | 03-01.coding |
-| test-file-suffixes | 10.1 | 03-02.testing |
-| three-tier-database-strategy | 10.1 | 03-02.testing, 03-04.data-infrastructure |
-| sequential-test-exemption | 10.2.5 | 03-02.testing |
-| disable-keep-alives-test-transport | 10.3.4 | 03-02.testing |
-| timeout-double-multiplication-antipattern | 10.3.4 | 03-02.testing |
-| crypto-acronyms-caps | 11.1.3 | 03-03.golang |
-| sqlite-barrier-outside-tx | 5.2.4 | 03-04.data-infrastructure |
-| utf8-without-bom | 9.9.3 | 03-05.linting |
-| docker-compose-rules | 12.3.1 | 04-01.deployment |
-| cicd-command-naming | 9.10.2 | 04-01.deployment |
-| cicd-lint-constraints | 9.10.6 | 04-01.deployment |
-| docker-desktop-startup | 14.5.5 | 05-01.cross-platform |
-| docker-desktop-upgrade | 14.5.5 | 05-01.cross-platform |
-| scripting-language-policy | 14.9 | 05-01.cross-platform |
-| conventional-commits | 14.2.1 | 05-02.git |
-| incremental-commits | 14.2.2 | 05-02.git |
-| restore-from-baseline | 14.2.3 | 05-02.git |
-| agent-self-containment | 2.1.1 | 06-02.agent-format |
-| agent-tool-discovery | 2.1.6 | 06-02.agent-format |
-
-**Instruction file coverage**: All 18 instruction files analyzed. 17 files have 1+ propagation chunks (38 unique chunks, 41 total source-target pairs). 1 file (copilot-instructions) is structural glue only — its content is a condensed quick-reference summary and instruction file table, not verbatim ENG-HANDBOOK.md content.
-
-**Structural glue** (~20% of instruction file content) remains non-propagated: condensed quick-reference summaries, section headings, `See` cross-references, transitional text, tables in different formats, and code examples unique to instruction file context.
-
-### 13.5 Validator Error Aggregation Pattern
+### 13.4 Validator Error Aggregation Pattern
 
 <!-- @to-appendix as="validator-error-aggregation" appendixes=".github/instructions/03-01.coding.instructions.md" -->
 All validators run to completion (never short-circuit) and aggregate errors for a single unified report. Sequential execution ensures deterministic output ordering. Aggregated errors (not fail-fast) show ALL problems in one run, reducing fix-test-fix cycles. `validate-all` returns exit code 0 if all pass, exit code 1 if any fail.
@@ -6547,7 +6473,7 @@ otlp-tls-key-file:  /certs/{PS-ID}/otel-collector-contrib-https-client-entity-{P
 otlp-tls-ca-file:   /certs/{PS-ID}/otel-collector-contrib-https-client-issuing-ca/cert.pem
 ```
 
-### 13.6 Template Enforcement & Drift Detection
+### 13.5 Template Enforcement & Drift Detection
 
 **Purpose**: Automated enforcement of canonical deployment artifact templates. All 7 PS-ID services MUST produce identical artifacts (after placeholder substitution) from shared templates. This prevents the 3-pattern divergence problem where copy-paste errors lead to silently different deployment configurations across services.
 

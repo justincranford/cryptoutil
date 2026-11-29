@@ -30,7 +30,6 @@
 Copilot instruction files auto-apply to all Claude Code work in this repo.
 
 @.github/instructions/01-01.terminology.instructions.md
-@.github/instructions/01-02.beast-mode.instructions.md
 @.github/instructions/02-01.architecture.instructions.md
 @.github/instructions/02-02.versions.instructions.md
 @.github/instructions/02-03.observability.instructions.md
