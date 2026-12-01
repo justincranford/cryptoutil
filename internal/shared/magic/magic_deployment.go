@@ -11,8 +11,6 @@ const (
 	CICDCheckovPythonUnix = "python"
 	// CICDCheckovPythonWindows is the pinned virtual environment's Windows interpreter filename.
 	CICDCheckovPythonWindows = "python.exe"
-	// KubernetesSuiteImageDeployment is the current-source image shared by local Helm selections.
-	KubernetesSuiteImageDeployment = "k8s"
 	// KubernetesSuiteImageBinary is the suite executable whose service route is selected by Helm.
 	KubernetesSuiteImageBinary = "/app/cryptoutil"
 	// CICDCmdDirCheckov is the cmd/ directory name for Checkov scanning tooling.

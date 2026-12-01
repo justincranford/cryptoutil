@@ -61,6 +61,34 @@ func localCheckovEnvironment(t *testing.T) []string {
 	return cryptoutilCICDCheckov.LocalCheckovEnvironment(os.Environ(), t.TempDir())
 }
 
+func TestCheckovResultFilePath(t *testing.T) {
+	t.Parallel()
+
+	workingDirectory := t.TempDir()
+	manifestName := filepath.Base(workingDirectory) + "-rendered.yaml"
+	expectedPath := filepath.Join(workingDirectory, manifestName)
+	require.NoError(t, os.WriteFile(expectedPath, []byte("manifest"), 0o600))
+
+	tests := []struct {
+		name       string
+		resultPath string
+	}{
+		{name: "relative path", resultPath: manifestName},
+		{name: "existing absolute path", resultPath: expectedPath},
+		{name: "root-relative path", resultPath: string(os.PathSeparator) + manifestName},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			resultPath, err := checkovResultFilePath(test.resultPath, workingDirectory)
+			require.NoError(t, err)
+			require.Equal(t, expectedPath, resultPath)
+		})
+	}
+}
+
 func requireCheckovReportIncludesFilePath(
 	t *testing.T,
 	report checkovJSONReport,
@@ -343,9 +371,22 @@ func checkovDirectorySkipPathArgs(t *testing.T) []string {
 }
 
 func checkovResultFilePath(resultPath, workingDirectory string) (string, error) {
-	if !filepath.IsAbs(resultPath) {
-		resultPath = filepath.Join(workingDirectory, resultPath)
+	if filepath.IsAbs(resultPath) {
+		absolutePath, err := filepath.Abs(resultPath)
+		if err != nil {
+			return "", err
+		}
+
+		if _, statErr := os.Stat(absolutePath); statErr == nil {
+			return filepath.Clean(absolutePath), nil
+		} else if !errors.Is(statErr, os.ErrNotExist) {
+			return "", statErr
+		} else if filepath.VolumeName(resultPath) != "" {
+			return filepath.Clean(absolutePath), nil
+		}
 	}
+
+	resultPath = filepath.Join(workingDirectory, strings.TrimLeft(resultPath, `/\`))
 
 	absolutePath, err := filepath.Abs(resultPath)
 	if err != nil {

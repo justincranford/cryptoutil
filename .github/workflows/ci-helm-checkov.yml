@@ -1,0 +1,97 @@
+# $schema: https://json.schemastore.org/github-workflow.json
+# Render and scan the complete runtime matrix and selected infrastructure charts.
+name: CI - Rendered Helm Checkov
+
+on:
+  pull_request:
+    paths:
+      - 'api/cryptosuite-registry/k8s/**'
+      - 'api/cryptosuite-registry/registry.yaml'
+      - 'api/cryptosuite-registry/templates/kubernetes/cryptoutil-infra/**'
+      - 'api/cryptosuite-registry/templates/kubernetes/cryptoutil-runtime/**'
+      - 'deployments/k8s/charts/cryptoutil-infra/**'
+      - 'deployments/k8s/charts/cryptoutil-runtime/**'
+      - 'internal/apps-tools/deploymentgen/**'
+      - 'internal/apps-tools/deploymentrun/database/**'
+      - 'internal/apps-tools/deploymentrun/materializer/**'
+      - 'internal/apps-tools/cicd_checkov/**'
+      - 'internal/shared/magic/magic_kubernetes.go'
+      - '.pre-commit-config.yaml'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/actions/go-setup/**'
+      - '.github/actions/workflow-job-begin/**'
+      - '.github/workflows/ci-helm-checkov.yml'
+  push:
+    branches: [main, develop]
+    paths:
+      - 'api/cryptosuite-registry/k8s/**'
+      - 'api/cryptosuite-registry/registry.yaml'
+      - 'api/cryptosuite-registry/templates/kubernetes/cryptoutil-infra/**'
+      - 'api/cryptosuite-registry/templates/kubernetes/cryptoutil-runtime/**'
+      - 'deployments/k8s/charts/cryptoutil-infra/**'
+      - 'deployments/k8s/charts/cryptoutil-runtime/**'
+      - 'internal/apps-tools/deploymentgen/**'
+      - 'internal/apps-tools/deploymentrun/database/**'
+      - 'internal/apps-tools/deploymentrun/materializer/**'
+      - 'internal/apps-tools/cicd_checkov/**'
+      - 'internal/shared/magic/magic_kubernetes.go'
+      - '.pre-commit-config.yaml'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/actions/go-setup/**'
+      - '.github/actions/workflow-job-begin/**'
+      - '.github/workflows/ci-helm-checkov.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  rendered-chart-checkov:
+    name: Scan rendered charts
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+
+      - name: Begin workflow job
+        id: begin-workflow-job
+        uses: ./.github/actions/workflow-job-begin
+
+      - name: Set up project Go
+        uses: ./.github/actions/go-setup
+        with:
+          go-version: ${{ steps.begin-workflow-job.outputs.go-version }}
+          go-mod-download: true
+          go-mod-verify: true
+          go-mod-tidy: true
+
+      - name: Set up Python
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.14'
+
+      - name: Install pinned Checkov
+        run: python -m pip install 'checkov==3.3.29'
+
+      - name: Install locked Helm
+        shell: bash
+        run: |
+          set -euo pipefail
+          lock=api/cryptosuite-registry/k8s/k8s-toolchain.lock.json
+          version=$(jq -er '.kubernetes.helm.version | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$lock")
+          digest=$(jq -er '.kubernetes.helm.linuxAmd64TarGzSha256 | select(test("^[a-f0-9]{64}$"))' "$lock")
+          archive="$RUNNER_TEMP/helm.tar.gz"
+          curl --fail --silent --show-error --location "https://get.helm.sh/helm-${version}-linux-amd64.tar.gz" --output "$archive"
+          echo "$digest  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" linux-amd64/helm
+          echo "$RUNNER_TEMP/linux-amd64" >> "$GITHUB_PATH"
+
+      - name: Scan production rendered Helm matrix
+        run: go test -tags=integration,checkov '-run=^(TestHelmRuntimeCheckovScansProductionRenderedFullMatrix|TestHelmInfrastructureCheckovScansProductionRenderedSelections)$' -count=1 -timeout=20m ./internal/apps-tools/deploymentgen

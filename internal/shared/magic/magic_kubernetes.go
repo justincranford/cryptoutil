@@ -2,6 +2,9 @@
 package magic
 
 const (
+	// KubernetesSuiteImageDeployment is the current-source image shared by local Helm selections.
+	KubernetesSuiteImageDeployment = "k8s"
+
 	// KubernetesSecretKind is the Kubernetes API kind for a Secret resource.
 	KubernetesSecretKind = "Secret"
 	// KubernetesSecretTypeOpaque is the Kubernetes API type for an opaque Secret.

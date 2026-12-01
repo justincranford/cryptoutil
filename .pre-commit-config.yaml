@@ -453,7 +453,7 @@ repos:
         require_serial: false
         stages: [commit-msg]
 
-  # Run real Checkov Kubernetes analysis on production-rendered charts before excluding raw Helm templates.
+  # Run rendered-chart Checkov analysis before pushing chart inputs; CI repeats this matrix on relevant changes.
   - repo: local
     hooks:
       - id: checkov-rendered-runtime
@@ -475,13 +475,11 @@ repos:
             | ^api/cryptosuite-registry/(k8s/|registry\.yaml$|templates/kubernetes/cryptoutil-(runtime|infra)/)
             | ^deployments/k8s/charts/cryptoutil-(runtime|infra)/
             | ^internal/apps-tools/deploymentgen/
-            | ^internal/apps-tools/cicd_deployment/
-            | ^internal/shared/magic/
-            | ^cmd/cicd-deployment/
+            | ^internal/shared/magic/magic_kubernetes\.go$
           )
         pass_filenames: false
         require_serial: true
-        stages: [pre-commit]
+        stages: [pre-push]
 
   # IaC / Container security scanning (Dockerfiles, Docker Compose, Kubernetes)
   - repo: https://github.com/bridgecrewio/checkov
