@@ -123,7 +123,7 @@ func TestLoadPropagationsManifest(t *testing.T) {
 		{
 			name:    testFileNotFound,
 			files:   map[string]string{},
-			wantErr: testCatalogReadFailure,
+			wantErr: testReadFailure,
 		},
 		{
 			name:  "empty manifest",
@@ -477,7 +477,7 @@ func TestValidateCoverage_ManifestLoadError(t *testing.T) {
 
 	require.Error(t, err)
 	require.Nil(t, result)
-	require.Contains(t, err.Error(), testCatalogReadFailure)
+	require.Contains(t, err.Error(), testReadFailure)
 }
 
 func TestValidateCoverage_ExtractSourceChunksError(t *testing.T) {

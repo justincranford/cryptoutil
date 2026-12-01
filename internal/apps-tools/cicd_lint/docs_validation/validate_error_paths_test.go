@@ -4,7 +4,6 @@ package docs_validation
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,23 +15,14 @@ import (
 )
 
 const (
-	testFileZ            = "z.md"
-	testCatalogPathField = "path"
+	testFileZ        = "z.md"
+	testValidChunkID = "valid-chunk"
 )
 
-const (
-	testValidChunkID        = "valid-chunk"
-	testCatalogContentField = "content"
-)
-
-func TestCoverageExtractorsCatalogAndReadErrors(t *testing.T) {
+func TestCoverageExtractorsAndReadErrors(t *testing.T) {
 	t.Parallel()
 
 	handbook := strings.Join([]string{
-		cryptoutilSharedMagic.CICDFileCatalogStartMarker + ` path="catalog.md" -->`,
-		`<!-- @to-appendix as="catalog-hidden" appendixes="target.md" -->`,
-		cryptoutilSharedMagic.CICDFileCatalogEndMarker,
-		cryptoutilSharedMagic.CICDFileCatalogPairEndMarker,
 		`<!-- @to-appendix as="not_a_chunk" appendixes="target.md" -->`,
 		`<!-- @to-appendix as="valid-chunk" appendixes="target.md" -->`,
 		`<!-- @to-appendix as="unstable-13-4-id" appendixes="target.md" -->`,
@@ -55,7 +45,6 @@ func TestCoverageExtractorsCatalogAndReadErrors(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{testTargetMd}, targets[testValidChunkID])
 	require.NotZero(t, lineNumbers[testValidChunkID])
-	require.NotContains(t, targets, "catalog-hidden")
 	require.NotContains(t, targets, "not_a_chunk")
 	require.Equal(t, []string{testTargetMd}, targets["unstable-13-4-id"])
 	require.Contains(t, strings.Join(issues, "\n"), "unstable semantic chunk id")
@@ -183,70 +172,6 @@ func TestValidatePropagation_ScannerAndDisplaySkips(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	require.Zero(t, validatePropagationWithRoot(rootDir, &stdout, &stderr))
 	require.Empty(t, stderr.String())
-}
-
-func TestFormatCatalogCommandResultsWithViolations(t *testing.T) {
-	t.Parallel()
-
-	fileReport := formatCatalogFilesResults(&CatalogFilesResult{
-		Checked: 2,
-		Violations: []CatalogViolation{
-			{File: testFileZ, Field: testCatalogContentField, Detail: testMismatch},
-			{File: testFileA, Field: testCatalogPathField, Detail: valueMissing},
-			{File: testFileA, Field: testCatalogContentField, Detail: valueMissing},
-		},
-	})
-	require.Contains(t, fileReport, "VIOLATIONS (3)")
-	require.Less(t, strings.Index(fileReport, testFileA), strings.Index(fileReport, testFileZ))
-	require.Less(t, strings.Index(fileReport, "["+testCatalogContentField+"] "+testFileA), strings.Index(fileReport, "["+testCatalogPathField+"] "+testFileA))
-
-	propagationReport := formatCatalogPropagationResults(&CatalogPropagationResult{
-		Checked: 2,
-		Violations: []CatalogViolation{
-			{File: testFileZ, Field: testCatalogContentField, Detail: testMismatch},
-			{File: testFileA, Field: testCatalogPathField, Detail: valueMissing},
-			{File: testFileA, Field: testCatalogContentField, Detail: valueMissing},
-		},
-	})
-	require.Contains(t, propagationReport, "VIOLATIONS (3)")
-	require.Less(t, strings.Index(propagationReport, testFileA), strings.Index(propagationReport, testFileZ))
-	require.Less(t, strings.Index(propagationReport, "["+testCatalogContentField+"] "+testFileA), strings.Index(propagationReport, "["+testCatalogPathField+"] "+testFileA))
-}
-
-func TestFormatCatalogCommandResultsWithoutViolations(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		format func() string
-		want   string
-	}{
-		{
-			name: testCatalogFilesCaseName,
-			format: func() string {
-				return formatCatalogFilesResults(&CatalogFilesResult{Checked: 2})
-			},
-			want: "All 2 catalog entries match their files on disk.",
-		},
-		{
-			name: testCatalogPropagationCaseName,
-			format: func() string {
-				return formatCatalogPropagationResults(&CatalogPropagationResult{Checked: testCatalogPropagationCheckedCount})
-			},
-			want: fmt.Sprintf("All %d catalogued chunk(s) found with matching content.", testCatalogPropagationCheckedCount),
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			report := tc.format()
-
-			require.Contains(t, report, tc.want)
-			require.NotContains(t, report, "VIOLATIONS")
-		})
-	}
 }
 
 func TestFormatCoverageValidationResults_CompositionIssues(t *testing.T) {

@@ -68,7 +68,6 @@ This document is structured to serve multiple audiences:
 - [Appendix A: Decision Records](./ENG-HANDBOOK-APPENDIX-A.md)
 - [Appendix B: Reference Tables](./ENG-HANDBOOK-APPENDIX-B.md)
 - [Appendix C: Compliance Matrix](./ENG-HANDBOOK-APPENDIX-C.md)
-- [Appendix D: File Catalog](./ENG-HANDBOOK-APPENDIX-D.md)
 
 ### Cross-Reference Index
 

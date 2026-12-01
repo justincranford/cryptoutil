@@ -50,5 +50,7 @@ const (
 	testTargetMd                                 = "target.md"
 	testValid                                    = "valid"
 	testValidChunkIDDocsValidation               = "valid-chunk"
+	testReadFailure                              = "failed to read"
+	testViolationSummary                         = "violation(s) found"
 	testZeroTotal                                = "zero total"
 )

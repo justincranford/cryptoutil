@@ -83,29 +83,7 @@ func ExtractPropagateChunks(readFile func(string) ([]byte, error)) ([]string, er
 
 	var chunks []string
 
-	var insideCatalog bool
-
 	for _, line := range strings.Split(string(data), "\n") {
-		trimmedLine := strings.TrimSpace(line)
-		// Skip content inside @file-catalog blocks: it is embedded file content, not handbook markers.
-		if strings.HasPrefix(trimmedLine, cryptoutilSharedMagic.CICDFileCatalogStartMarker) &&
-			!strings.Contains(trimmedLine, cryptoutilSharedMagic.CICDFileCatalogEndMarker) {
-			insideCatalog = true
-
-			continue
-		}
-
-		if trimmedLine == cryptoutilSharedMagic.CICDFileCatalogEndMarker ||
-			trimmedLine == cryptoutilSharedMagic.CICDFileCatalogPairEndMarker {
-			insideCatalog = false
-
-			continue
-		}
-
-		if insideCatalog {
-			continue
-		}
-
 		match := toAppendixMarkerRegex.FindStringSubmatch(line)
 		if len(match) == toAppendixCoverageMatchGroups {
 			chunkID := match[1]
@@ -138,30 +116,8 @@ func extractToAppendixMappings(readFile func(string) ([]byte, error)) (map[strin
 
 	lines := strings.Split(string(data), "\n")
 
-	var insideCatalog bool
-
 	for idx, line := range lines {
 		lineNumber := idx + 1
-
-		trimmedLine := strings.TrimSpace(line)
-		// Skip content inside @file-catalog blocks: it is embedded file content, not handbook markers.
-		if strings.HasPrefix(trimmedLine, cryptoutilSharedMagic.CICDFileCatalogStartMarker) &&
-			!strings.Contains(trimmedLine, cryptoutilSharedMagic.CICDFileCatalogEndMarker) {
-			insideCatalog = true
-
-			continue
-		}
-
-		if trimmedLine == cryptoutilSharedMagic.CICDFileCatalogEndMarker ||
-			trimmedLine == cryptoutilSharedMagic.CICDFileCatalogPairEndMarker {
-			insideCatalog = false
-
-			continue
-		}
-
-		if insideCatalog {
-			continue
-		}
 
 		toAppendixMatch := toAppendixMarkerRegex.FindStringSubmatch(line)
 		if len(toAppendixMatch) == toAppendixMatchGroups { //nolint:mnd // full match plus two capture groups
