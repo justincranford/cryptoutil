@@ -9,9 +9,18 @@
     "go": false
   }, // Enable Copilot for all languages by default (workspace-level). Caution: confirm policy.
   "github.copilot.chat.codeGeneration.useInstructionFiles": true, // Use instruction files for code generation - Default: false, Recommended: true
-  "github.copilot.chat.generateTests.codeLens": true, // Enable test generation code lens - Default: false, Recommended: true (experimental)
-  "github.copilot.chat.editor.temporalContext.enabled": true, // Enable temporal context in editor - Default: false, Recommended: true (experimental)
-  "github.copilot.nextEditSuggestions.enabled": true, // Enable next edit suggestions - Default: false, Recommended: true (experimental)
+  "github.copilot.chat.generateTests.codeLens": false, // Enable test generation code lens - Default: false, Recommended: true (experimental)
+  "github.copilot.chat.editor.temporalContext.enabled": false, // Enable temporal context in editor - Default: false, Recommended: true (experimental)
+  "github.copilot.nextEditSuggestions.enabled": false, // Enable next edit suggestions - Default: false, Recommended: true (experimental)
+  "github.copilot.renameSuggestions.triggerAutomatically": false,
+  "github.copilot.editor.enableCodeActions": false,
+  "github.copilot.chat.utilityModel": "gpt-4o-mini",
+  "github.copilot.chat.utilitySmallModel": "gpt-4o-mini",
+  "github.copilot.chat.followUps": "off",
+  "chat.implicitContext.enabled": {
+    "*": "never"
+  },
+  "chat.detectParticipant.enabled": false,
   "chat.agentSessionsViewLocation": "view", // Agent sessions view location - Default: "auxiliary", Recommended: "view" (main view)
   "chat.agent.maxRequests": 10000, // Maximum agent requests - Default: 25, Recommended: 1000 (higher limit for complex tasks)
   "chat.math.enabled": true, // Enable math expressions in chat - Default: false, Recommended: true (experimental)
