@@ -1,7 +1,6 @@
 # EXEC-SUMMARY Template
 
 Status: Required at implementation completion.
-Owner: implementation-execution agent.
 
 ## Scope and Evidence
 

@@ -58,8 +58,6 @@
 
 | Copilot Agent | Description | Handoffs |
 |--------------|-------------|----------|
-| `copilot-implementation-planning` | Planning and task decomposition | → implementation-execution |
-| `copilot-implementation-execution` | Autonomous implementation execution | → fix-workflows |
 | `copilot-fix-workflows` | Workflow repair and validation | None defined |
 | `copilot-beast-mode` | Continuous execution mode | None defined |
 

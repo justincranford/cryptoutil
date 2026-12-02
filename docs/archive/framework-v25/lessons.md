@@ -1,8 +1,7 @@
 # Lessons — Framework v25: 8-to-7 PS-ID Consolidation
 
 **Created**: 2026-05-25
-**Purpose**: Lessons learned from each phase. Filled by `implementation-execution` agent
-after each phase's quality gates pass.
+**Purpose**: Lessons learned from each phase, populated after each phase's quality gates pass.
 
 ---
 

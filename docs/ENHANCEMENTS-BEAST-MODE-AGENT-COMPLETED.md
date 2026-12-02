@@ -163,46 +163,6 @@ sessions. The Validation Ladder is equivalent to the old checklist for docs-only
 
 **Confidence**: High — commits from this exact session are the source of the change.
 
----
-
-### Session B — Framework-V22 Phase 9 Reconciliation (2026-05-17 02:51–03:43)
-
-**Work**: Reconciled framework-v22 Phase 9 completion status. Deep analysis of sm-kms E2E SKIP
-cases. Updated implementation-execution agent docs. Commits:
-`fix(docs): reconcile framework-v22 Phase 9 with actual E2E completion evidence`,
-`docs(agents): add execution flow diagram to implementation-execution`.
-
-**What would have been done differently with new contract**: The sm-kms SKIP case analysis was
-documentation-mode work (no code edits). The First-Edit Hypothesis Rule would not have changed
-the approach. However, if the agent had attempted to verify E2E SKIP case causes via code reads,
-the 3-tier Validation Order would have directed it to identify the controlling abstraction first
-(the SKIP guard condition) before running full E2E.
-
-**Net delta**: Minor. The hypothesis rule would have made skip-cause investigation slightly more
-focused if it had involved code edits.
-
-**Confidence**: Medium — commit messages provide clear work description but no direct session
-transcript available.
-
----
-
-### Session C — Implementation-Execution Agent Fixes (2026-05-16 20:33–20:44)
-
-**Work**: Fixed 11 critical/high issues in the implementation-execution agent spec. Added mandatory
-first-turn baseline and last-turn post-completion analysis workflow.
-
-**What would have been done differently with new contract**: The agent was editing agent
-documentation, not production code. The First-Edit Hypothesis Rule would not apply. The old
-Anti-Patterns section with exact detection phrases may have helped the agent catch its own
-intermediate summaries; without it, the new contract provides only the categorical Prohibited
-Stop Behaviors list.
-
-**Net delta**: None to minor. Pure docs session with no code-navigation complexity.
-
-**Confidence**: Medium — commit messages are descriptive but session transcript unavailable.
-
----
-
 ### Session D — Framework-V22 Docker/E2E Blocker Resolution (2026-05-14 01:55–02:20)
 
 **Work**: Resolved 5 Docker infrastructure blockers for framework-v22 Phase 9 (Windows bind-mount
@@ -254,7 +214,7 @@ would have reached this fix faster by forcing hypothesis-first thinking.
 ### Session F — SM-KMS Deadlock Fix (2026-05-12 03:18–16:30)
 
 **Work**: Fixed sm-kms integration deadlock by isolating per-test SQLite DSN. Documented Phase 9
-E2E blockers. Also synced implementation planning and execution agent pairs.
+E2E blockers.
 
 **What would have been done differently with new contract**: This session's primary work was a
 deadlock diagnosis. The old contract's "Read 2000+ lines" guideline may have led to over-reading

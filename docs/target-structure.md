@@ -132,8 +132,6 @@ artifacts that must never be committed.
 .github/agents/
 ├── beast-mode.agent.md                    # Continuous autonomous execution
 ├── fix-workflows.agent.md                 # CI/CD workflow fixer
-├── implementation-execution.agent.md      # Plan execution agent
-└── implementation-planning.agent.md       # Plan creation agent
 ```
 
 ### B.2 Actions (15 actions — `download-cicd` replaces `custom-cicd-lint`)
