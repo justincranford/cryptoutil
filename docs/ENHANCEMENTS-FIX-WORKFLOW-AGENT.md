@@ -1,4 +1,4 @@
-# Enhancements For `claude-fix-workflows`
+# Enhancements For `copilot-fix-workflows`
 
 Created: 2026-05-17
 

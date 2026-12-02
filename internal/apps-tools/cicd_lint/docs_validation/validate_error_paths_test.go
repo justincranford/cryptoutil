@@ -297,58 +297,6 @@ func TestValidatePropagation_EmptyDisplayText(t *testing.T) {
 	require.Empty(t, result.DisplayTextWarnings)
 }
 
-func TestSkillCommandDriftErrorPaths(t *testing.T) {
-	t.Parallel()
-
-	var stdout, stderr bytes.Buffer
-
-	rootErr := skillCommandDriftCommand(&stdout, &stderr, func() (string, error) {
-		return "", errors.New("injected root error")
-	})
-	require.Equal(t, 1, rootErr)
-	require.Contains(t, stderr.String(), "cannot determine project root")
-
-	stdout.Reset()
-	stderr.Reset()
-	checkErr := skillCommandDriftCommand(&stdout, &stderr, func() (string, error) {
-		return t.TempDir(), nil
-	})
-	require.Equal(t, 1, checkErr)
-	require.Contains(t, stderr.String(), "cannot read")
-}
-
-func TestSkillCommandDrift_ReportsSkillReadFailureAfterDiscovery(t *testing.T) {
-	t.Parallel()
-
-	rootDir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, cryptoutilSharedMagic.CICDGithubSkillsDir, "disappearing"), cryptoutilSharedMagic.CICDTempDirPermissions))
-	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, cryptoutilSharedMagic.CICDClaudeSkillsDir), cryptoutilSharedMagic.CICDTempDirPermissions))
-
-	skillPath := filepath.ToSlash(filepath.Join(cryptoutilSharedMagic.CICDGithubSkillsDir, "disappearing", cryptoutilSharedMagic.CICDSkillFileName))
-	readCount := 0
-	readFile := func(path string) ([]byte, error) {
-		if path != skillPath {
-			return nil, errors.New("unexpected path")
-		}
-
-		readCount++
-		if readCount == 1 {
-			return []byte("skill content"), nil
-		}
-
-		return nil, errors.New("injected transient read failure")
-	}
-
-	result, err := CheckSkillCommandDrift(rootDir, readFile)
-
-	require.NoError(t, err)
-	require.Equal(t, 2, readCount)
-	require.Equal(t, 1, result.Checked)
-	require.Len(t, result.Violations, 1)
-	require.Equal(t, valueMissingSkillFile, result.Violations[0].Field)
-	require.Contains(t, result.Violations[0].Detail, "injected transient read failure")
-}
-
 func TestCheckChunkVerificationCommandRootError(t *testing.T) {
 	t.Parallel()
 

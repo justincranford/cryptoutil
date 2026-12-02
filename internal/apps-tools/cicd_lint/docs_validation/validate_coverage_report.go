@@ -79,7 +79,6 @@ func ExtractSourceChunks(rootDir string, readFile func(string) ([]byte, error)) 
 	}{
 		{dir: cryptoutilSharedMagic.CICDGithubInstructionsDir, pattern: cryptoutilSharedMagic.CICDInstructionsPattern},
 		{dir: cryptoutilSharedMagic.CICDGithubAgentsDir, pattern: cryptoutilSharedMagic.CICDAgentsPattern},
-		{dir: cryptoutilSharedMagic.CICDClaudeAgentsDir, pattern: cryptoutilSharedMagic.CICDClaudeAgentsPattern},
 	}
 
 	result := make(map[string][]string)
@@ -118,10 +117,9 @@ func ExtractSourceChunks(rootDir string, readFile func(string) ([]byte, error)) 
 		}
 	}
 
-	// Scan skill pairs recursively: .github/skills/*/SKILL.md and .claude/skills/*/SKILL.md.
+	// Scan Copilot skills recursively: .github/skills/*/SKILL.md.
 	skillDirs := []string{
 		cryptoutilSharedMagic.CICDGithubSkillsDir,
-		cryptoutilSharedMagic.CICDClaudeSkillsDir,
 	}
 
 	for _, skillsDir := range skillDirs {

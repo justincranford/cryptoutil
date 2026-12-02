@@ -23,7 +23,6 @@ Copilot auto-load it when your request matches the skill description.
 
 - `/test-table-driven` for day-to-day Go test authoring and review
 - `/coverage-analysis` for targeted coverage closure after a focused test run
-- `/sync-copilot-claude` when you edited an existing agent or skill pair
 - `/copilot-customization` when you need to create, update, or delete a repo-local agent, instruction, or skill
 - `/openapi-codegen` when a service API surface or codegen config changes
 
@@ -40,8 +39,7 @@ Copilot auto-load it when your request matches the skill description.
 | `migration-create` | data | Create numbered golang-migrate SQL files (template 1001-1999, domain 2001+) | [SKILL.md](migration-create/SKILL.md) |
 | `new-service` | architecture | Guide service creation from skeleton-template: copy, rename, register, migrate, test | [SKILL.md](new-service/SKILL.md) |
 | `propagation-check` | docs | Detect @to-appendix/@from-eng-handbook drift, generate corrected @from-eng-handbook blocks | [SKILL.md](propagation-check/SKILL.md) |
-| `copilot-customization` | tooling | Create, update, or delete repo-local agents, instructions, or skills and any required Claude counterpart, including Copilot agent tool allowlist maintenance | [SKILL.md](copilot-customization/SKILL.md) |
-| `sync-copilot-claude` | tooling | Audit/sync Copilot skills+agents with Claude skills+agents; migration status for legacy commands | [SKILL.md](sync-copilot-claude/SKILL.md) |
+| `copilot-customization` | tooling | Create, update, or delete repo-local agents, instructions, or skills, including Copilot agent tool allowlist maintenance | [SKILL.md](copilot-customization/SKILL.md) |
 | `psid-template-sync` | testing | Keep stable PS-ID template-instantiated files synchronized across all 7 services via template-drift | [SKILL.md](psid-template-sync/SKILL.md) |
 | `fitness-function-gen` | testing | Generate architecture fitness functions for lint-fitness (Check, CheckInDir, registration) | [SKILL.md](fitness-function-gen/SKILL.md) |
 

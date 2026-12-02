@@ -56,14 +56,14 @@
 
 ### B.5 Agent Catalog & Handoff Matrix
 
-| Copilot Agent | Claude Code Agent | Description | Handoffs |
-|--------------|------------------|-------------|----------|
-| `copilot-implementation-planning` | `claude-implementation-planning` | Planning and task decomposition | → implementation-execution |
-| `copilot-implementation-execution` | `claude-implementation-execution` | Autonomous implementation execution | → fix-workflows |
-| `copilot-fix-workflows` | `claude-fix-workflows` | Workflow repair and validation | None defined |
-| `copilot-beast-mode` | `claude-beast-mode` | Continuous execution mode | None defined |
+| Copilot Agent | Description | Handoffs |
+|--------------|-------------|----------|
+| `copilot-implementation-planning` | Planning and task decomposition | → implementation-execution |
+| `copilot-implementation-execution` | Autonomous implementation execution | → fix-workflows |
+| `copilot-fix-workflows` | Workflow repair and validation | None defined |
+| `copilot-beast-mode` | Continuous execution mode | None defined |
 
-See `.github/agents/*.agent.md` `tools:` frontmatter for the authoritative Copilot per-agent tool list. The parallel `.claude/agents/*.md` files omit `tools:` — Claude Code inherits all tools by default. `cicd-lint lint-docs` (`lint-agent-drift`) enforces that description, argument-hint, and body are verbatim identical across each pair.
+See `.github/agents/*.agent.md` `tools:` frontmatter for the authoritative Copilot per-agent tool list.
 
 ### B.6 CI/CD Workflow Catalog
 

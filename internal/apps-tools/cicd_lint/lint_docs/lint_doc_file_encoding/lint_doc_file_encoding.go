@@ -17,10 +17,7 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-const (
-	claudeLocal  = ".claude/settings.local.json"
-	skillsReadme = ".github/skills/README.md"
-)
+const skillsReadme = ".github/skills/README.md"
 
 var nullByte byte
 
@@ -28,8 +25,6 @@ var policyDirectories = []string{
 	cryptoutilSharedMagic.CICDGithubInstructionsDir,
 	cryptoutilSharedMagic.CICDGithubAgentsDir,
 	cryptoutilSharedMagic.CICDGithubSkillsDir,
-	cryptoutilSharedMagic.CICDClaudeAgentsDir,
-	cryptoutilSharedMagic.CICDClaudeSkillsDir,
 }
 
 // Check enforces UTF-8 without BOM and LF-only line endings for all agent
@@ -99,8 +94,6 @@ func collectPolicyFilesWithOperations(rootDir string, operations fileOperations)
 	files := []string{
 		filepath.Join(rootDir, cryptoutilSharedMagic.CICDDocsHandbookPath),
 		filepath.Join(rootDir, cryptoutilSharedMagic.CICDCopilotInstructionsFile),
-		filepath.Join(rootDir, cryptoutilSharedMagic.CICDClaudeMdFile),
-		filepath.Join(rootDir, claudeLocal),
 		filepath.Join(rootDir, skillsReadme),
 	}
 

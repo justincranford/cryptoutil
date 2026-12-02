@@ -62,11 +62,11 @@ func TestCollectPolicyFilesWithOperations_MissingAndWalkFailures(t *testing.T) {
 	rootDir := t.TempDir()
 	filesFromDefaultOperations, err := collectPolicyFiles(rootDir)
 	require.NoError(t, err)
-	require.Len(t, filesFromDefaultOperations, 5)
+	require.Len(t, filesFromDefaultOperations, 3)
 
 	files, err := collectPolicyFilesWithOperations(rootDir, productionFileOperations())
 	require.NoError(t, err)
-	require.Len(t, files, 5)
+	require.Len(t, files, 3)
 
 	injectedWalkErr := errors.New("injected walk failure")
 	operations := productionFileOperations()

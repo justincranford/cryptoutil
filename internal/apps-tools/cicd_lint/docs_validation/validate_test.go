@@ -329,23 +329,17 @@ func TestExtractSourceChunks_IncludesSkills(t *testing.T) {
 	require.NoError(t, os.WriteFile(docsDir+"/ENG-HANDBOOK.md", []byte("# Architecture\n"), cryptoutilSharedMagic.FilePermissionsDefault))
 
 	ghSkillDir := rootDir + "/.github/skills/sample-skill"
-	claudeSkillDir := rootDir + "/.claude/skills/sample-skill"
-
 	require.NoError(t, os.MkdirAll(ghSkillDir, 0o700))
-	require.NoError(t, os.MkdirAll(claudeSkillDir, 0o700))
 
 	skillContent := `<!-- @from-eng-handbook as="sample-skill-chunk" -->
 sample
 <!-- @/from-eng-handbook -->
 `
 	require.NoError(t, os.WriteFile(ghSkillDir+"/SKILL.md", []byte(skillContent), cryptoutilSharedMagic.FilePermissionsDefault))
-	require.NoError(t, os.WriteFile(claudeSkillDir+"/SKILL.md", []byte(skillContent), cryptoutilSharedMagic.FilePermissionsDefault))
-
 	chunks, err := ExtractSourceChunks(rootDir, rootedReadFile(rootDir))
 	require.NoError(t, err)
 	require.Contains(t, chunks, "sample-skill-chunk")
 	require.Contains(t, chunks["sample-skill-chunk"], ".github/skills/sample-skill/SKILL.md")
-	require.Contains(t, chunks["sample-skill-chunk"], ".claude/skills/sample-skill/SKILL.md")
 }
 
 // --- ValidateCoverage ---

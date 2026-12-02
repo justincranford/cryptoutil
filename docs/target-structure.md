@@ -73,7 +73,6 @@ PKI is a domain capability within `sm-kms`; it is not a separate product-service
 ├── .rgignore                              # ripgrep ignore patterns
 ├── .sqlfluff                              # SQL linting config
 ├── .yamlfmt                               # yamlfmt YAML formatter config
-├── CLAUDE.md                              # Claude Code project instructions
 ├── go.mod                                 # Go module definition
 ├── go.sum                                 # Go module dependency checksums
 ├── LICENSE                                # Project license
@@ -114,7 +113,7 @@ artifacts that must never be committed.
 
 ---
 
-## B. .github/ & .claude/ — GitHub, Copilot & Claude Configuration `drwxr-x---`
+## B. .github/ — GitHub & Copilot Configuration `drwxr-x---`
 
 ### B.0 Top-Level .github/ Files
 
@@ -181,7 +180,7 @@ artifacts that must never be committed.
 └── 06-02.agent-format.instructions.md
 ```
 
-### B.4 Skills (13 skills + README)
+### B.4 Skills (12 skills + README)
 
 ```
 .github/skills/
@@ -195,7 +194,6 @@ artifacts that must never be committed.
 ├── new-service/SKILL.md
 ├── openapi-codegen/SKILL.md
 ├── propagation-check/SKILL.md
-├── sync-copilot-claude/SKILL.md
 ├── test-benchmark-gen/SKILL.md
 ├── test-fuzz-gen/SKILL.md
 └── test-table-driven/SKILL.md
@@ -224,35 +222,6 @@ artifacts that must never be committed.
 
 **NOTE**: The `ci-cicd-lint.yml` separate workflow is consolidated INTO `ci-quality.yml` as a
 job step. No standalone cicd-lint workflow in target state.
-
-### B.6 .claude/ — Claude Code Configuration (Dual Canonical Pairs)
-
-Every Copilot agent and skill has a Claude Code counterpart. See `06-02.agent-format.instructions.md`
-for the dual canonical file strategy and drift linting (`lint-agent-drift`, `lint-skill-command-drift`).
-
-```
-.claude/
-├── settings.local.json                    # Claude Code workspace settings
-├── agents/                                # Claude agents (4 — mirrors .github/agents/)
-│   ├── beast-mode.md
-│   ├── fix-workflows.md
-│   ├── implementation-execution.md
-│   └── implementation-planning.md
-└── skills/                                # Claude skills (13 — mirrors .github/skills/)
-    ├── psid-template-sync/SKILL.md
-    ├── coverage-analysis/SKILL.md
-    ├── copilot-customization/SKILL.md
-    ├── fips-audit/SKILL.md
-    ├── fitness-function-gen/SKILL.md
-    ├── migration-create/SKILL.md
-    ├── new-service/SKILL.md
-    ├── openapi-codegen/SKILL.md
-    ├── propagation-check/SKILL.md
-    ├── sync-copilot-claude/SKILL.md
-    ├── test-benchmark-gen/SKILL.md
-    ├── test-fuzz-gen/SKILL.md
-    └── test-table-driven/SKILL.md
-```
 
 ---
 

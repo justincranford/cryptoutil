@@ -2,9 +2,6 @@ package docs_validation
 
 const (
 	testBodyValue4B36FF87                        = "# Body\n"
-	testClaudeSkillsBarSkillMd                   = ".claude/skills/bar/SKILL.md"
-	testClaudeSkillsFooSkillMd                   = ".claude/skills/foo/SKILL.md"
-	testClaudeSkillsOrphanSkillSkillMd           = ".claude/skills/orphan-skill/SKILL.md"
 	testGithubInstructions01InstructionsMd       = ".github/instructions/01.instructions.md"
 	test0101TerminologyInstructionsMd            = "01-01.terminology.instructions.md"
 	test11                                       = "1.1"

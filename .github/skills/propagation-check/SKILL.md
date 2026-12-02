@@ -16,11 +16,10 @@ Use when ENG-HANDBOOK.md sections have changed and you need to update downstream
 <!-- @from-eng-handbook as="skill-propagation-check-core-rules" -->
 - `@from-eng-handbook` content MUST be byte-for-byte identical to `@to-appendix` content in ENG-HANDBOOK.md
 - Run `go run ./cmd/cicd-lint lint-docs` to detect drift
-- Add both Copilot file AND Claude file to `appendixes=` attribute (comma-separated)
+- Add the target Copilot file to the `appendixes=` attribute
 - Update `docs/required-propagations.yaml` `required_targets` when adding new targets
 - When ENG-HANDBOOK.md chunk changes, ALL downstream `@from-eng-handbook` blocks must be updated
 <!-- @/from-eng-handbook -->
-- Copilot and Claude agent files MUST have identical body content (only frontmatter differs)
 
 ## Marker System
 
@@ -64,5 +63,3 @@ go run ./cmd/cicd-lint lint-docs
 ## References
 
 Read [ENG-HANDBOOK.md Section 13.4 Documentation Propagation Strategy](../../../docs/ENG-HANDBOOK.md#134-documentation-propagation-strategy) for full marker system documentation — apply all marker system rules (byte-for-byte match, no headings inside markers, same-commit propagation) when checking and fixing drift.
-
-Use `sync-copilot-claude` when the propagation change also affects dual-canonical skill or agent pairs outside the propagation markers themselves.

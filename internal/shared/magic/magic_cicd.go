@@ -274,12 +274,6 @@ const (
 	// CICDGithubAgentsDir is the relative path to the GitHub agents directory.
 	CICDGithubAgentsDir = ".github/agents"
 
-	// CICDClaudeAgentsDir is the relative path to the Claude Code agents directory.
-	CICDClaudeAgentsDir = ".claude/agents"
-
-	// CICDClaudeSkillsDir is the relative path to the Claude Code skills directory.
-	CICDClaudeSkillsDir = ".claude/skills"
-
 	// CICDGithubSkillsDir is the relative path to the GitHub Copilot skills directory.
 	CICDGithubSkillsDir = ".github/skills"
 
@@ -292,12 +286,6 @@ const (
 	// CICDAgentsPattern is the glob pattern for Copilot agent files.
 	CICDAgentsPattern = "*.agent.md"
 
-	// CICDClaudeAgentsPattern is the glob pattern for Claude Code agent files.
-	CICDClaudeAgentsPattern = "*.md"
-
-	// CICDClaudeSkillsPattern is the glob pattern for Claude Code skill directories.
-	CICDClaudeSkillsPattern = "*/"
-
 	// CICDSkillFileName is the standard filename for Copilot skill files within skill directories.
 	CICDSkillFileName = "SKILL.md"
 
@@ -306,9 +294,6 @@ const (
 
 	// CICDYAMLFrontmatterDelimiter is the YAML front-matter boundary marker used in Markdown files.
 	CICDYAMLFrontmatterDelimiter = "---"
-
-	// CICDClaudeMdFile is the relative path to the CLAUDE.md file.
-	CICDClaudeMdFile = "CLAUDE.md"
 
 	// CICDFrontmatterFirstNLines is the number of lines inspected to detect YAML front-matter presence.
 	CICDFrontmatterFirstNLines = 3

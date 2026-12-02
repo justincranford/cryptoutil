@@ -1,4 +1,4 @@
-# Enhancements For `claude-implementation-execution`
+# Enhancements For `copilot-implementation-execution`
 
 Created: 2026-05-17
 

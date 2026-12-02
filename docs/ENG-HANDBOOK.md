@@ -14,7 +14,6 @@ references:
   - .github/copilot-instructions.md
   - .github/instructions/*.instructions.md
   - .github/agents/*.agent.md
-  - .claude/agents/*.md
   - .github/skills/NAME/SKILL.md
   - .github/prompts/NAME.prompt.md
   - .github/workflows/*.yml
@@ -83,10 +82,10 @@ This document is structured to serve multiple audiences:
 | Multi-tenancy | [7.2](#72-multi-tenancy-architecture--strategy) | [2.2](#22-architecture-strategy) |
 | FIPS 140-3 | [6.1](#61-fips-140-3-compliance-strategy) | [6.4.1](#641-fips-140-3-compliance-always-enabled) |
 | Fitness linters | [9.11.1](#9111-fitness-sub-linter-catalog) | [9.11](#911-architecture-fitness-functions) |
-| Agent orchestration | [2.1](#21-agent-orchestration-strategy) | [14.11](#1411-claude-code-autonomous-execution), [B.5](#b5-agent-catalog--handoff-matrix) |
+| Agent orchestration | [2.1](#21-agent-orchestration-strategy) | [14.11](#1411-autonomous-agent-execution-and-planning-scope-isolation), [B.5](#b5-agent-catalog--handoff-matrix) |
 | Service framework / builder | [5.1](#51-service-framework-pattern) | [5.2](#52-service-builder-pattern), [9.10](#910-cicd-command-architecture) |
 | CGO-free compilation | [11.1.2](#1112-cgo-ban---critical) | [3.1](#31-product-overview) |
-| Autonomous execution | [14.11](#1411-claude-code-autonomous-execution) | [2.4](#24-implementation-strategy) |
+| Autonomous execution | [14.11](#1411-autonomous-agent-execution-and-planning-scope-isolation) | [2.4](#24-implementation-strategy) |
 | Elastic key ring | [6.6](#66-jose-architecture--strategy) | [6.4.5](#645-key-rotation-strategies) |
 | Barrier / encryption-at-rest | [6.4.2](#642-key-hierarchy-barrier-service) | [6.7](#67-key-management-system-architecture) |
 | CA/Browser Forum compliance | [6.5](#65-pki-architecture--strategy) | [C.2](#c2-pki-standards-compliance) |
@@ -174,12 +173,12 @@ This document is structured to serve multiple audiences:
 
 #### AI-Augmented Platform Engineering
 
-- **Agent orchestration**: Copilot agents, Claude Code agents, dual canonical format, handoff flows, lint-agent-drift enforcement (see [Section 2.1](#21-agent-orchestration-strategy))
+- **Agent orchestration**: Copilot agent configuration, handoff flows, and autonomous execution modes (see [Section 2.1](#21-agent-orchestration-strategy))
 - **Service framework & builder**: Shared HTTPS, TLS, database, barrier, session, and realm subsystems — eliminates 48,000+ lines of boilerplate per service (see [Section 5.1](#51-service-framework-pattern))
 - **Architecture fitness functions**: Programmatic invariant enforcement via fitness sub-linters (parallel-tests, file-size, test-patterns, entity-registry-completeness, and more — see [Section 9.11](#911-architecture-fitness-functions))
 - **Documentation propagation system**: `@from-eng-handbook`/`@to-appendix` markers keep instruction files, agent files, and `ENG-HANDBOOK.md` byte-for-byte in sync; drift detected by `lint-docs` (see [Section 13.4](#134-documentation-propagation-strategy))
 - **Developer inner-loop tooling**: `cicd-lint` with 14 linters, 2 formatters, and 1 operational script enforces project invariants locally before every commit (see [Section 9.10](#910-cicd-command-architecture))
-- **Autonomous execution protocol**: Beast-mode agents and pre-commit quality gates enforce continuous-work, evidence-based completion, and end-of-turn commit discipline (see [Section 14.11](#1411-claude-code-autonomous-execution))
+- **Autonomous execution protocol**: Beast-mode agents and pre-commit quality gates enforce continuous-work, evidence-based completion, and end-of-turn commit discipline (see [Section 14.11](#1411-autonomous-agent-execution-and-planning-scope-isolation))
 
 ### 1.3 Core Principles
 
@@ -295,10 +294,9 @@ VS Code Copilot supports exactly 3 customization file types:
 |------|---------|---------|----------|
 | **Instructions** | `.github/instructions/*.instructions.md` | Always loaded automatically | Passive context, standards, constraints |
 | **Agents (Copilot)** | `.github/agents/*.agent.md` | `/agent-name` invocation | Complex multi-step autonomous tasks — Copilot canonical with explicit `tools:` whitelist |
-| **Agents (Claude Code)** | `.claude/agents/*.md` | `/agent-name` invocation | Same agents, Claude Code canonical — omits `tools:` (inherits all tools) |
 | **Skills** | `.github/skills/NAME/SKILL.md` | `/skill-name` slash command or auto-loaded | On-demand templates, code generation, analysis |
 
-**Dual Canonical Strategy**: `.github/agents/*.agent.md` is the Copilot-authoritative source (with `tools:` whitelist, `handoffs:`, `skills:`). `.claude/agents/*.md` is the Claude Code-authoritative source (omits `tools:` — Claude inherits all tools). Both files must be kept in sync when agent content changes. Use `/copilot-customization` to create new agents, instructions, or skills with the correct mirrored files.
+**Copilot Agent Configuration**: `.github/agents/*.agent.md` files define Copilot agents. The `tools:` field is a whitelist; `handoffs:` and `skills:` provide optional Copilot-specific behavior. Use `/copilot-customization` to create, update, or delete agents, instructions, and skills.
 
 See [Section 2.1.5 Copilot Skills](#215-copilot-skills) for skill catalogue and `.github/skills/` organization.
 
@@ -315,21 +313,7 @@ See [Section 2.1.5 Copilot Skills](#215-copilot-skills) for skill catalogue and 
 #### 2.1.1 Agent Architecture
 
 - Agent isolation principle (agents do NOT inherit copilot instructions)
-- **Dual canonical files**: `.github/agents/*.agent.md` (Copilot) and `.claude/agents/*.md` (Claude Code) — both must exist and stay in sync
 - **Copilot format** (`.github/agents/*.agent.md`): YAML frontmatter with `name`, `description`, `tools` (whitelist — required for full tool access), `handoffs`, `argument-hint`
-- **Claude Code format** (`.claude/agents/*.md`): YAML frontmatter with `name`, `description`, `argument-hint` only — omit `tools:` so Claude inherits all tools; Copilot-only fields (`handoffs`, `skills`) not applicable
-
-**Claude Code Extended Agent Frontmatter** (less common, supported by Claude Code):
-
-| Field | Type | Purpose |
-|-------|------|---------|
-| `disallowedTools` | string[] | Explicitly block specific tools (e.g., `["Bash", "computer"]`) |
-| `permissionMode` | string | Permission prompt mode: `"auto"` (no prompts), `"default"` (prompt for sensitive ops), `"bypassPermissions"` |
-| `maxTurns` | int | Maximum agentic turns before stopping and asking user |
-| `skills` | object[] | Sub-skills to load (experimental — prefer `/skill-name` invocation) |
-| `memory` | object | Memory configuration (project files, user preferences) |
-| `color` | string | Agent display color in Claude Code UI |
-
 - Autonomous execution mode patterns
 - Quality over speed enforcement
 
@@ -361,19 +345,15 @@ Implementation plans use the following files in `<work-dir>/`:
 
 #### 2.1.2 Agent Catalog
 
-**Naming convention**: Copilot agents are named `copilot-NAME`; Claude Code agents are named `claude-NAME`. Invoke via `@copilot-NAME` in Copilot Chat or `/claude-NAME` in Claude Code.
+**Naming convention**: Copilot agents use `copilot-NAME` names.
 
-| Agent (Copilot) | Agent (Claude Code) | Description |
-|----------------|--------------------|--------------|
-| `copilot-implementation-planning` | `claude-implementation-planning` | Planning and task decomposition, quizme, and lessons.md scaffold |
-| `copilot-implementation-execution` | `claude-implementation-execution` | Autonomous implementation execution, plan.md, tasks.md (phases and tasks and post-mortems and lessons.md), lessons.md updates |
-| `copilot-fix-workflows` | `claude-fix-workflows` | Workflow repair and validation |
-| `copilot-beast-mode` | `claude-beast-mode` | Continuous execution mode |
-| Explore (built-in) | Explore (built-in) | Fast read-only codebase exploration and Q&A subagent (quick/medium/thorough) |
-
-**Drift prevention**: `cicd-lint lint-docs` runs two drift sub-linters:
-- **`lint-agent-drift`**: enforces that each Copilot agent (`copilot-NAME.agent.md`) has a matching Claude agent (`claude-NAME.md`) with identical `description:`, `argument-hint:`, and body. Only `name:` prefix and Copilot-only fields (`tools:`, `handoffs:`, `skills:`) may differ.
-- **`lint-skill-command-drift`**: enforces that each Copilot skill in `.github/skills/NAME/SKILL.md` has a corresponding Claude Code skill in `.claude/skills/NAME/SKILL.md`. Detects missing Claude skills, missing `## Key Rules` sections, `description`/`argument-hint` mismatches, and body content drift.
+| Copilot Agent | Description |
+|----------------|-------------|
+| `copilot-implementation-planning` | Planning and task decomposition, quizme, and lessons.md scaffold |
+| `copilot-implementation-execution` | Autonomous implementation execution, plan.md, tasks.md (phases and tasks and post-mortems and lessons.md), lessons.md updates |
+| `copilot-fix-workflows` | Workflow repair and validation |
+| `copilot-beast-mode` | Continuous execution mode |
+| Explore (built-in) | Fast read-only codebase exploration and Q&A subagent (quick/medium/thorough) |
 
 #### 2.1.3 Agent Handoff Flow
 
@@ -395,63 +375,7 @@ Skills live in `.github/skills/NAME/SKILL.md` — each skill in its own subdirec
 
 **SKILL.md Frontmatter Requirements**: `name` (required, matches directory name, max 64 chars, lowercase-hyphens), `description` (required, max 1024 chars, specific about both capabilities and use cases), `argument-hint` (optional, hint shown in chat input), `user-invocable` (optional, defaults true; set false to hide from / menu), `disable-model-invocation` (optional, defaults false; set true to require manual /skill invocation only). The `metadata:` sub-key is NOT a valid SKILL.md frontmatter field and MUST NOT be used.
 
-**Claude Code skills**: Each Copilot skill has a corresponding Claude Code skill at `.claude/skills/NAME/SKILL.md` (directory-based, following the [Agent Skills open standard](https://agentskills.io/)). The `lint-skill-command-drift` sub-linter (part of `cicd-lint lint-docs`) enforces this 1:1 correspondence — missing Claude skills, `description`/`argument-hint` mismatches, and missing `## Key Rules` sections all produce errors.
-
-**Claude Skill Frontmatter Requirements** (`.claude/skills/NAME/SKILL.md`): YAML frontmatter (`---`) is REQUIRED. Fields: `name` (bare skill name — e.g., `test-table-driven` NOT `claude-test-table-driven`), `description` (IDENTICAL to the corresponding Copilot skill's `description`), `argument-hint` (IDENTICAL to the Copilot skill's `argument-hint` when the skill has one). NEVER include `disable-model-invocation` — that field is Copilot-ONLY. Body content MUST be identical to the Copilot skill body. The `lint-skill-command-drift` linter validates frontmatter presence, `description` match, `argument-hint` match, and `## Key Rules` presence.
-
-**Extended Claude Skill Frontmatter** (full field reference for Claude Code skills):
-
-| Field | Required | Purpose |
-|-------|----------|---------|
-| `name` | YES | Bare skill name matching directory; `lowercase-hyphens` |
-| `description` | YES | Identical to Copilot `description`; determines auto-loading trigger |
-| `argument-hint` | No | Identical to Copilot `argument-hint` when present |
-| `allowed-tools` | No | Comma-separated list of tools the skill may use |
-| `model` | No | Override model for this skill (e.g., `claude-opus-4-5`) |
-| `effort` | No | Thinking budget: `"low"`, `"medium"`, `"high"` |
-| `context` | No | Extra context snippets to prepend (array of file paths or inline strings) |
-| `agent` | No | Sub-agent to delegate to when skill is invoked |
-| `paths` | No | Array of glob patterns; skill auto-loads only for matching file paths |
-| `shell` | No | Shell command to run for dynamic context injection |
-
-**Dynamic Context Injection** (Claude Code skill bodies):
-
-Skills can embed dynamic runtime context using **backtick-bang** blocks:
-
-```markdown
-Here is current git status:
-`!git status --short`
-```
-
-**Special variables available inside skill bodies**:
-
-| Variable | Expansion |
-|----------|----------|
-| `$ARGUMENTS` | Full argument string passed to the skill (e.g., `/my-skill some args`) |
-| `$1`, `$2`, … | Individual positional arguments |
-| `${CLAUDE_SESSION_ID}` | Unique session identifier for namespacing |
-
-**Skill Body Structure** (recommended template):
-
-```markdown
-## Overview
-[One-paragraph description of what this skill does]
-
-## Key Rules
-[Bullet list of MUST / MUST NOT constraints — enforced by lint-skill-command-drift]
-
-## Workflow
-[Numbered steps or sub-sections describing the skill procedure]
-
-## Examples
-[Worked examples or before/after code snippets]
-```
-
-**agentskills.io Open Standard Context**: Claude skills follow the cross-agent [Agent Skills open standard](https://agentskills.io/). The directory-based skill format (`NAME/SKILL.md`) is compatible with Claude Code, Copilot, and other agents that implement the standard. Using this standard means skills written for this project are portable to other Claude Code or compatible agent environments.
-
-**Legacy commands** (`.claude/commands/NAME.md`): Removed — all migrated to `.claude/skills/NAME/SKILL.md`. The `lint-skill-command-drift` linter now checks `.claude/skills/` exclusively.
-
-**Key Rules Section**: Both `.github/skills/NAME/SKILL.md` AND `.claude/skills/NAME/SKILL.md` MUST contain a `## Key Rules` section with the essential rules for using the skill correctly. The linter enforces this requirement and errors if either file is missing the section.
+**Key Rules Section**: Every `.github/skills/NAME/SKILL.md` MUST contain a `## Key Rules` section listing the essential rules for using the skill correctly.
 
 **Skill Catalogue**:
 
@@ -468,37 +392,25 @@ Here is current git status:
 | `propagation-check` | docs | Detect @to-appendix/@from-eng-handbook drift, generate corrected @from-eng-handbook blocks | [SKILL.md](.github/skills/propagation-check/SKILL.md) |
 | `psid-template-sync` | testing | Keep stable PS-ID template-instantiated files synchronized across all 7 services via exact template-drift enforcement | [SKILL.md](.github/skills/psid-template-sync/SKILL.md) |
 | `fitness-function-gen` | tooling | Create new architecture fitness function (linter) for lint-fitness framework | [SKILL.md](.github/skills/fitness-function-gen/SKILL.md) |
-| `copilot-customization` | tooling | Create, update, or delete repo-local agents, instructions, or skills and any required Claude counterpart, including Copilot agent tool allowlist maintenance | [SKILL.md](.github/skills/copilot-customization/SKILL.md) |
-| `sync-copilot-claude` | tooling | Audit and sync Copilot skills/agents with Claude skills/agents | [SKILL.md](.github/skills/sync-copilot-claude/SKILL.md) |
+| `copilot-customization` | tooling | Create, update, or delete repo-local agents, instructions, or skills, including Copilot agent tool allowlist maintenance | [SKILL.md](.github/skills/copilot-customization/SKILL.md) |
 
 #### Skill Body Fragments
 
-<!-- @to-appendix as="skill-propagation-check-core-rules" appendixes=".github/skills/propagation-check/SKILL.md, .claude/skills/propagation-check/SKILL.md" -->
+<!-- @to-appendix as="skill-propagation-check-core-rules" appendixes=".github/skills/propagation-check/SKILL.md" -->
 - `@from-eng-handbook` content MUST be byte-for-byte identical to `@to-appendix` content in ENG-HANDBOOK.md
 - Run `go run ./cmd/cicd-lint lint-docs` to detect drift
-- Add both Copilot file AND Claude file to `appendixes=` attribute (comma-separated)
+- Add the target Copilot file to the `appendixes=` attribute
 - Update `docs/required-propagations.yaml` `required_targets` when adding new targets
 - When ENG-HANDBOOK.md chunk changes, ALL downstream `@from-eng-handbook` blocks must be updated
 <!-- @/to-appendix -->
 
-<!-- @to-appendix as="skill-sync-copilot-claude-core-rules" appendixes=".github/skills/sync-copilot-claude/SKILL.md, .claude/skills/sync-copilot-claude/SKILL.md" -->
-- Copilot skills live at `.github/skills/<NAME>/SKILL.md`; Claude skills at `.claude/skills/<NAME>/SKILL.md`
-- Body content MUST be identical between Copilot and Claude skill files
-- Claude agents at `.claude/agents/<NAME>.md` must match Copilot agents at `.github/agents/<NAME>.agent.md`
-- NEVER update only one file — always sync both in the same commit
-- The `lint-agent-drift` linter (in `lint-docs`) enforces agent pair identity automatically
-<!-- @/to-appendix -->
-
-<!-- @to-appendix as="skill-copilot-customization-core-rules" appendixes=".github/skills/copilot-customization/SKILL.md, .claude/skills/copilot-customization/SKILL.md" -->
+<!-- @to-appendix as="skill-copilot-customization-core-rules" appendixes=".github/skills/copilot-customization/SKILL.md" -->
 - Pick one artifact type per invocation: `agent`, `instruction`, or `skill`
 - Decide the operation up front: create, update, or delete
-- Agents are dual-canonical: create BOTH `.github/agents/NAME.agent.md` and `.claude/agents/NAME.md`
-- Skills are dual-canonical: create BOTH `.github/skills/NAME/SKILL.md` and `.claude/skills/NAME/SKILL.md`
-- Agent and skill body content MUST stay identical across Copilot and Claude pairs; only permitted frontmatter differences may differ
 - Run `go run ./cmd/cicd-lint lint-docs` after creating, updating, or deleting any customization artifact
 <!-- @/to-appendix -->
 
-<!-- @to-appendix as="skill-test-table-driven-core-rules" appendixes=".github/skills/test-table-driven/SKILL.md, .claude/skills/test-table-driven/SKILL.md" -->
+<!-- @to-appendix as="skill-test-table-driven-core-rules" appendixes=".github/skills/test-table-driven/SKILL.md" -->
 - `t.Parallel()` MANDATORY on parent and ALL subtests
 - Use `googleUuid.NewV7()` for test data IDs (thread-safe, unique, no conflicts)
 - `require` package (fail-fast) over `assert` (continue-on-failure)
@@ -508,7 +420,7 @@ Here is current git status:
 - `testmain_test.go` must not use `//go:build` or `// +build` directives
 <!-- @/to-appendix -->
 
-<!-- @to-appendix as="skill-openapi-codegen-core-rules" appendixes=".github/skills/openapi-codegen/SKILL.md, .claude/skills/openapi-codegen/SKILL.md" -->
+<!-- @to-appendix as="skill-openapi-codegen-core-rules" appendixes=".github/skills/openapi-codegen/SKILL.md" -->
 - OpenAPI version MUST be 3.0.3 (NOT 2.0/Swagger, NOT 3.1.x)
 - Generate THREE config files: server (`strict-server: true`), model, client
 - API MUST duplicate under BOTH `/service/` and `/browser/` paths
@@ -675,7 +587,7 @@ See the [beast-mode agent](.github/agents/beast-mode.agent.md) for the full auto
 
 ##### End-of-Turn Commit Protocol
 
-<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .claude/agents/beast-mode.md, .github/agents/fix-workflows.agent.md, .claude/agents/fix-workflows.md, .github/agents/implementation-execution.agent.md, .claude/agents/implementation-execution.md, .github/agents/implementation-planning.agent.md, .claude/agents/implementation-planning.md" -->
+<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/fix-workflows.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
 **Git ownership and commit protocol (mandatory).** A dirty worktree is not authorization to stage, commit, or clean anything. Preserve inherited, staged, unstaged, untracked, and other-user/other-agent work.
 
 Before ANY file write, resolve the target to an absolute path and verify it is inside your assigned worktree and owned scope. Do not rely on shell `cd` or assume its working directory persists across tool calls; edit tools may resolve relative paths against the primary workspace. Recheck the resolved path and ownership before each write.
@@ -727,7 +639,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 #### Mandatory Review Passes
 
-<!-- @to-appendix as="mandatory-review-passes" appendixes=".github/instructions/06-01.evidence-based.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/fix-workflows.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md, .claude/agents/beast-mode.md, .claude/agents/fix-workflows.md, .claude/agents/implementation-execution.md, .claude/agents/implementation-planning.md" -->
+<!-- @to-appendix as="mandatory-review-passes" appendixes=".github/instructions/06-01.evidence-based.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/fix-workflows.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
 **MANDATORY: Minimum 3, maximum 5 review passes before marking any task complete.**
 
 Copilot and AI agents have a tendency to partially fulfill requested work, accidentally omitting or skipping items per request. To counter this, every task completion MUST include at least 3 review passes, each checking ALL 8 quality attributes:
@@ -1134,7 +1046,7 @@ running against a product or suite stack.
 | Executable scripts (`mvnw`) | `-rwxr-x---` | 750 | Owner rwx, group rx, others no access |
 | Generated files (`*.gen.go`) | `-rw-r-----` | 640 | Same as source |
 
-**Root Files** (these MUST exist at project root — 24 files):
+**Root Files** (these MUST exist at project root — 23 files):
 
 ```
 {ROOT}/
@@ -1153,7 +1065,6 @@ running against a product or suite stack.
 ├── .rgignore                              # ripgrep ignore patterns
 ├── .sqlfluff                              # SQL linting config
 ├── .yamlfmt                               # yamlfmt YAML formatter config
-├── CLAUDE.md                              # Claude Code project instructions
 ├── go.mod                                 # Go module definition
 ├── go.sum                                 # Go module dependency checksums
 ├── LICENSE                                # Project license
@@ -3233,7 +3144,7 @@ the root cause of any pre-commit failure before committing. NEVER bypass with `-
 <!-- @to-appendix as="utf8-without-bom" appendixes=".github/instructions/03-05.linting.instructions.md" -->
 **MANDATORY**: UTF-8 without BOM for all text files. The repository text baseline is UTF-8, LF, 4-space indentation for text-heavy formats, and a 200-column ceiling unless a language-specific rule overrides it.
 
-**PERMANENT BAN (NO EXCEPTIONS)**: UTF-16 is prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot/Claude instruction artifacts under `.github/instructions/`, `.github/agents/`, `.claude/agents/`, `.github/skills/`, and `.claude/skills/`.
+**PERMANENT BAN (NO EXCEPTIONS)**: UTF-16 is prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot instruction artifacts under `.github/instructions/`, `.github/agents/`, and `.github/skills/`.
 
 **Enforcement**: `fix-byte-order-marker` auto-fixes BOMs; `lint-text` rejects BOM-prefixed files; `.editorconfig` mirrors `charset = utf-8`, `end_of_line = lf`, and the formatting defaults; PowerShell file writes must use `[System.Text.UTF8Encoding]::new($false)`.
 
@@ -3250,10 +3161,10 @@ core.autocrlf=input     # Convert CRLF→LF on commit, no conversion on checkout
 core.safecrlf=false     # Let .gitattributes handle all line-ending policy
 ```
 
-<!-- @to-appendix as="platform-line-ending-operations" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/implementation-planning.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/fix-workflows.agent.md, .claude/agents/beast-mode.md, .claude/agents/implementation-planning.md, .claude/agents/implementation-execution.md, .claude/agents/fix-workflows.md" -->
+<!-- @to-appendix as="platform-line-ending-operations" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/implementation-planning.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/fix-workflows.agent.md" -->
 **Policy** (MANDATORY): All text files use LF (`\n`). `mixed-line-ending`, `end-of-file-fixer`, and `editorconfig-checker` enforce the policy. Exclusions cover generated code, vendored dependencies, build/test outputs, caches, worktrees, binaries, archives, secrets/cert material, and IDE metadata.
 
-**PERMANENT BAN (NO EXCEPTIONS)**: CRLF line endings are prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot/Claude instruction artifacts under `.github/instructions/`, `.github/agents/`, `.claude/agents/`, `.github/skills/`, and `.claude/skills/`.
+**PERMANENT BAN (NO EXCEPTIONS)**: CRLF line endings are prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot instruction artifacts under `.github/instructions/`, `.github/agents/`, and `.github/skills/`.
 
 **Rationale**: gofumpt, gofmt, and goimports emit LF; YAML/Markdown/SQL/text tools default to LF; CI/CD runs on Linux; LF everywhere prevents CRLF/LF churn on Windows. Prettier also defaults `endOfLine=lf` (v2.0.0+).
 <!-- @/to-appendix -->
@@ -3467,7 +3378,7 @@ internal/apps-tools/cicd_lint/
 
 #### 9.10.7 Bulk Hook Execution Model (MANDATORY)
 
-<!-- @to-appendix as="cicd-bulk-hook-architecture" appendixes=".github/instructions/03-05.linting.instructions.md, .github/agents/beast-mode.agent.md, .claude/agents/beast-mode.md" -->
+<!-- @to-appendix as="cicd-bulk-hook-architecture" appendixes=".github/instructions/03-05.linting.instructions.md, .github/agents/beast-mode.agent.md" -->
 `cicd-lint` command execution and `.pre-commit-config.yaml` wiring MUST follow this architecture:
 
 1. **Four bulk cicd hooks only** in `.pre-commit-config.yaml`:
@@ -6907,11 +6818,11 @@ At the end of EVERY phase's quality gates, conduct a post-mortem **before starti
 3. **Create Fix Tasks**: If contradictions or omissions are found, create new phase tasks to fix them — NEVER defer artifact updates.
 4. **Identify new phases**: Create follow-up phases for any blockers, gaps, or artifact fixes discovered.
 
-<!-- @to-appendix as="per-task-status-updates" appendixes=".github/instructions/06-01.evidence-based.instructions.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md, .claude/agents/implementation-execution.md, .claude/agents/implementation-planning.md" -->
+<!-- @to-appendix as="per-task-status-updates" appendixes=".github/instructions/06-01.evidence-based.instructions.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
 **Per-Task Status Updates** (MANDATORY): Update `tasks.md` immediately after each task completes. NEVER accumulate multiple task completions before updating documentation. A `tasks.md` that does not reflect actual state is a blocking artifact inconsistency. Deferred documentation creates invisible debt and false completion signals to subsequent phases.
 <!-- @/to-appendix -->
 
-<!-- @to-appendix as="docker-compose-verification-in-scope" appendixes=".github/instructions/04-01.deployment.instructions.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md, .claude/agents/implementation-execution.md, .claude/agents/implementation-planning.md" -->
+<!-- @to-appendix as="docker-compose-verification-in-scope" appendixes=".github/instructions/04-01.deployment.instructions.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
 **Docker Verification Must Be In-Scope** (MANDATORY): Phases that modify Docker Compose files, config files consumed by containers, cert mount paths, or any artifact that affects runtime behavior MUST include a Docker Compose verification step **within the same phase** (`docker compose up --wait` + health endpoint check). If Docker Desktop is unavailable, the phase is **BLOCKED — not complete**. Configuration-only changes without Docker verification are untested hypotheses.
 
 **Multi-File Config Changes Need Integration Verification**: Any change spanning multiple interrelated configuration files (e.g., `postgresql.conf` + `pg_hba.conf` + GORM DSN + Docker volume mounts) MUST include an integration verification step that exercises the full configuration chain in a running environment — within the same phase. Common failure modes: wrong cert paths after mounting, permission errors inside containers, HBA rule ordering, DSN parameter mismatches.
@@ -6921,7 +6832,7 @@ Skipping post-mortems is FORBIDDEN. This is continuous self-improvement.
 
 #### 14.8.2 lessons.md Document Structure — MANDATORY
 
-<!-- @to-appendix as="lessons-md-structure" appendixes=".github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md, .claude/agents/implementation-execution.md, .claude/agents/implementation-planning.md" -->
+<!-- @to-appendix as="lessons-md-structure" appendixes=".github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
 A completed `lessons.md` MUST contain three top-level sections **in this order**:
 
 **1. `## Executive Summary`** — Written at plan completion. A numbered list where each entry is a markdown link to a `## Phase N:` section followed by a one-sentence description of the key outcome. Enables reviewers to scan the entire plan scope at a glance and navigate directly to relevant phases.
@@ -6930,7 +6841,7 @@ Example entries:
 - `1. [Phase 1: Framework Migration](#phase-1-framework-migration) — Migrated required PS-ID entry points; no API breakage.`
 - `2. [Phase 2: Knowledge Propagation](#phase-2-knowledge-propagation) — Added 12 ENG-HANDBOOK sections and updated 4 instruction files.`
 
-**2. `## Actions`** — Written at plan completion, directly below Executive Summary. A numbered list of concrete follow-up tasks for the reviewer, each specific enough to copy-paste directly into Copilot Chat or Claude Code as a follow-up prompt.
+**2. `## Actions`** — Written at plan completion, directly below Executive Summary. A numbered list of concrete follow-up tasks for the reviewer, each specific enough to copy-paste directly into Copilot Chat as a follow-up prompt.
 
 Example entries:
 - `1. Migrate sm-kms application_basic.go to use framework's Basic struct directly.`
@@ -7032,202 +6943,7 @@ Policy rules:
 
 ---
 
-### 14.11 Claude Code Autonomous Execution
-
-Claude Code supports three execution modes for cryptoutil development work.
-
-**Mode 1: Beast-Mode Agent (Sustained autonomous work)**
-
-Invoke `/claude-beast-mode` (or `@claude-beast-mode` in chat) for continuous autonomous execution without interruptions. NEVER-STOP behavior: commits after every completed task, enforces all quality gates, and continues until ALL tasks done. Agent file: `.claude/agents/beast-mode.md`.
-
-Use for: large multi-step implementations, refactoring sessions, any task requiring sustained uninterrupted progress across many files.
-
-**Mode 2: Implementation Execution Workflow (Plan-then-execute)**
-
-Two-phase approach for complex, high-risk changes:
-
-1. `/claude-implementation-planning <work-dir>` — research + create `<work-dir>/plan.md` and `<work-dir>/tasks.md` with phases, decisions, and quality gates
-2. `/claude-implementation-execution <work-dir>` — execute ALL tasks in plan.md/tasks.md continuously, committing after each task
-
-Use for: features requiring upfront design decisions, multi-phase implementations, or when quizme-style Q&A is needed before coding starts.
-
-**Mode 3: Standard Chat (Interactive)**
-
-Default conversational mode. Claude asks clarifying questions and waits for confirmation. Use for: single-file edits, Q&A, quick targeted fixes, code review.
-
-#### 14.11.1 `.claude/` Directory Structure
-
-```
-.claude/                        # Claude Code project configuration
-├── CLAUDE.md                   # Project instructions (loaded every session)
-│                               # Target: <200 lines. Longer = reduced adherence.
-│                               # Block HTML comments <!-- ... --> are stripped.
-│                               # @path imports inline-expand (max 5 hops).
-├── agents/                     # Custom sub-agent definitions
-│   └── <name>.md               # Agent file (YAML frontmatter + system prompt)
-├── skills/                     # Custom slash commands (preferred new format)
-│   └── <name>/                 # Each skill is a DIRECTORY
-│       ├── SKILL.md            # Required entrypoint
-│       ├── references/         # Optional: detailed docs loaded on demand
-│       ├── scripts/            # Optional: executable code
-│       └── assets/             # Optional: templates, resources
-├── rules/                      # Path-scoped project rules (optional)
-│   └── *.md                    # Rule files with optional `paths` frontmatter
-├── settings.json               # Project settings (team-level, commit to git)
-├── settings.local.json         # Local settings (personal, gitignore)
-├── agent-memory/               # Persistent memory for project-scoped agents
-└── worktrees/                  # Isolated git worktrees (--worktree flag)
-```
-
-**User-level** (`~/.claude/`): `CLAUDE.md`, `agents/`, `skills/`, `rules/`, `projects/<proj>/memory/`
-
-#### 14.11.2 CLAUDE.md Format and Loading Behavior
-
-**Format**: Plain Markdown. **No YAML frontmatter.** Target under 200 lines per file — shorter = better adherence (no hard maximum enforced). Content is delivered as a user message after the system prompt. Multiple files are concatenated (not overriding). User-level `~/.claude/CLAUDE.md` loads before project-level.
-
-**Key behaviors**:
-- `@path/to/file` imports inline-expand (max 5 hops deep)
-- Block HTML comments `<!-- text -->` are stripped (useful for maintainer notes)
-- Survives `/compact` — re-read from disk afterward
-- Project-level CLAUDE.md must reference ENG-HANDBOOK.md and agent/skill catalog
-
-**Required Sections for cryptoutil CLAUDE.md**:
-
-```markdown
-# {Project Name} — Claude Code Instructions
-
-## Architecture Source of Truth
-(Links to ENG-HANDBOOK.md and key section index)
-
-## Instruction Files
-@.github/instructions/*.instructions.md references
-
-## Agents
-(Table of custom agents and when to use each)
-
-## Skills (Slash Commands)
-(Table of available skills and when to use each)
-```
-
-#### 14.11.3 Sub-Agent Frontmatter (`.claude/agents/<name>.md`)
-
-Claude Code sub-agents support an extended frontmatter compared to the Copilot format:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `name` | Yes | Unique ID — lowercase letters and hyphens (e.g., `beast-mode`) |
-| `description` | Yes | When Claude should delegate to this agent |
-| `tools` | No | Tool allowlist. Inherits all if omitted. |
-| `disallowedTools` | No | Denylist (removed from inherited/specified tools) |
-| `model` | No | `sonnet`, `opus`, `haiku`, or `inherit` (default) |
-| `permissionMode` | No | `default`, `acceptEdits`, `auto`, `dontAsk`, `bypassPermissions`, `plan` |
-| `maxTurns` | No | Max agentic turns before stopping |
-| `skills` | No | Skills preloaded into agent's context at startup |
-| `memory` | No | Persistent memory scope: `user`, `project`, or `local` |
-| `color` | No | Agent color in UI |
-
-**Key behavior**: Subagents receive ONLY their system prompt + basic env details. They do NOT inherit: the full Claude Code system prompt, conversation history, or parent skills (unless listed in the `skills` field). **Agents MUST be self-contained** (see §2.1.1 agent self-containment checklist).
-
-#### 14.11.4 Skill Format (`.claude/skills/<name>/SKILL.md`)
-
-Skills are **directories** with `SKILL.md` as the required entrypoint. Extended frontmatter fields available in Claude Code skills:
-
-| Field | Description |
-|-------|-------------|
-| `name` | Optional if matches directory name. Lowercase, hyphens, max 64 chars |
-| `description` | When Claude should activate. Truncated at 250 chars in listing |
-| `argument-hint` | Shown in autocomplete (e.g., `"[package-name]"`) |
-| `disable-model-invocation` | If true: user-only invocation. Default: false |
-| `user-invocable` | If false: hidden from `/` menu but Claude can auto-invoke. Default: true |
-| `allowed-tools` | Tools allowed without per-use approval when skill active |
-| `model` | Model override when skill is active |
-| `effort` | `low`, `medium`, `high`, `max` (Opus 4.6 only) |
-| `context` | `fork` to run skill in isolated subagent (no conversation history) |
-| `agent` | Subagent to use with `context: fork` |
-| `paths` | Load skill automatically only when working with matching files |
-| `shell` | `bash` (default) or `powershell` |
-
-**Dynamic Context Injection** — inline execution before Claude reads the prompt:
-
-```markdown
-# Current git status:
-` ``!
-git log --oneline -5
-` ``
-
-Working on: $ARGUMENTS
-```
-
-**String Substitutions**:
-
-| Substitution | Meaning |
-|---|---|
-| `$ARGUMENTS` | All arguments passed to the skill |
-| `$0`, `$1`, `$N` | Positional arguments (0-based) |
-| `${CLAUDE_SESSION_ID}` | Current session ID |
-| `${CLAUDE_SKILL_DIR}` | Absolute path to the skill's directory |
-
-**agentskills.io Open Standard**: The `.claude/skills/` format is based on the Agent Skills open standard ([agentskills.io](https://agentskills.io/)) adopted by multiple AI tools (Claude, Copilot, Gemini CLI, Amp, Kiro, Qodo, VS Code). Shared required fields: `name` (max 64 chars, lowercase/hyphens, must match directory name), `description` (max 1024 chars).
-
-#### 14.11.5 Path-Scoped Rules (`.claude/rules/`)
-
-Rules auto-load based on which files Claude is working with. The `paths:` frontmatter specifies which file globs trigger the rule.
-
-```markdown
----
-paths:
-  - "internal/apps-framework/**/*.go"
-  - "api/**/*.yaml"
----
-
-# Framework Rules
-
-When working in the framework package, always:
-- Use function-parameter injection for seams (not package-level vars)
-- Check test_help_db.NewInMemorySQLiteDB(t) for unit tests
-```
-
-**Without `paths`**: loaded at launch (same priority as CLAUDE.md).
-**With `paths`**: loaded lazily only when Claude works with matching files.
-
-**cryptoutil recommended rules**:
-- `.claude/rules/framework.md` with `paths: internal/apps-framework/**` for framework coding patterns
-- `.claude/rules/tests.md` with `paths: **/*_test.go` for test-specific rules
-
-#### 14.11.6 CLAUDE.md Length and Scoping Strategy
-
-**Target**: Root CLAUDE.md under 200 lines. Longer files reduce adherence. Use `@` imports to reference instruction files without inline-expanding them.
-
-**Architecture for cryptoutil**:
-- Root `CLAUDE.md`: Architecture summary, agent/skill tables, `@.github/instructions/*` imports
-- `.claude/rules/` files for path-scoped per-directory rules (loaded lazily)
-- User-level `~/.claude/CLAUDE.md` for cross-project personal preferences (committer name, editor habits)
-
-**For large monorepos**: Subdirectory-level CLAUDE.md files are loaded when Claude works in those directories. Claude loads them lazily without explicit root-level registration.
-
-#### 14.11.7 `.claude/settings.local.json` Configuration
-
-`.claude/settings.json` (team-level, committed) and `.claude/settings.local.json` (personal, gitignored) configure Claude Code workspace behavior.
-
-```json
-{
-  "permissions": {
-    "additionalDirectories": ["/path/to/memory/dir"],
-    "allow": ["Bash(go test*)", "Bash(golangci-lint*)"],
-    "deny": ["WebSearch"]
-  }
-}
-```
-
-| Setting | Purpose |
-|---------|---------|
-| `permissions.additionalDirectories` | Extra directories Claude can read/write (e.g., memory store) |
-| `permissions.allow` | Tool patterns to allow without prompting |
-| `permissions.deny` | Tool patterns to deny unconditionally |
-
-**CLAUDE.md** and the `.claude/` directory are the primary configuration surface for Claude Code. Update CLAUDE.md whenever agents or skills are added or removed.
-
-#### 14.11.8 Planning/Design Scope Isolation and Blocker Accounting
+### 14.11 Autonomous Agent Execution and Planning Scope Isolation
 
 **CRITICAL: When user scope is planning/design/research-only, blocker reporting MUST exclude implementation tasks.**
 
@@ -7251,7 +6967,7 @@ Verification checklist before replying with blockers:
 
 **Enforcement**: All autonomous execution modes enforce the same quality gates as Section 11.2 and the same commit discipline as Section 14.2. Beast-mode and implementation-execution agents are held to identical standards as interactive chat — the difference is only in interruption behavior, not in quality requirements.
 
-**Cross-References**: Agent orchestration strategy in [Section 2.1](#21-agent-orchestration-strategy). Agent/skill catalog in [Appendix B.5](#b5-agentskill-catalog). Dual canonical file format in [Section 2.1.1](#211-agentskill-file-format-requirements).
+**Cross-References**: Agent orchestration strategy in [Section 2.1](#21-agent-orchestration-strategy). Agent/skill catalog in [Appendix B.5](#b5-agent-catalog--handoff-matrix).
 
 ### 14.12 LLM Agent Token Efficiency Strategy
 

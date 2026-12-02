@@ -4,7 +4,6 @@ description: Use to execute an existing plan.md/tasks.md autonomously. Continuou
 model:
   - Auto
   - GPT-5.3-Codex (copilot)
-  - Claude Sonnet 4.6 (copilot)
 argument-hint: "<directory-path>"
 tools:
   - agent/runSubagent
@@ -404,16 +403,14 @@ done > docs/<PLAN_DIR>/DETAIL-SUMMARY.md.tmp
 - Did execution workaround missing step? → Agent gap
 - Examples: missing baseline storage, missing error handling, missing DETAIL-SUMMARY algorithm, etc.
 
-**4b. Update Both Agent Files** - For each identified gap:
+**4b. Update Agent File** - For each identified gap:
 1. Update `.github/agents/implementation-execution.agent.md`
-2. Update `.claude/agents/implementation-execution.md` (canonical pair - must stay synchronized)
-3. Verify lint-agent-drift passes: `go run ./cmd/cicd-lint lint-docs`
-4. When owner-authorized, commit the reviewed agent paths with a conventional semantic message and normal hooks; otherwise document the owner-scheduled commit.
+2. Verify `go run ./cmd/cicd-lint lint-docs` passes
+3. When owner-authorized, commit the reviewed agent paths with a conventional semantic message and normal hooks; otherwise document the owner-scheduled commit.
 
-**4c. Validate Synchronization** - Run canonical pair validation:
+**4c. Validate Documentation**:
 ```bash
-go run ./cmd/cicd-lint lint-docs | grep -i "lint-agent-drift"
-# Output must show both agent files PASS with identical body content (frontmatter differences are OK: tools, skills fields)
+go run ./cmd/cicd-lint lint-docs
 ```
 
 ### Step 5: Final Validation
@@ -593,7 +590,7 @@ CONTEXT
 --------------------------------------------
 
 Project: cryptoutil
-Agent: GitHub Copilot (Claude Sonnet 4.6)
+Agent: GitHub Copilot
 Mode: Autonomous long-running execution
 Token Budget: Unlimited
 Time Budget: Unlimited (hours/days acceptable)
@@ -928,9 +925,7 @@ You MUST verify these conditions BEFORE marking any task complete:
    - ≥98% infrastructure
 7. Objective evidence exists
 8. A conventional commit with evidence exists when authorized; otherwise document the owner-scheduled commit and exact owned/unrelated state
-9. Canonical pair synchronization (Copilot & Claude agents) - BLOCKING:
-   - Run `go run ./cmd/cicd-lint lint-docs` → MUST PASS lint-agent-drift for implementation-execution agents
-10. lessons.md updated DURING phase (not only after reconciliation) - BLOCKING:
+9. lessons.md updated DURING phase (not only after reconciliation) - BLOCKING:
     - Each completed task MUST have corresponding entry in lessons.md for its phase
     - Phase section MUST NOT be empty placeholder
     - Timing: lessons.md updated incrementally as tasks complete, not batched at end
@@ -1135,13 +1130,13 @@ Always tell the user what you are going to do before making a tool call with a s
 
 When plan modifications become necessary during execution:
 
-1. **Create/Update Plan** (use implementation-planning agent or claude-implementation-planning sub-agent):
+1. **Create/Update Plan** (use implementation-planning agent):
    - When: Plan.md or tasks.md contradictions are discovered DURING execution AND cannot be resolved with local updates
    - When: Plan needs substantial restructuring that affects multiple phases
    - When: Tasks require re-scoping or re-prioritization
    - NOT used: For simple documentation updates, contradiction fixes that don't require replanning
 
-2. **Fix GitHub Workflows** (Copilot: use fix-workflows agent; Claude: document workflow fixes in plan.md):
+2. **Fix GitHub Workflows** (use fix-workflows agent):
    - When: Plan explicitly includes workflow repair tasks
    - When: CI/CD failures are discovered that block plan completion
    - When: Workflow changes are needed for plan quality gates to pass
@@ -1402,7 +1397,7 @@ Example entries:
 - `1. [Phase 1: Framework Migration](#phase-1-framework-migration) — Migrated required PS-ID entry points; no API breakage.`
 - `2. [Phase 2: Knowledge Propagation](#phase-2-knowledge-propagation) — Added 12 ENG-HANDBOOK sections and updated 4 instruction files.`
 
-**2. `## Actions`** — Written at plan completion, directly below Executive Summary. A numbered list of concrete follow-up tasks for the reviewer, each specific enough to copy-paste directly into Copilot Chat or Claude Code as a follow-up prompt.
+**2. `## Actions`** — Written at plan completion, directly below Executive Summary. A numbered list of concrete follow-up tasks for the reviewer, each specific enough to copy-paste directly into Copilot Chat as a follow-up prompt.
 
 Example entries:
 - `1. Migrate sm-kms application_basic.go to use framework's Basic struct directly.`
@@ -1425,7 +1420,7 @@ Example entries:
 <!-- @from-eng-handbook as="platform-line-ending-operations" -->
 **Policy** (MANDATORY): All text files use LF (`\n`). `mixed-line-ending`, `end-of-file-fixer`, and `editorconfig-checker` enforce the policy. Exclusions cover generated code, vendored dependencies, build/test outputs, caches, worktrees, binaries, archives, secrets/cert material, and IDE metadata.
 
-**PERMANENT BAN (NO EXCEPTIONS)**: CRLF line endings are prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot/Claude instruction artifacts under `.github/instructions/`, `.github/agents/`, `.claude/agents/`, `.github/skills/`, and `.claude/skills/`.
+**PERMANENT BAN (NO EXCEPTIONS)**: CRLF line endings are prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot instruction artifacts under `.github/instructions/`, `.github/agents/`, and `.github/skills/`.
 
 **Rationale**: gofumpt, gofmt, and goimports emit LF; YAML/Markdown/SQL/text tools default to LF; CI/CD runs on Linux; LF everywhere prevents CRLF/LF churn on Windows. Prettier also defaults `endOfLine=lf` (v2.0.0+).
 <!-- @/from-eng-handbook -->

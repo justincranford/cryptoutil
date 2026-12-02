@@ -9,23 +9,22 @@ Last Updated: 2026-05-17
 2. [Test Table Driven](#test-table-driven): tightened the handler-versus-lifecycle boundary, added suite-flake triage guidance, and corrected the heavyweight `TestMain` example toward shared SQLite helpers.
 3. [Test Benchmark Gen](#test-benchmark-gen): removed benchmark-harness noise from the timed example and added baseline-versus-current regression reading guidance.
 4. [Propagation Check](#propagation-check): replaced an invalid `lint-docs validate-propagation` command with the real `lint-docs` entrypoint and removed Python-specific inspection guidance.
-5. [Sync Copilot Claude](#sync-copilot-claude): expanded the skill from body-drift repair to include catalog discoverability checks, overlap retirement, and same-commit cleanup expectations.
-6. [Coverage Analysis](#coverage-analysis): removed shell-heavy coverage steps, narrowed seam guidance to the repository's allowed exception pattern, and clarified that follow-on test authoring belongs in `test-table-driven`.
-7. [Test Fuzz Gen](#test-fuzz-gen): clarified that fuzz build tags are optional and should not be presented as the default pattern, while keeping the skill distinct from deterministic test generation.
-8. [Fitness Function Gen](#fitness-function-gen): removed stale linter-count and registry references, repaired malformed code fences, and tightened the scope boundary versus `psid-template-sync`.
-9. [New Service](#new-service): corrected the service port catalog, removed Bash-only copy and rename snippets, and clarified where migration, OpenAPI, and customization work belongs in adjacent skills.
-10. [FIPS Audit](#fips-audit): reviewed for handbook compliance and overlap; no edits were required because the skill already maps cleanly to the FIPS policy surface.
-11. [Migration Create](#migration-create): reviewed for handbook compliance and overlap; no edits were required because the skill stays focused on migration-file mechanics rather than whole-service setup.
-12. [OpenAPI Codegen](#openapi-codegen): reviewed for handbook compliance and overlap; no edits were required because the skill remains a focused OpenAPI/config generation helper.
-13. [PSID Template Sync](#psid-template-sync): reviewed for handbook compliance and overlap; no edits were required because the skill already has a tight boundary around exact-match template families.
+5. [Coverage Analysis](#coverage-analysis): removed shell-heavy coverage steps, narrowed seam guidance to the repository's allowed exception pattern, and clarified that follow-on test authoring belongs in `test-table-driven`.
+6. [Test Fuzz Gen](#test-fuzz-gen): clarified that fuzz build tags are optional and should not be presented as the default pattern, while keeping the skill distinct from deterministic test generation.
+7. [Fitness Function Gen](#fitness-function-gen): removed stale linter-count and registry references, repaired malformed code fences, and tightened the scope boundary versus `psid-template-sync`.
+8. [New Service](#new-service): corrected the service port catalog, removed Bash-only copy and rename snippets, and clarified where migration, OpenAPI, and customization work belongs in adjacent skills.
+9. [FIPS Audit](#fips-audit): reviewed for handbook compliance and overlap; no edits were required because the skill already maps cleanly to the FIPS policy surface.
+10. [Migration Create](#migration-create): reviewed for handbook compliance and overlap; no edits were required because the skill stays focused on migration-file mechanics rather than whole-service setup.
+11. [OpenAPI Codegen](#openapi-codegen): reviewed for handbook compliance and overlap; no edits were required because the skill remains a focused OpenAPI/config generation helper.
+12. [PSID Template Sync](#psid-template-sync): reviewed for handbook compliance and overlap; no edits were required because the skill already has a tight boundary around exact-match template families.
 
 ## Copilot Customization
 
 - Compliance review: The old scaffold family was structurally correct in isolation, but the catalog violated the repo's own simplification goal because three near-identical creation helpers fragmented one workflow.
-- Overlap review: `agent-scaffold`, `instruction-scaffold`, and `skill-scaffold` all scaffolded repo-local customization artifacts and competed with `sync-copilot-claude` on when to create mirrored Claude files.
+- Overlap review: `agent-scaffold`, `instruction-scaffold`, and `skill-scaffold` each created a repo-local customization artifact, fragmenting the workflow.
 - Issues found: redundant catalog entries, duplicated creation logic, and unnecessary decision overhead in the README and command tables.
-- Fixes applied: created `copilot-customization`, removed the three legacy skill pairs, updated the README, `CLAUDE.md`, `.github/copilot-instructions.md`, `docs/ENG-HANDBOOK.md`, and `docs/target-structure.md`, and added a "most-used skills" section to de-emphasize long flat indexes.
-- Final scope boundary: `copilot-customization` creates new repo-local customization artifacts; `sync-copilot-claude` audits or repairs existing dual-canonical drift.
+- Fixes applied: created `copilot-customization`, removed the three legacy skills, updated the README, `.github/copilot-instructions.md`, `docs/ENG-HANDBOOK.md`, and `docs/target-structure.md`, and added a "most-used skills" section to de-emphasize long flat indexes.
+- Final scope boundary: `copilot-customization` creates or updates repo-local Copilot agents, instructions, and skills.
 
 ## Test Table Driven
 
@@ -46,18 +45,10 @@ Last Updated: 2026-05-17
 ## Propagation Check
 
 - Compliance review: The skill referenced a non-existent `lint-docs validate-propagation` subcommand even though the repo's validator is the aggregate `lint-docs` command.
-- Overlap review: The skill partially duplicated `sync-copilot-claude` by wandering into general multi-file coordination rather than staying anchored on propagation markers.
+- Overlap review: The skill risked duplicating general customization work by wandering into multi-file coordination rather than staying anchored on propagation markers.
 - Issues found: invalid command guidance and Python-specific manual parsing that was both unnecessary and off-policy relative to the repository's preference for Go-first tooling guidance.
-- Fixes applied: replaced the command guidance with `go run ./cmd/cicd-lint lint-docs`, removed the Python inspection block, and clarified that `sync-copilot-claude` is the adjacent skill when a propagation change also affects mirrored agent or skill files.
-- Final scope boundary: use this skill for `@propagate` and `@source` integrity; use `sync-copilot-claude` for pair drift that extends beyond propagation markers.
-
-## Sync Copilot Claude
-
-- Compliance review: The skill already satisfied the basic dual-canonical rule, but it under-described the repo's catalog maintenance requirements after a sync or merge.
-- Overlap review: Before the merge, it overlapped weakly with the scaffold skills by partly describing missing-file creation without describing when catalog entries or redundant skills had to be removed.
-- Issues found: shell- and Python-heavy examples, no explicit catalog discoverability review, and no instruction to retire redundant skills in the same change after a merge.
-- Fixes applied: removed the platform-specific audit snippets, added catalog review requirements, added overlap-retirement guidance, and made same-commit cleanup explicit.
-- Final scope boundary: use this skill to synchronize existing pairs and surrounding catalog references after edits; use `copilot-customization` to create a new skill or agent pair from scratch.
+- Fixes applied: replaced the command guidance with `go run ./cmd/cicd-lint lint-docs` and removed the Python inspection block.
+- Final scope boundary: use this skill for `@to-appendix` and `@from-eng-handbook` integrity; use `copilot-customization` when propagation work also involves creating or updating repo-local customization artifacts.
 
 ## Coverage Analysis
 
@@ -128,4 +119,4 @@ Last Updated: 2026-05-17
 - Completeness check: this review covers every current Copilot skill in `.github/skills/` after the scaffold merge.
 - Correctness check: every recorded fix maps to a file change made in this session or an explicit no-change review result.
 - Overlap check: each section records the neighboring skill boundary so the catalog does not collapse back into broad, redundant helpers.
-- Consistency check: the merged scaffold inventory is described as 13 current skills, matching the updated catalog and target-structure document.
+- Consistency check: the merged scaffold inventory is described as 12 current skills, matching the updated catalog and target-structure document.
