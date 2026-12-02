@@ -206,10 +206,10 @@ jobs:
             category_name[3] = "internal/apps-framework"
             # Previous baseline: 351 total / 164 tools / 30 shared / 44 framework.
             # Inventory before the intentional tools package deletion: 359 / 170 / 31 / 45.
-            category_expected[1] = 169
+            category_expected[1] = 163
             category_expected[2] = 31
             category_expected[3] = 45
-            expected_total_count = 358
+            expected_total_count = 352
             expected_root_pkg_count = 0
             expected_no_test_count = 22
             expected_no_statement_count = 2

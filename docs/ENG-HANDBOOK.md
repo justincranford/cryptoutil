@@ -77,7 +77,7 @@ This document is structured to serve multiple audiences:
 | Port assignments | [3.4](#34-port-assignments--networking) | [3.4.1](#341-port-design-principles), [12.3.4](#1234-multi-level-deployment-hierarchy) |
 | Health checks | [5.5](#55-health-check-patterns) | [10.3.5](#1035-cross-service-ps-id-template-instantiation-pattern) |
 | Testing database tiers | [10.1](#101-testing-strategy-overview) | [7.3](#73-dual-database-strategy) |
-| Handbook propagation system | [13.4](#134-documentation-propagation-strategy) | [13.4.7](#1347-propagation-coverage-accounting) |
+| Documentation ownership | [Documentation Ownership](#documentation-ownership) | [Copilot Skills](#215-copilot-skills) |
 | Key rotation | [6.4.2](#642-key-hierarchy-barrier-service) | [6.7](#67-key-management-system-architecture) |
 | Multi-tenancy | [7.2](#72-multi-tenancy-architecture--strategy) | [2.2](#22-architecture-strategy) |
 | FIPS 140-3 | [6.1](#61-fips-140-3-compliance-strategy) | [6.4.1](#641-fips-140-3-compliance-always-enabled) |
@@ -94,31 +94,15 @@ This document is structured to serve multiple audiences:
 
 #### RFC 2119 Keywords
 
-<!-- @to-appendix as="rfc-2119-keywords" appendixes=".github/instructions/01-01.terminology.instructions.md" -->
-- **MUST** = **REQUIRED** = **MANDATORY** = **SHALL** - Absolute requirement
-- **MUST NOT** = **SHALL NOT** - Absolute prohibition
-- **SHOULD** = **RECOMMENDED** - Highly desirable (may ignore with justification)
-- **SHOULD NOT** = **NOT RECOMMENDED** - Not advisable (may do with justification)
-- **MAY** = **OPTIONAL** - Truly optional (implementer decides)
-<!-- @/to-appendix -->
+See [01-01.terminology.instructions.md](../.github/instructions/01-01.terminology.instructions.md) for the authoritative guidance.
 
 #### Emphasis Keywords
 
-<!-- @to-appendix as="emphasis-keywords" appendixes=".github/instructions/01-01.terminology.instructions.md" -->
-- **CRITICAL** - Historically regression-prone areas requiring extra attention
-- **ALWAYS** / **NEVER** - Emphatic MUST / MUST NOT (no exceptions)
-<!-- @/to-appendix -->
+See [01-01.terminology.instructions.md](../.github/instructions/01-01.terminology.instructions.md) for the authoritative guidance.
 
 #### Abbreviations
 
-<!-- @to-appendix as="abbreviations" appendixes=".github/instructions/01-01.terminology.instructions.md" -->
-**CRITICAL: NEVER use ambiguous `auth` abbreviation to mean either authentication or authorization**
-
-- **authn** = Authentication
-- **authz** = Authorization
-
-**Rationale**: Prevents confusion filenames, variable names, and documentation.
-<!-- @/to-appendix -->
+See [01-01.terminology.instructions.md](../.github/instructions/01-01.terminology.instructions.md) for the authoritative guidance.
 
 ---
 
@@ -176,7 +160,7 @@ This document is structured to serve multiple audiences:
 - **Agent orchestration**: Copilot agent configuration, handoff flows, and autonomous execution modes (see [Section 2.1](#21-agent-orchestration-strategy))
 - **Service framework & builder**: Shared HTTPS, TLS, database, barrier, session, and realm subsystems — eliminates 48,000+ lines of boilerplate per service (see [Section 5.1](#51-service-framework-pattern))
 - **Architecture fitness functions**: Programmatic invariant enforcement via fitness sub-linters (parallel-tests, file-size, test-patterns, entity-registry-completeness, and more — see [Section 9.11](#911-architecture-fitness-functions))
-- **Documentation propagation system**: `@from-eng-handbook`/`@to-appendix` markers keep instruction files and `ENG-HANDBOOK.md` in sync; `lint-docs` detects instruction-file drift, not agent or skill drift (see [Section 13.4](#134-documentation-propagation-strategy))
+- **Documentation ownership**: Architecture and engineering policy live here; complementary instruction, skill, and agent guidance lives in its owning customization file (see [Documentation Ownership](#documentation-ownership)).
 - **Developer inner-loop tooling**: `cicd-lint` with 14 linters, 2 formatters, and 1 operational script enforces project invariants locally before every commit (see [Section 9.10](#910-cicd-command-architecture))
 - **Autonomous execution protocol**: Beast-mode agents and pre-commit quality gates enforce continuous-work, evidence-based completion, and end-of-turn commit discipline (see [Section 14.11](#1411-autonomous-agent-execution-and-planning-scope-isolation))
 
@@ -332,16 +316,7 @@ Implementation plans use the following files in `<work-dir>/`:
 
 **Quizme Q&A Persistence** (MANDATORY): After each quizme round, ALL question+answer tuples from that round MUST be appended as a section at the END of `plan.md` under heading `## Quizme Round N (YYYY-MM-DD)`. The section is append-only — never deleted or edited. This lets later planning invocations skip already-answered questions and allows reviewers to update answers in a later round section if new information changes their perspective.
 
-<!-- @to-appendix as="agent-self-containment" appendixes=".github/instructions/06-02.agent-format.instructions.md" -->
-**Agent Self-Containment Checklist** (MANDATORY):
-- Agents generating implementation plans MUST reference ENG-HANDBOOK.md testing (Section 10), quality gates (Section 11), coding standards (Section 14)
-- Agents modifying code MUST reference coding standards (Sections 11, 14)
-- Agents modifying deployments MUST reference deployment architecture (Sections 12, 13)
-- Agents modifying CI/CD workflows or infrastructure MUST reference infrastructure architecture (Section 9)
-- Agents modifying documentation or copilot artifacts (skills, instructions, agents) MUST reference Section 2.1 (Agent/Skill/Instruction catalog) and Section 13.4 (Documentation Propagation)
-- ALL agents MUST reference Section 2.5 (Quality Strategy) for coverage and mutation targets
-- Agents with ZERO ENG-HANDBOOK.md references are NON-COMPLIANT and MUST be updated
-<!-- @/to-appendix -->
+See [06-02.agent-format.instructions.md](../.github/instructions/06-02.agent-format.instructions.md) for the authoritative guidance.
 
 #### 2.1.2 Agent Catalog
 
@@ -349,8 +324,8 @@ Implementation plans use the following files in `<work-dir>/`:
 
 | Copilot Agent | Description |
 |----------------|-------------|
-| `copilot-fix-workflows` | Workflow repair and validation |
-| `copilot-beast-mode` | Continuous execution mode |
+| [`copilot-fix-workflows`](../.github/agents/fix-workflows.agent.md) | Workflow repair and validation |
+| [`copilot-beast-mode`](../.github/agents/beast-mode.agent.md) | Continuous execution mode |
 | Explore (built-in) | Fast read-only codebase exploration and Q&A subagent (quick/medium/thorough) |
 
 #### 2.1.3 Agent Handoff Flow
@@ -365,95 +340,15 @@ Implementation plans use the following files in `<work-dir>/`:
 - Auto-discovery and alphanumeric ordering
 - Single responsibility per file
 - Cross-reference patterns
-- Propagations from this document (i.e. docs/ENG-HANDBOOK.md)
+- Instructions are maintained in their own files; this handbook links to them.
 
 #### 2.1.5 Copilot Skills
 
-Skills live in `.github/skills/NAME/SKILL.md` — each skill in its own subdirectory where the directory name matches the `name` field in the SKILL.md YAML frontmatter. Invoked via `/skill-name` slash command or auto-loaded by Copilot when the request matches the skill description. See [VS Code Agent Skills reference](https://code.visualstudio.com/docs/copilot/customization/agent-skills).
-
-**SKILL.md Frontmatter Requirements**: `name` (required, matches directory name, max 64 chars, lowercase-hyphens), `description` (required, max 1024 chars, specific about both capabilities and use cases), `argument-hint` (optional, hint shown in chat input), `user-invocable` (optional, defaults true; set false to hide from / menu), `disable-model-invocation` (optional, defaults false; set true to require manual /skill invocation only). The `metadata:` sub-key is NOT a valid SKILL.md frontmatter field and MUST NOT be used.
-
-**Key Rules Section**: Every `.github/skills/NAME/SKILL.md` MUST contain a `## Key Rules` section listing the essential rules for using the skill correctly.
-
-**Skill Catalogue**:
-
-| Skill | Domain | Purpose | File |
-|-------|--------|---------|------|
-| `test-table-driven` | testing | Generate table-driven Go tests (t.Parallel, UUIDv7 data, subtests) | [SKILL.md](.github/skills/test-table-driven/SKILL.md) |
-| `test-fuzz-gen` | testing | Generate `_fuzz_test.go` (15s fuzz time, corpus examples, build tags) | [SKILL.md](.github/skills/test-fuzz-gen/SKILL.md) |
-| `test-benchmark-gen` | testing | Generate `_bench_test.go` (mandatory for crypto, reset timer pattern) | [SKILL.md](.github/skills/test-benchmark-gen/SKILL.md) |
-| `coverage-analysis` | testing | Analyze coverprofile output, categorize uncovered lines, suggest tests | [SKILL.md](.github/skills/coverage-analysis/SKILL.md) |
-| `fips-audit` | security | Detect FIPS 140-3 violations and provide fix guidance | [SKILL.md](.github/skills/fips-audit/SKILL.md) |
-| `openapi-codegen` | api | Generate three oapi-codegen configs (server/model/client) + OpenAPI spec skeleton | [SKILL.md](.github/skills/openapi-codegen/SKILL.md) |
-| `migration-create` | data | Create numbered golang-migrate SQL files (template 1001-1999, domain 2001+) | [SKILL.md](.github/skills/migration-create/SKILL.md) |
-| `new-service` | architecture | Guide service creation from skeleton-template: copy, rename, register, migrate, test | [SKILL.md](.github/skills/new-service/SKILL.md) |
-| `propagation-check` | docs | Detect @to-appendix/@from-eng-handbook drift, generate corrected @from-eng-handbook blocks | [SKILL.md](.github/skills/propagation-check/SKILL.md) |
-| `psid-template-sync` | testing | Keep stable PS-ID template-instantiated files synchronized across all 7 services via exact template-drift enforcement | [SKILL.md](.github/skills/psid-template-sync/SKILL.md) |
-| `fitness-function-gen` | tooling | Create new architecture fitness function (linter) for lint-fitness framework | [SKILL.md](.github/skills/fitness-function-gen/SKILL.md) |
-| `copilot-customization` | tooling | Create, update, or delete repo-local agents, instructions, or skills, including Copilot agent tool allowlist maintenance | [SKILL.md](.github/skills/copilot-customization/SKILL.md) |
-
-#### Skill Body Fragments
-
-- `@from-eng-handbook` content MUST be byte-for-byte identical to `@to-appendix` content in ENG-HANDBOOK.md
-- Run `go run ./cmd/cicd-lint lint-docs` to detect drift
-- Add the target instruction file to the `appendixes=` attribute
-- Update `docs/required-propagations.yaml` `required_targets` when adding new targets
-- When ENG-HANDBOOK.md chunk changes, ALL downstream `@from-eng-handbook` blocks must be updated
-
-- Pick one artifact type per invocation: `agent`, `instruction`, or `skill`
-- Decide the operation up front: create, update, or delete
-- Run `go run ./cmd/cicd-lint lint-docs` after changing instruction-file propagation
-
-- `t.Parallel()` MANDATORY on parent and ALL subtests
-- Use `googleUuid.NewV7()` for test data IDs (thread-safe, unique, no conflicts)
-- `require` package (fail-fast) over `assert` (continue-on-failure)
-- Table-driven for ALL multi-case tests (happy path AND sad path)
-- TestMain for heavyweight resources (DB, servers, containers) — one per package
-- Use exactly one `testmain_test.go` per package; never split into `testmain_*_test.go` variants
-- `testmain_test.go` must not use `//go:build` or `// +build` directives
-
-- OpenAPI version MUST be 3.0.3 (NOT 2.0/Swagger, NOT 3.1.x)
-- Generate THREE config files: server (`strict-server: true`), model, client
-- API MUST duplicate under BOTH `/service/` and `/browser/` paths
-- Content type: `application/json` ONLY (no form, multipart, or other types)
-- `strict-server: true` is MANDATORY in server config
-- All `openapi-gen_config*.yaml` MUST include the full base initialisms list from ENG-HANDBOOK.md §8
+The [skill catalog](../.github/skills/README.md) lists the authoritative skill files. Use the [customization skill](../.github/skills/copilot-customization/SKILL.md) to maintain them.
 
 #### 2.1.6 Agent Tool Discovery
 
-**Four tool sources** — each requires a different discovery method.
-
-**Tool discovery by source type**:
-
-| Source | How to Discover | Tool ID Format in Agent `tools:` |
-|--------|----------------|----------------------------------|
-| Built-in documented | [VS Code Agent Tools doc](https://code.visualstudio.com/docs/copilot/agents/agent-tools) | `category/toolReferenceName` (e.g., `edit/createFile`) |
-| Built-in undocumented *(u)* | Empirical: check deferred tools list in active agent session | `category/toolReferenceName` (e.g., `web/githubRepo`) |
-| Extension tools | Scan `~/.vscode/extensions/*/package.json` for `contributes.languageModelTools` | `toolReferenceName` (camelCase); use `name` (snake_case) if no `toolReferenceName` |
-| MCP server tools | `%APPDATA%\Code\User\mcp.json` or `.vscode/mcp.json` | Tool name as shown in MCP server config |
-
-**Extension scan script** (Python — cross-platform):
-
-```python
-import json, pathlib
-
-ext_dir = pathlib.Path.home() / ".vscode" / "extensions"
-for d in sorted(ext_dir.iterdir()):
-    pkg = d / "package.json"
-    if pkg.is_file():
-        data = json.loads(pkg.read_text(encoding="utf-8"))
-        tools = data.get("contributes", {}).get("languageModelTools")
-        if tools:
-            print(f"=== {d.name} ===")
-            for t in tools:
-                print(f"  name={t.get('name', '')}  toolReferenceName={t.get('toolReferenceName', '')}")
-```
-
-**Category disambiguation**: `github.copilot-chat` extension tools use `category/toolReferenceName` (categories: `agent`, `browser`, `edit`, `execute`, `read`, `search`, `vscode`, `web`). All other extensions use bare `toolReferenceName`.
-
-**Maintenance**: Re-run the extension scan after any VS Code update, extension install/update, or MCP server change.
-
-Use `/copilot-customization` for the end-to-end operational workflow (inventory, source mapping, refresh, and post-change verification) when Copilot agent tool allowlists need maintenance.
+See [agent format instructions](../.github/instructions/06-02.agent-format.instructions.md) and the [customization skill](../.github/skills/copilot-customization/SKILL.md) for tool discovery and agent maintenance.
 
 ### 2.2 Architecture Strategy
 
@@ -577,21 +472,7 @@ See the [beast-mode agent](.github/agents/beast-mode.agent.md) for the full auto
 
 ##### End-of-Turn Commit Protocol
 
-<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/05-02.git.instructions.md" -->
-**Git ownership and commit protocol (mandatory).** A dirty worktree is not authorization to stage, commit, or clean anything. Preserve inherited, staged, unstaged, untracked, and other-user/other-agent work.
-
-Before ANY file write, resolve the target to an absolute path and verify it is inside your assigned worktree and owned scope. Do not rely on shell `cd` or assume its working directory persists across tool calls; edit tools may resolve relative paths against the primary workspace. Recheck the resolved path and ownership before each write.
-
-Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches your assigned absolute worktree and verify the expected branch. Inspect `git status --porcelain=v1 -uall`, `git diff --cached`, and `git diff`; account for untracked paths. If ownership, scope, or a concurrent change is unclear, stop before mutation and surface the conflict to the worktree owner.
-
-- Never checkpoint a dirty baseline or treat pre-existing changes as yours. Never stage or commit paths not explicitly assigned and reviewed; stage only owned paths by explicit path names—never `git add -A`, `git add .`, or equivalent.
-- An isolated subagent must not checkpoint or commit in a parent/shared worktree. Do not start nested autonomous workers unless the orchestrator explicitly assigns them.
-- Coordinate with the owner to serialize commits and normal hooks; never overlap an active owner hook or bypass normal hooks. Commit completed, validated, authorized work using conventional messages. If the owner/user says to wait or not commit, preserve changes and report rather than forcing a commit.
-- Never disable, skip, reroute, or suppress configured hooks or validators. Prohibited methods include `--no-verify`/`-n`, `SKIP`, `HUSKY=0`, or equivalent switches. Never override `core.hooksPath` per command (`git -c`/`--config-env`), through Git configuration environment variables, via temporary/empty hook directories, or persistently in repository/global/system configuration. If a normal hook fails, fix or surface its root cause; never retry with an override.
-- When the parent/orchestrator owns commit serialization or required commit trailers/metadata, or explicitly directs no commit, defer. Do not create a commit until the parent provides an authorized normal-hook slot; preserve staged, unstaged, and untracked work and report its exact state.
-- Never overwrite, stash, reset, restore, rebase, amend, or revert another owner's changes or commits. If recovery could affect unowned or shared state, do not act; surface the conflict.
-- After an authorized commit, verify it contains only reviewed owned paths and confirm owned paths are clean. Report remaining unrelated changes accurately; never call the whole worktree clean if `git status --porcelain` is non-empty.
-<!-- @/to-appendix -->
+See [05-02.git.instructions.md](../.github/instructions/05-02.git.instructions.md) for the authoritative guidance.
 
 ### 2.5 Quality Strategy
 
@@ -629,25 +510,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 #### Mandatory Review Passes
 
-<!-- @to-appendix as="mandatory-review-passes" appendixes=".github/instructions/06-01.evidence-based.instructions.md" -->
-**MANDATORY: Minimum 3, maximum 5 review passes before marking any task complete.**
-
-Copilot and AI agents have a tendency to partially fulfill requested work, accidentally omitting or skipping items per request. To counter this, every task completion MUST include at least 3 review passes, each checking ALL 8 quality attributes:
-
-**Each pass checks ALL 8 attributes** (fresh perspective per pass):
-1. ✅ **Correctness** — code/docs correct, no regressions
-2. ✅ **Completeness** — all tasks/steps/items addressed, nothing skipped
-3. ✅ **Thoroughness** — evidence-based validation, all edge cases covered
-4. ✅ **Reliability** — build, lint, test, coverage, mutation all pass
-5. ✅ **Efficiency** — optimized for maintainability, not implementation speed
-6. ✅ **Accuracy** — root cause addressed, not just symptoms
-7. ❌ **NO Time Pressure** — NEVER rushed, NEVER cutting corners
-8. ❌ **NO Premature Completion** — objective evidence required before marking complete
-
-**Continuation rule**: If pass 3 finds ANY issue, continue to pass 4. If pass 4 still finds issues, continue to pass 5. Diminishing returns = done.
-
-**Scope**: ALL work types — code, docs, config, tests, infrastructure, deployments.
-<!-- @/to-appendix -->
+See [06-01.evidence-based.instructions.md](../.github/instructions/06-01.evidence-based.instructions.md) for the authoritative guidance.
 
 ---
 
@@ -1384,14 +1247,7 @@ See [Section 9.10 CICD Command Architecture](#910-cicd-command-architecture) for
 
 #### 5.1.1 Framework Components
 
-<!-- @to-appendix as="service-framework-components" appendixes=".github/instructions/02-01.architecture.instructions.md" -->
-- Two HTTPS Listeners: Public (business APIs) + Admin (health checks)
-- Two Public Paths: `/browser/**` (session cookies) vs `/service/**` (session tokens)
-- Three Admin APIs: /admin/api/v1/livez, /admin/api/v1/readyz, /admin/api/v1/shutdown
-- Database: PostgreSQL || SQLite with GORM
-- Telemetry: OTLP → otel-collector-contrib → Grafana LGTM
-- Config Priority: Docker secrets > YAML > CLI parameters (NO environment variables)
-<!-- @/to-appendix -->
+See [02-01.architecture.instructions.md](../.github/instructions/02-01.architecture.instructions.md) for the authoritative guidance.
 
 #### 5.1.2 Framework Benefits
 
@@ -1446,26 +1302,11 @@ AllowedScopes []string `gorm:"serializer:json"`
 sequence allocator uses for atomic allocation. PKI GORM storage rejects older SQLite versions
 when initialized.
 
-```go
-sqlDB.Exec("PRAGMA journal_mode=WAL;")       // Concurrent reads + 1 writer
-sqlDB.Exec("PRAGMA busy_timeout = 30000;")   // 30s retry on lock
-sqlDB.SetMaxOpenConns(5)                     // GORM transactions need multiple
-```
+See [data infrastructure instructions](../.github/instructions/03-04.data-infrastructure.instructions.md) for SQLite configuration.
 
 ##### SQLite + Barrier Outside Transactions (CRITICAL)
 
-<!-- @to-appendix as="sqlite-barrier-outside-tx" appendixes=".github/instructions/03-04.data-infrastructure.instructions.md" -->
-**MANDATORY**: ALL calls to `barrier.EncryptContentWithContext` or `barrier.DecryptContentWithContext` MUST be outside any ORM `WithTransaction` scope.
-
-**Root cause**: The barrier service opens its own internal read/write transaction. SQLite WAL mode allows only one writer at a time. Nesting two write transactions on the same connection pool causes deadlock: all connections are held by the outer ORM transaction, so the inner barrier transaction cannot acquire one.
-
-**Correct pattern** — barrier after ORM commit:
-```
-ORM.Create(plainRecord) → commit → (outside tx) barrier.Encrypt → ORM.Update(encryptedRecord)
-```
-
-This is a **correctness requirement**, not a performance concern. Barrier calls inside ORM transactions are a guaranteed SQLite deadlock.
-<!-- @/to-appendix -->
+See [03-04.data-infrastructure.instructions.md](../.github/instructions/03-04.data-infrastructure.instructions.md) for the authoritative guidance.
 
 ##### SQLite DateTime (CRITICAL)
 
@@ -2020,18 +1861,11 @@ Each realm gets its own directory under `Cat-5-{PS-ID}-realm-{realm-id}-{variant
 **Authentication Methods**: 41 total (13 headless + 28 browser)
 **Authorization**: Scope-based, RBAC, resource-level ACLs, zero-trust (no caching)
 
-<!-- @to-appendix as="key-principles" appendixes=".github/instructions/02-06.authn.instructions.md" -->
-- **Zero Trust**: NO caching of authorization decisions. Re-evaluate every request.
-- **MFA Step-Up**: Re-authentication MANDATORY every 30 minutes for high-sensitivity operations.
-- **Session Storage**: SQL databases ONLY (PostgreSQL or SQLite with ACID). NEVER Redis/Memcached.
-- **mTLS Revocation**: MUST check BOTH CRLDP and OCSP. Fail if BOTH unreachable.
-<!-- @/to-appendix -->
+See [02-06.authn.instructions.md](../.github/instructions/02-06.authn.instructions.md) for the authoritative guidance.
 
 #### 6.9.1 Authentication Realm Architecture
 
-<!-- @to-appendix as="session-token-formats" appendixes=".github/instructions/02-06.authn.instructions.md" -->
-**Opaque** (UUID), **JWE** (encrypted JWT), **JWS** (signed JWT). Storage: PostgreSQL (distributed) or SQLite (single-node). NO Redis/Memcached.
-<!-- @/to-appendix -->
+See [02-06.authn.instructions.md](../.github/instructions/02-06.authn.instructions.md) for the authoritative guidance.
 
 - Realm types and purposes
 - Credential validators (File, Database, Federated)
@@ -2040,34 +1874,15 @@ Each realm gets its own directory under `Cat-5-{PS-ID}-realm-{realm-id}-{variant
 
 #### 6.9.2 Headless Authentication Methods (13 Total)
 
-<!-- @to-appendix as="headless-authn" appendixes=".github/instructions/02-06.authn.instructions.md" -->
-**Non-Federated (6)**: JWE Session Token, JWS Session Token, Opaque Session Token, Basic (Client ID/Secret), Bearer (API Token), HTTPS Client Certificate.
-
-**Federated (7)**: Basic/Bearer/ClientCert via OAuth 2.1, JWE/JWS/Opaque Access Token, Opaque Refresh Token.
-
-**Storage**: YAML + SQL (Config > DB priority) for all methods.
-<!-- @/to-appendix -->
+See [02-06.authn.instructions.md](../.github/instructions/02-06.authn.instructions.md) for the authoritative guidance.
 
 #### 6.9.3 Browser Authentication Methods (28 Total)
 
-<!-- @to-appendix as="browser-authn" appendixes=".github/instructions/02-06.authn.instructions.md" -->
-**Non-Federated (6)**: JWE/JWS/Opaque Session Cookie, Basic (Username/Password), Bearer (API Token), HTTPS Client Certificate.
-
-**Federated (22)**: All non-federated methods PLUS:
-- **MFA Factors**: TOTP, HOTP, Recovery Codes, WebAuthn (with/without Passkeys), Push Notification
-- **Passwordless**: Email/Password, Magic Link (Email/SMS), Random OTP (Email/SMS/Phone)
-- **Social Login**: Google, Microsoft, GitHub, Facebook, Apple, LinkedIn, Twitter/X, Amazon, Okta
-- **Enterprise**: SAML 2.0
-
-**Storage**: YAML + SQL (Config > DB) for static credentials. SQL ONLY for dynamic user data (OTPs, enrollments, magic links).
-<!-- @/to-appendix -->
+See [02-06.authn.instructions.md](../.github/instructions/02-06.authn.instructions.md) for the authoritative guidance.
 
 #### 6.9.4 Multi-Factor Authentication (MFA)
 
-<!-- @to-appendix as="mfa-combinations" appendixes=".github/instructions/02-06.authn.instructions.md" -->
-**Browser**: Password + TOTP/WebAuthn/Push/OTP.
-**Headless**: Client ID/Secret + mTLS/Bearer.
-<!-- @/to-appendix -->
+See [02-06.authn.instructions.md](../.github/instructions/02-06.authn.instructions.md) for the authoritative guidance.
 
 - Step-up authentication (re-auth every 30min for high-sensitivity operations)
 - Factor enrollment workflows
@@ -2075,10 +1890,7 @@ Each realm gets its own directory under `Cat-5-{PS-ID}-realm-{realm-id}-{variant
 
 #### 6.9.5 Authorization Patterns
 
-<!-- @to-appendix as="authz-methods" appendixes=".github/instructions/02-06.authn.instructions.md" -->
-**Headless**: Scope-based, RBAC.
-**Browser**: Scope-based, RBAC, resource-level ACLs, consent tracking (scope+resource granularity).
-<!-- @/to-appendix -->
+See [02-06.authn.instructions.md](../.github/instructions/02-06.authn.instructions.md) for the authoritative guidance.
 
 - Zero trust: NO caching of authorization decisions
 - Scope-based authorization (headless)
@@ -2087,9 +1899,7 @@ Each realm gets its own directory under `Cat-5-{PS-ID}-realm-{realm-id}-{variant
 
 ### 6.10 Secrets Detection Strategy
 
-<!-- @to-appendix as="secrets-detection-strategy" appendixes=".github/instructions/02-05.security.instructions.md" -->
-**Detection**: Length-based threshold (≥32 bytes / ≥43 base64 chars) for inline secrets in compose files. NO entropy calculation (too many false positives). Safe references (`/run/secrets/`, short dev defaults) excluded. Infrastructure deployments excluded.
-<!-- @/to-appendix -->
+See [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md) for the authoritative guidance.
 
 **Detection Approach**: Length-based threshold (≥32 bytes raw, ≥43 characters base64-encoded) identifies high-entropy inline values in environment variables matching secret-pattern names (PASSWORD, SECRET, TOKEN, KEY, API_KEY). No entropy calculation is used - it produces too many false positives on non-secret configuration values.
 
@@ -2110,25 +1920,9 @@ Each realm gets its own directory under `Cat-5-{PS-ID}-realm-{realm-id}-{variant
 
 `TLSProvisionMode` is about certificate sourcing. `TLSClientPolicy` is about runtime client-auth behavior. A CA bundle path is trust material input only; it MUST NOT implicitly select the runtime policy.
 
-<!-- @to-appendix as="tls-provision-mode" appendixes=".github/instructions/02-01.architecture.instructions.md" -->
-**Service template server certificates use `TLSProvisionMode`** based on credentials provided at startup:
-
-| Environment | Cert Chain | TLS Key | Issuing CA Key | TLS Provision Mode | Outcome |
-|-------------|-----------|---------|----------------|--------------------|---------|
-| Production | Provided | Docker Secret | Not provided | `static` | Use as-is |
-| E2E Dev | Provided | Not provided | Docker Secret | `mixed` | Generate + sign TLS cert |
-| Unit/Integration | Not provided | Not provided | Not provided | `auto` | Auto-create all certs |
-
 #### 6.11.1 `TLSProvisionMode` Taxonomy (`static` / `mixed` / `auto`)
 
-The `GenerateTLSMaterial()` function in `internal/apps-framework/service/config/tls_generator.go` selects one of three provisioning modes based on available credentials:
-
-- `static`: pre-generated certificate chain + private key are supplied via Docker secrets. No runtime key generation occurs.
-- `mixed`: issuing CA certificate + issuing CA private key are supplied; the server leaf certificate is generated at startup and then used as static material for the running process.
-- `auto`: no server TLS material is supplied; the framework generates an ephemeral CA hierarchy and server leaf in memory.
-
-**Detection logic**: `StaticCertPEM + StaticKeyPEM` provided → `static`. `MixedCACertPEM + MixedCAKeyPEM` provided → generate server cert then use `static` material for the running process. Nothing provided → `auto`.
-<!-- @/to-appendix -->
+See [02-01.architecture.instructions.md](../.github/instructions/02-01.architecture.instructions.md) for the authoritative guidance.
 
 #### 6.11.2 Test TLS Bundle
 
@@ -2252,33 +2046,7 @@ server-admin-tls-client-policy: require-and-verify
 
 #### 6.11.6 `TLSClientPolicy` Runtime Modes
 
-<!-- @to-appendix as="tls-client-policy" appendixes=".github/instructions/02-05.security.instructions.md" -->
-Services support five **runtime `TLSClientPolicy` states**. These are distinct from the
-certificate-provisioning modes in §6.11.1 and map directly to Go's `tls.ClientAuthType` behavior:
-
-| Client Policy | Go TLS Mapping | Meaning |
-|---------------|----------------|---------|
-| `none` | `tls.NoClientCert` | Do not request client certificates. |
-| `request` | `tls.RequestClientCert` | Request a client certificate but do not require or verify it. |
-| `require-any` | `tls.RequireAnyClientCert` | Require a client certificate but do not verify it against a CA bundle. |
-| `verify-if-given` | `tls.VerifyClientCertIfGiven` | Verify client certificates when presented; allow clients without certificates. |
-| `require-and-verify` | `tls.RequireAndVerifyClientCert` | Require a client certificate and verify it against the configured CA bundle. |
-
-**Policy rule**: `*-tls-ca-file` fields supply trust material only. They MUST NOT implicitly switch the listener into a verification policy. If a listener uses `verify-if-given` or `require-and-verify`, a CA bundle must be configured explicitly.
-
-**Transitional pattern**: use `verify-if-given` when rolling clients onto mTLS gradually. The server presents its certificate in all cases; only the client-certificate requirement changes:
-
-```yaml
-# tls-config.yml for transitional client-certificate rollout
-public:
-  client-policy: verify-if-given
-  cert: /run/secrets/public-https-server-entity-{PS-ID}-{instance}.crt
-  key:  /run/secrets/public-https-server-entity-{PS-ID}-{instance}.key
-  ca:   /run/secrets/public-https-client-issuing-ca-{PS-ID}-{instance}.crt
-```
-
-Once all clients present certificates, flip `client-policy` to `require-and-verify`.
-<!-- @/to-appendix -->
+See [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md) for the authoritative guidance.
 
 **Directory Count Formula Derivation** (Category 5, per PS-ID with 2 realms):
 
@@ -2464,45 +2232,7 @@ cryptoutil follows an OpenAPI-first design approach, ensuring all APIs are defin
 
 #### 8.1.4 Canonical Base Initialisms List
 
-<!-- @to-appendix as="base-initialisms" appendixes=".github/instructions/02-04.openapi.instructions.md" -->
-All `openapi-gen_config*.yaml` files MUST include the full base initialisms list in their `additional-initialisms` section. Domain-specific additions follow the base list.
-
-**Base initialisms (mandatory in every gen config)**:
-
-| Initialism | Meaning |
-|------------|---------|
-| IDS | Intrusion Detection System |
-| JWT | JSON Web Token |
-| JWK | JSON Web Key |
-| JWE | JSON Web Encryption |
-| JWS | JSON Web Signature |
-| OIDC | OpenID Connect |
-| SAML | Security Assertion Markup Language |
-| AES | Advanced Encryption Standard |
-| GCM | Galois/Counter Mode |
-| CBC | Cipher Block Chaining |
-| RSA | Rivest-Shamir-Adleman |
-| EC | Elliptic Curve |
-| HMAC | Hash-based Message Authentication Code |
-| SHA | Secure Hash Algorithm |
-| TLS | Transport Layer Security |
-| IP | Internet Protocol |
-| AI | Artificial Intelligence |
-| ML | Machine Learning |
-| KEM | Key Encapsulation Mechanism |
-| PEM | Privacy Enhanced Mail |
-| DER | Distinguished Encoding Rules |
-| DSA | Digital Signature Algorithm |
-| IKM | Input Keying Material |
-
-**Domain-specific additions by service**:
-
-| Service | Domain Additions |
-|---------|----------------|
-| `sm-kms` | JWKS, OKP, URI, CSR, CA, CRL, OCSP, SAN, DN, CN, OU, IM, SM |
-| `sm-kms` | IM, SM, URI |
-| `skeleton-template` | (none — base list only) |
-<!-- @/to-appendix -->
+See [02-04.openapi.instructions.md](../.github/instructions/02-04.openapi.instructions.md) for the authoritative guidance.
 
 **Enforcement**: `lint-fitness gen-config-initialisms` verifies every `openapi-gen_config_server.yaml` contains the full base list.
 
@@ -2553,21 +2283,7 @@ All `openapi-gen_config*.yaml` files MUST include the full base initialisms list
 
 ### 8.4 Error Handling
 
-<!-- @to-appendix as="http-status-codes" appendixes=".github/instructions/02-04.openapi.instructions.md" -->
-| Code | Usage |
-|------|-------|
-| 200 | GET, PUT, PATCH successful |
-| 201 | POST (resource created) |
-| 204 | DELETE successful |
-| 400 | Validation error |
-| 401 | Missing/invalid auth |
-| 403 | Insufficient permissions |
-| 404 | Resource not found |
-| 409 | Duplicate/conflict |
-| 422 | Semantic validation error |
-| 500 | Unhandled server error |
-| 503 | Temporary unavailability |
-<!-- @/to-appendix -->
+See [02-04.openapi.instructions.md](../.github/instructions/02-04.openapi.instructions.md) for the authoritative guidance.
 
 #### 8.4.1 Error Schema Format
 
@@ -2742,17 +2458,7 @@ log.Info("operation completed",
 
 #### 9.4.1 OTel Collector Processor Constraints
 
-<!-- @to-appendix as="otel-collector-constraints" appendixes=".github/instructions/02-03.observability.instructions.md" -->
-| Processor | Requirement | Dev/CI | Production |
-|-----------|------------|--------|------------|
-| resourcedetection/docker | Docker socket `/var/run/docker.sock` | NEVER use | Use when socket available |
-| resourcedetection/env | Environment variables | ALWAYS | ALWAYS |
-| resourcedetection/system | OS hostname, IP | ALWAYS | ALWAYS |
-
-**MANDATORY for dev/CI**: Use `detectors: [env, system]`. NEVER include `docker` detector without verified socket access.
-
-**CRITICAL**: NEVER defer OTel or infrastructure configuration issues as "pre-existing." Infrastructure blockers are ALWAYS MANDATORY BLOCKING.
-<!-- @/to-appendix -->
+See [02-03.observability.instructions.md](../.github/instructions/02-03.observability.instructions.md) for the authoritative guidance.
 
 **Anti-Pattern**: NEVER defer OTel or infrastructure configuration issues as "pre-existing." Infrastructure blockers that prevent E2E validation MUST be fixed immediately — they are BLOCKING, not "nice-to-have."
 
@@ -3131,15 +2837,7 @@ the root cause of any pre-commit failure before committing. NEVER bypass with `-
 
 #### 9.9.3 UTF-8 Without BOM Enforcement
 
-<!-- @to-appendix as="utf8-without-bom" appendixes=".github/instructions/03-05.linting.instructions.md" -->
-**MANDATORY**: UTF-8 without BOM for all text files. The repository text baseline is UTF-8, LF, 4-space indentation for text-heavy formats, and a 200-column ceiling unless a language-specific rule overrides it.
-
-**PERMANENT BAN (NO EXCEPTIONS)**: UTF-16 is prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot instruction artifacts under `.github/instructions/`, `.github/agents/`, and `.github/skills/`.
-
-**Enforcement**: `fix-byte-order-marker` auto-fixes BOMs; `lint-text` rejects BOM-prefixed files; `.editorconfig` mirrors `charset = utf-8`, `end_of_line = lf`, and the formatting defaults; PowerShell file writes must use `[System.Text.UTF8Encoding]::new($false)`.
-
-**Skip list**: generated code, vendored dependencies, build/test artifacts, caches, worktrees, binaries, archives, secrets/cert material, IDE metadata, and other machine-owned files are excluded from text-format checks. Prefer narrowing the exclusion to the smallest machine-owned path rather than exempting an entire language.
-<!-- @/to-appendix -->
+See [03-05.linting.instructions.md](../.github/instructions/03-05.linting.instructions.md) for the authoritative guidance.
 
 #### 9.9.4 Platform Line-Ending Policy
 
@@ -3151,13 +2849,7 @@ core.autocrlf=input     # Convert CRLF→LF on commit, no conversion on checkout
 core.safecrlf=false     # Let .gitattributes handle all line-ending policy
 ```
 
-<!-- @to-appendix as="platform-line-ending-operations" appendixes=".github/instructions/05-02.git.instructions.md" -->
-**Policy** (MANDATORY): All text files use LF (`\n`). `mixed-line-ending`, `end-of-file-fixer`, and `editorconfig-checker` enforce the policy. Exclusions cover generated code, vendored dependencies, build/test outputs, caches, worktrees, binaries, archives, secrets/cert material, and IDE metadata.
-
-**PERMANENT BAN (NO EXCEPTIONS)**: CRLF line endings are prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot instruction artifacts under `.github/instructions/`, `.github/agents/`, and `.github/skills/`.
-
-**Rationale**: gofumpt, gofmt, and goimports emit LF; YAML/Markdown/SQL/text tools default to LF; CI/CD runs on Linux; LF everywhere prevents CRLF/LF churn on Windows. Prettier also defaults `endOfLine=lf` (v2.0.0+).
-<!-- @/to-appendix -->
+See [05-02.git.instructions.md](../.github/instructions/05-02.git.instructions.md) for the authoritative guidance.
 
 #### 9.9.5 Policy Enforcement Surface Inventory
 
@@ -3180,7 +2872,7 @@ Use this inventory to decide which checks to keep, remove, or consolidate. The l
 
 The combined exclusion superset is: generated artifacts, vendor and dependency trees, caches, worktrees, build outputs, test reports, binary and certificate material, IDE metadata, scanner outputs, and local environment files.
 
-**Emergency Recovery** (ENG-HANDBOOK.md only — do NOT propagate):
+**Emergency Recovery**:
 
 When `git status` shows large numbers of text files as modified after formatter runs, first verify the assigned absolute worktree and inspect staged, unstaged, and untracked paths. Re-normalize only reviewed files that are explicitly assigned and owned:
 
@@ -3213,19 +2905,7 @@ cmd/cicd-lint/main.go                          # Layer 1: Thin main(), os.Exit(C
 
 #### 9.10.2 Command Naming Patterns
 
-<!-- @to-appendix as="cicd-command-naming" appendixes=".github/instructions/04-01.deployment.instructions.md" -->
-**Three command categories** with strict naming and directory conventions:
-
-| Category | Naming Pattern | Directory Pattern | Entry Function | Registration |
-|----------|---------------|-------------------|----------------|-------------|
-| **Linters** | `lint-<target>` | `lint_<target>/` | `Lint(logger)` | `registeredLinters` |
-| **Formatters** | `format-<target>` | `format_<target>/` | `Format(logger, ...)` | `registeredFormatters` |
-| **Scripts** | `<action>-<target>` | `<action>_<target>/` | Script-specific | `registeredCleaners` etc. |
-
-**Linter commands** (14): `lint-text`, `lint-go`, `lint-go-test`, `lint-go-mod`, `lint-golangci`, `lint-compose`, `lint-ports`, `lint-workflow`, `lint-deployments`, `lint-docs`, `lint-fitness`, `lint-openapi`, `lint-java-test`, `lint-python-test`
-**Formatter commands** (3): `format-go`, `format-go-test`, `format-text`
-**Script commands** (1): `github-cleanup`
-<!-- @/to-appendix -->
+See [04-01.deployment.instructions.md](../.github/instructions/04-01.deployment.instructions.md) for the authoritative guidance.
 
 #### 9.10.3 Registered Sub-Command Pattern
 
@@ -3265,7 +2945,6 @@ internal/apps-tools/cicd_lint/cmd/cicd.go                           # Validation
 internal/apps-tools/cicd_lint/
 ├── cicd.go                                         # Unified dispatch (ALL commands)
 ├── common/                                         # Shared logger, summary, filter
-├── docs_validation/                                # Core docs validation logic
 ├── lint_text/                                       # lint-text command
 │   ├── lint_text.go                                # Lint() + registeredLinters
 │   └── utf8/utf8.go                                # Sub-linter: UTF-8 enforcement
@@ -3309,9 +2988,8 @@ internal/apps-tools/cicd_lint/
 │   └── validate_*.go                               # 8 registered validators
 ├── lint_docs/                                         # lint-docs command
 │   ├── lint_docs.go                                # Lint() + registeredLinters
-│   ├── check_chunk_verification/                   # Sub-linter
-│   ├── validate_chunks/                            # Sub-linter
-│   └── validate_propagation/                       # Sub-linter
+│   ├── lint_architecture_links/                    # Sub-linter
+│   └── lint_doc_file_encoding/                     # Sub-linter
 ├── lint_fitness/                                      # lint-fitness command
 │   ├── lint_fitness.go                             # Lint() + registeredLinters (68 sub-linters)
 │   └── ... (68 sub-linters, see Section 9.11)
@@ -3352,42 +3030,13 @@ internal/apps-tools/cicd_lint/
 
 #### 9.10.6 cicd-lint Command Constraints — MANDATORY
 
-<!-- @to-appendix as="cicd-lint-constraints" appendixes=".github/instructions/04-01.deployment.instructions.md" -->
-**Purpose**: `cicd-lint` is exclusively for linting, formatting, and operational cleanup. It NEVER generates files, scaffolds content, or transforms the repository.
-
-**Constraints** (NO EXCEPTIONS):
-
-1. **Subcommands only**: `go run ./cmd/cicd-lint <subcommand> [<subcommand2> ...]` — the ONLY accepted arguments are subcommand names. No `--flags`, no `--ps-id=`, no customization parameters of any kind.
-2. **Linting and formatting only**: Linter commands detect deviations from expected structure and return errors. Formatter commands auto-fix style issues. Neither generates new content.
-3. **No content generation**: cicd-lint NEVER creates Dockerfiles, compose files, config overlays, secrets, migration files, or any other repository artifacts. The strategy is detect-and-error, not generate-and-apply.
-4. **No Python under cicd_lint**: `internal/apps-tools/cicd_lint/` is pure Go. No Python scripts, modules, or helpers.
-5. **Codify as validators**: When a new invariant is identified, implement it as a fitness linter that validates the actual state against expected state and returns descriptive errors. NEVER implement it as a generator that creates the expected state.
-<!-- @/to-appendix -->
+See [04-01.deployment.instructions.md](../.github/instructions/04-01.deployment.instructions.md) for the authoritative guidance.
 
 **Rationale**: The single source of truth is `docs/ENG-HANDBOOK.md` (prose). Its invariants are codified by a combination of pre-commit and pre-push hooks, including many `cicd-lint` subcommands. This strategy means ENG-HANDBOOK.md drives the repository, not generated files that can drift from the prose.
 
 #### 9.10.7 Bulk Hook Execution Model (MANDATORY)
 
-<!-- @to-appendix as="cicd-bulk-hook-architecture" appendixes=".github/instructions/03-05.linting.instructions.md" -->
-`cicd-lint` command execution and `.pre-commit-config.yaml` wiring MUST follow this architecture:
-
-1. **Four bulk cicd hooks only** in `.pre-commit-config.yaml`:
-- `pre-commit` lint-only bulk call
-- `pre-commit` format-only bulk call
-- `pre-push` lint-only bulk call
-- `pre-push` format-only bulk call
-1. **Mutual exclusivity**: lint bulk calls MUST include only `lint-*` commands; format bulk calls MUST include only `format-*` commands.
-2. **Coverage**: Every `lint-*` and `format-*` command in `ValidCommands` MUST appear in at least one corresponding bulk hook.
-3. **Concurrency model**:
-- `lint-*` commands are read-only and MUST execute concurrently.
-- `format-*` commands are read-write and MUST execute serially.
-1. **Pre-commit hook flags**:
-- lint bulk hooks MUST use `require_serial: false`
-- format bulk hooks MUST use `require_serial: true`
-1. **Enforcement**: `lint-fitness` sub-linter `precommit-cicd-architecture` is authoritative and MUST fail on any drift.
-
-**Rationale**: This prevents cross-category races (read-only lint vs mutating format), preserves deterministic developer workflows, and ensures new cicd subcommands cannot be added without being wired into bulk hooks.
-<!-- @/to-appendix -->
+See [03-05.linting.instructions.md](../.github/instructions/03-05.linting.instructions.md) for the authoritative guidance.
 
 ---
 
@@ -3555,15 +3204,7 @@ The majority pattern (`os.IsNotExist(err) → return nil`) silently hides compli
 
 ### 10.1 Testing Strategy Overview
 
-<!-- @to-appendix as="test-file-suffixes" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-| Type | Suffix |
-|------|--------|
-| Unit | `_test.go` |
-| Bench | `_bench_test.go` |
-| Fuzz | `_fuzz_test.go` |
-| Property | `_property_test.go` |
-| Integration | `_integration_test.go` |
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 **Testing Pyramid**:
 
@@ -3571,21 +3212,7 @@ The majority pattern (`os.IsNotExist(err) → return nil`) silently hides compli
 - **Integration Tests**: TestMain pattern, shared resources, GORM repositories
 - **E2E Tests**: Docker Compose, production-like, cross-service validation
 
-<!-- @to-appendix as="three-tier-database-strategy" appendixes=".github/instructions/03-02.testing.instructions.md, .github/instructions/03-04.data-infrastructure.instructions.md" -->
-**3-Tier Database Strategy (MANDATORY)**:
-
-| Tier | Database | Pattern | PostgreSQL? |
-|------|----------|---------|-------------|
-| Unit | SQLite in-memory | `test_help_db.NewInMemorySQLiteDB(t)` | NEVER |
-| Integration | SQLite in-memory via TestMain | ONE shared instance per package | NEVER |
-| E2E | Docker Compose PostgreSQL | 4 app instances (2 PostgreSQL + 2 SQLite) | YES (only here) |
-
-**Key Rules**:
-- NEVER use PostgreSQL in unit or integration tests — PostgreSQL tested ONLY in E2E.
-- NEVER create DB per-test in integration tests (use TestMain shared instance).
-- NEVER start real servers in unit tests (use Fiber app.Test()).
-- E2E tests use Docker Compose with 4 service instances: 2 sharing a PostgreSQL container, 2 using in-memory SQLite, validating cross-database compatibility.
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md), [03-04.data-infrastructure.instructions.md](../.github/instructions/03-04.data-infrastructure.instructions.md) for the authoritative guidance.
 
 **Coverage Requirements**:
 
@@ -3658,38 +3285,7 @@ func TestSendMessage_Validation(t *testing.T) {
 
 #### 10.2.2 Fiber Handler Testing (app.Test())
 
-**ALWAYS use Fiber's in-memory testing for ALL HTTP handler tests**:
-
-```go
-func TestListMessages_Handler(t *testing.T) {
-    t.Parallel()
-
-    // Create standalone Fiber app
-    app := fiber.New(fiber.Config{DisableStartupMessage: true})
-
-    // Register handler under test
-    msgRepo := repository.NewMessageRepository(testDB)
-    handler := NewPublicServer(nil, msgRepo, nil, nil, nil)
-    app.Get("/browser/api/v1/messages", handler.ListMessages)
-
-    // Create HTTP request (no network call)
-    req := httptest.NewRequest("GET", "/browser/api/v1/messages", nil)
-    req.Header.Set("X-Tenant-ID", testTenantID.String())
-
-    // Test handler in-memory
-    resp, err := app.Test(req, -1)
-    require.NoError(t, err)
-    defer resp.Body.Close()
-
-    require.Equal(t, 200, resp.StatusCode)
-}
-```
-
-**Benefits**:
-- In-memory testing (<1ms, no network binding)
-- Prevents Windows Firewall popups
-- Reliable, no port conflicts
-- Test middleware, routing, and response handling
+See [table-driven testing](../.github/skills/test-table-driven/SKILL.md) for the in-memory Fiber handler pattern.
 
 #### 10.2.3 Coverage Targets
 
@@ -3718,52 +3314,13 @@ func TestListMessages_Handler(t *testing.T) {
 |---------|----------------|---------------|---------|---------------|------------|
 | internal/shared/crypto/jose | 95% | 95% | ~96% | JWE OKP branches unreachable | N/A (at target) |
 
-<!-- @to-appendix as="coverage-inventory-baseline" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-**Coverage Inventory Baseline Maintenance**: The `ci-coverage.yml` gate pins the filtered package inventory, category counts, exact paths of packages without internal or external test files in `.github/workflows/ci-coverage-no-test-packages.txt`, and packages with no coverable statements. `coverage.out` is the authoritative source for per-package percentages; runner output verifies package completion and no-test/no-statement classification.
-
-When package structure or test-file classification changes:
-1. Review `package-inventory.txt` and `no-test-package-inventory.txt` from the `coverage-reports` artifact. Diff paths and confirm each addition, removal, and classification.
-2. Update `.github/workflows/ci-coverage-no-test-packages.txt`, `expected_total_count`, `category_expected`, `expected_no_test_count`, `expected_no_statement_count`, and explicit no-statement package names in `.github/workflows/ci-coverage.yml` only for intentional changes; explain the reason in the change description. Never change counts or thresholds only to clear CI.
-3. Re-run the Linux coverage gate and its success/failure edge cases. Keep the 95% production and 98% infrastructure/utility thresholds unless a package-specific coverage-ceiling exception is documented under this section.
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 **Mitigation Plan — MANDATORY for exceptions below standard target**: Every package with an actual target below the standard target MUST include a mitigation plan describing how the ceiling will be raised. Acceptable mitigations: `internalMain` refactoring, E2E CI/CD integration, seam injection for `productionNew*` functions, test helper extraction. "Accept as permanent" is NOT a valid mitigation — it must include a concrete action or be explicitly marked as a next-version task with acceptance criteria.
 
 **Anti-pattern (v11 pki-init)**: Coverage ceiling of ~93% accepted at 92.4% with no mitigation plan — `productionNew*` functions remained permanently untested because no E2E CI/CD or `internalMain` refactoring was planned. **Resolved in v14** by applying the Production Closure Body Coverage pattern (see below).
 
-<!-- @to-appendix as="production-closure-body-coverage" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-**Production Closure Body Coverage Pattern**: When a factory function (`NewXxx`) defines anonymous
-closures in its return struct, the closure bodies are separate coverage blocks — creating the struct
-does NOT cover the closure bodies. Only INVOKING the closures covers their bodies.
-
-Two test paths are required:
-
-1. **Stub tests** — use `ExportedNewTestXxx` or equivalent seam to test control flow (error paths, ordering, etc.)
-2. **Production wiring tests** — use `ExportedProductionNewXxx` and invoke the real closures to cover closure bodies
-
-```go
-// Generator defines 5 anonymous closures inside its return struct:
-//   return &Generator{createCAFn: func(...) {...}, encodePKCS12Fn: func(...) {...}, ...}
-// Creating a test Generator does NOT cover these closure bodies.
-
-// Test pattern: get a production Generator and invoke its closures with valid inputs.
-func TestProductionGenerator_WriteClosures(t *testing.T) {
-    t.Parallel()
-    gen := ExportedProductionNewGenerator(t)   // real factory, real closures
-    key, cert := makeTestCert(t)               // minimal valid inputs (e.g. P-256)
-    err := ExportedWriteKeystore(gen, key, cert, t.TempDir())
-    require.NoError(t, err)                    // this line covers encodePKCS12Fn closure body
-}
-```
-
-**`export_test.go` seam additions**: Add `ExportedXxx` wrappers to `export_test.go` for
-`productionNew*` functions and unexported helpers that block coverage. This avoids touching
-production files and follows the established project convention for test seams.
-
-**Structural ceiling for production wiring errors**: `productionNewTelemetryService` error paths
-and OS-level faults (`RemoveAll` failures, non-ENOENT `Stat` errors) remain uncoverable via unit
-tests. Document these as structural ceilings and cover via E2E CI/CD smoke tests instead.
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 #### 10.2.4 Test Seam Injection Pattern
 
@@ -3803,19 +3360,7 @@ func TestGenerateKey_Error(t *testing.T) {
 }
 ```
 
-**For standalone functions** (not struct methods), pass the fn as a parameter:
-
-```go
-// Production code
-func Lint(ctx context.Context, walkFn filepath.WalkFunc, readFileFn func(string) ([]byte, error)) error { ... }
-
-// Test code
-func TestLint_WalkError(t *testing.T) {
-    t.Parallel()
-    err := Lint(ctx, func(root string, fn fs.WalkDirFunc) error { return errors.New("walk fail") }, os.ReadFile)
-    require.ErrorContains(t, err, "walk fail")
-}
-```
+For standalone function seams, see [testing instructions](../.github/instructions/03-02.testing.instructions.md).
 
 **Restricted Exception: Package-Level Vars for OS/Process Exits**
 
@@ -3853,145 +3398,23 @@ func TestShutdownError(t *testing.T) {
 
 **Inject I/O Dependencies from the Start** (MANDATORY): Inject all I/O, filesystem, and network dependencies as function fields when the struct is first created — do NOT wait until test-writing reveals untestability. Retrofitting requires changing method signatures across call sites and is a code smell indicating deferred quality work.
 
-**Atomic Counter Pattern for Call-Count Verification**: Use `sync/atomic` int32 counters in stub functions to verify call counts without mock libraries:
-
-```go
-var callCount int32
-stub := func() error {
-    if atomic.AddInt32(&callCount, 1) == wantFailAt {
-        return fmt.Errorf("injected failure")
-    }
-    return nil
-}
-// After execution:
-require.Equal(t, int32(expectedCalls), atomic.LoadInt32(&callCount))
-```
-
-This verifies "function called exactly N times" without mockery or `testify/mock` — fully parallel-safe.
+See [testing instructions](../.github/instructions/03-02.testing.instructions.md) for the atomic counter pattern.
 
 #### 10.2.5 Sequential Test Exemption
 
-<!-- @to-appendix as="sequential-test-exemption" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-Tests that mutate **package-level state** (e.g., `os.Chdir()`, global registries) MUST NOT call `t.Parallel()`. Add a `// Sequential:` comment within 10 lines before the function to exempt it from the `parallel_tests` linter:
-
-```go
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestMyFunction_ChangeDir(t *testing.T) {
-    // no t.Parallel() here
-}
-```
-
-```go
-// Sequential: mutates registeredHandlers package-level state.
-func TestRegisterHandler_Duplicate(t *testing.T) {
-    // no t.Parallel() here
-}
-```
-
-**Rule**: Comment MUST be within 10 lines before function declaration. Include a reason after the colon.
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 Seam variables (see §10.2.4) are a common cause of sequential tests.
 
 #### 10.2.6 Test File Consolidation
 
-**MANDATORY**: Prefer one test file per source file. Avoid proliferating small error-path test files (e.g., `*_error_mapping_test.go`, `*_gorm_errors_test.go`, `*_postgres_errors_test.go`). Instead, consolidate related error-path tests into thematic files grouped by error category.
-
-**500-line hard limit per file**: When merging would exceed 500 lines, keep files separate with clear thematic grouping.
-
-**Naming**: Use descriptive semantic names (`*_error_paths_test.go`, `*_factory_test.go`, `*_db_errors_test.go`) that describe WHAT is being tested, not WHY the test was written. NEVER use `*_coverage_test.go` or `*_gaps_test.go` — these describe motivation (hitting coverage) rather than domain. Use `*_test_util_test.go` to test test-utility functions.
-
-**BANNED filename patterns** (nonsense names):
-
-| Pattern | Why Banned |
-|---------|-----------|
-| `*_coverage_test.go` | Describes coverage intent, not test content |
-| `*_coverage2_test.go` | Sequential coverage file with no semantic meaning |
-| `*_comprehensive_test.go` | Vague scope indicator |
-| `*_gaps_test.go` | Describes coverage gaps, not test behavior |
-| `*_coverage_gaps_test.go` | Compound nonsense |
-| `*_highcov_test.go` | Coverage metric in filename |
-| `*_extra_test.go` | Vague overflow file |
-| `*_additional_test.go` | Vague overflow file |
-| `*_edge_cases_test.go` | Use specific boundary description instead |
-
-**CORRECT naming** describes WHAT is tested:
-
-```
-# WRONG (nonsense)                    # CORRECT (semantic)
-handler_coverage_test.go              handler_keygen_test.go
-handler_comprehensive_test.go         handler_mapping_test.go
-security_coverage2_test.go            security_csr_validation_test.go
-jwk_handler_extra_test.go             jwk_handler_lifecycle_test.go
-pool_coverage_test.go                 pool_concurrency_test.go
-der_pem_coverage_test.go              der_pem_error_paths_test.go
-```
-
-**Exception**: Package test files where filename matches the package directory name (e.g., `propagation_coverage/propagation_coverage_test.go`) are acceptable because the package name itself is the semantic identifier.
+See [testing instructions](../.github/instructions/03-02.testing.instructions.md) for test file naming and organization.
 
 ### 10.3 Integration Testing Strategy
 
 #### 10.3.1 TestMain Pattern
 
-**ALL integration tests MUST use TestMain for heavyweight dependencies**:
-
-- Use exactly one `testmain_test.go` per package.
-- `testmain_test.go` MUST NOT include `//go:build` or `// +build` directives.
-- Split files such as `testmain_integration_test.go` are forbidden; one TestMain must serve both tagged and untagged test runs.
-
-```go
-var (
-    testDB                *gorm.DB
-    testServer            *Server
-    testIntegrationServer *test_orch_integration.IntegrationServer
-    dbCleanup             func() error
-)
-
-func TestMain(m *testing.M) {
-    ctx := context.Background()
-    var err error
-
-    testDB, dbCleanup, err = test_help_db.NewInMemorySQLiteDBForTestMain()
-    if err != nil {
-        log.Fatalf("Failed to create test database: %v", err)
-    }
-
-    testServer, err = NewFromDB(ctx, testDB)
-    if err != nil {
-        if cleanupErr := dbCleanup(); cleanupErr != nil {
-            log.Printf("Failed to close test database: %v", cleanupErr)
-        }
-        log.Fatalf("Failed to create test server: %v", err)
-    }
-
-    testIntegrationServer, err = test_orch_integration.StartIntegrationServerForTestMain(ctx, testServer, testDB)
-    if err != nil {
-        if cleanupErr := dbCleanup(); cleanupErr != nil {
-            log.Printf("Failed to close test database: %v", cleanupErr)
-        }
-        log.Fatalf("Failed to start test server: %v", err)
-    }
-
-    exitCode := m.Run()
-    if err := testIntegrationServer.Shutdown(ctx); err != nil {
-        log.Printf("Failed to stop test server: %v", err)
-        exitCode = 1
-    }
-    if cleanupErr := dbCleanup(); cleanupErr != nil {
-        log.Printf("Failed to close test database: %v", cleanupErr)
-        exitCode = 1
-    }
-    os.Exit(exitCode)
-}
-```
-
-**Key rules**:
-- Use `test_help_db.NewInMemorySQLiteDBForTestMain()` for the shared DB (no `*testing.T` is available in TestMain)
-- Use `test_orch_integration.StartIntegrationServerForTestMain(ctx, srv, db)` in TestMain
-- Use `test_orch_integration.StartIntegrationServer(ctx, t, srv, db)` inside individual tests
-- Give each parallel test orthogonal rows keyed by UUIDv7; never clear shared tables used by other tests
-- NEVER use `postgres.RunContainer` in unit or integration tests — PostgreSQL is E2E only
-- Start heavyweight resources ONCE per package; share `testDB`, `testServer` across all tests
+See [testing instructions](../.github/instructions/03-02.testing.instructions.md) and [table-driven testing](../.github/skills/test-table-driven/SKILL.md) for shared TestMain setup.
 
 #### 10.3.2 Test Isolation with t.Parallel()
 
@@ -4009,66 +3432,15 @@ func TestMain(m *testing.M) {
 
 #### 10.3.4 Test HTTP Client Patterns
 
-<!-- @to-appendix as="disable-keep-alives-test-transport" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-NEVER use a default `http.Transport` in integration tests calling a real server. ALWAYS set `DisableKeepAlives: true`:
-
-```go
-client := &http.Client{
-    Transport: &http.Transport{
-        TLSClientConfig:   &tls.Config{InsecureSkipVerify: true}, // test certs only
-        DisableKeepAlives: true, // REQUIRED: prevents 90-second shutdown hang
-    },
-    Timeout: 5 * time.Second,
-}
-```
-
-**Why**: Fasthttp (Fiber) keeps an `open` counter > 0 while keep-alive connections remain open. `ShutdownWithContext` hangs for 90 seconds waiting for the counter to reach zero.
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 **Symptom**: Tests pass but teardown is extremely slow (≥90s per test binary); `TestMain` never completes in a reasonable time.
 
-<!-- @to-appendix as="timeout-double-multiplication-antipattern" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-NEVER multiply a `time.Duration` constant by `time.Second`. Magic constants that are already `time.Duration` (e.g., `DefaultDataServerShutdownTimeout = 5 * time.Second`) produce ~158-year values when multiplied again:
-
-```go
-// WRONG: DefaultDataServerShutdownTimeout is already time.Duration
-ctx, cancel := context.WithTimeout(ctx, magic.DefaultDataServerShutdownTimeout * time.Second) // ~158 years!
-
-// CORRECT: use directly
-ctx, cancel := context.WithTimeout(ctx, magic.DefaultDataServerShutdownTimeout) // 5 seconds
-```
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 #### 10.3.5 Cross-Service PS-ID Template Instantiation Pattern
 
-**Purpose**: Enforce consistent source and test scaffolding across all 7 PS-IDs using canonical templates under `api/cryptosuite-registry/templates/internal/apps/__PS_ID__/` and exact-match linting.
-
-**Canonical enforcement mechanism**: `go run ./cmd/cicd-lint lint-fitness` runs the `apps-ps-id-template` sub-linter, which validates every PS-ID against `api/cryptosuite-registry/templates/internal/apps/__PS_ID__/MANIFEST.yaml` and exact canonical template comparisons for the enforced file families.
-
-**Exact-match canonical template families enforced today**:
-
-- `internal/apps/__PS_ID__/__SERVICE__.go`
-- `internal/apps/__PS_ID__/__SERVICE___usage.go`
-- `internal/apps/__PS_ID__/__SERVICE___test.go`
-- `internal/apps/__PS_ID__/client/client.go`
-- `internal/apps/__PS_ID__/README.md`
-- `internal/apps/__PS_ID__/testmain_test.go`
-- `internal/apps/__PS_ID__/server/__SERVICE___port_conflict_test.go`
-
-**Additional structural conformance enforced today**:
-
-- `internal/apps/__PS_ID__/server/testmain_test.go` exists for all 7 PS-IDs.
-- `internal/apps/__PS_ID__/server/testmain_test.go` MUST NOT include `//go:build` or `// +build`.
-- `internal/apps/__PS_ID__/server/` MUST NOT contain split files such as `testmain_integration_test.go` or other `testmain_*_test.go` variants.
-
-**Required workflow**:
-
-1. Update the canonical template under `api/cryptosuite-registry/templates/internal/apps/__PS_ID__/` first.
-2. Apply the equivalent change to every instantiated PS-ID file in the same semantic commit.
-3. Run `go run ./cmd/cicd-lint lint-fitness` and require `apps-ps-id-template` to pass with exact content matching.
-4. If a file family is no longer structurally identical across all 7 PS-IDs, remove it from exact template enforcement explicitly instead of allowing silent drift.
-
-**Rationale**: Template-instantiated files are a stronger consistency mechanism than shared contract test helpers because the linter confirms the exact bytes of the maintained scaffolding across all services.
+The `apps-ps-id-template` fitness check enforces canonical template instantiation across services. See [PS-ID template synchronization](../.github/skills/psid-template-sync/SKILL.md) for the maintained file families and workflow.
 
 #### 10.3.6 Shared Test Infrastructure
 
@@ -4082,24 +3454,6 @@ import cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_hel
 // In-memory SQLite for per-test use (registers t.Cleanup automatically)
 db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
 
-// In-memory SQLite for TestMain (no *testing.T available).
-// Its cleanup error must be handled before os.Exit, which skips deferred calls.
-var testDB *gorm.DB
-
-func TestMain(m *testing.M) {
-    testDB, cleanup, err := cryptoutilTestHelpDB.NewInMemorySQLiteDBForTestMain()
-    if err != nil {
-        log.Fatalf("failed to create test database: %v", err)
-    }
-
-    exitCode := m.Run()
-    if cleanupErr := cleanup(); cleanupErr != nil {
-        log.Printf("failed to close test database: %v", cleanupErr)
-        exitCode = 1
-    }
-    os.Exit(exitCode)
-}
-
 // Pre-closed SQLite DB for error-path testing
 db := cryptoutilTestHelpDB.NewClosedSQLiteDB(t, nil) // nil = no migrations
 db := cryptoutilTestHelpDB.NewClosedSQLiteDB(t, func(sqlDB *sql.DB) error { return migrate(sqlDB) })
@@ -4107,6 +3461,8 @@ db := cryptoutilTestHelpDB.NewClosedSQLiteDB(t, func(sqlDB *sql.DB) error { retu
 // PostgreSQL test container (Docker required — E2E only)
 db := cryptoutilTestHelpDB.NewPostgresTestContainer(ctx, t)
 ```
+
+For the TestMain setup and cleanup pattern, see [table-driven testing](../.github/skills/test-table-driven/SKILL.md).
 
 **test_help_bootstrap** — Server settings creation:
 
@@ -4264,18 +3620,7 @@ NEVER use `docker exec curl` — curl is unavailable in Alpine-based images by d
 verified to use the correct cert paths. NEVER use the `health` subcommand (public port 8080) as a
 proxy for admin TLS verification.
 
-<!-- @to-appendix as="postgres-mtls-client-identity" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-**PostgreSQL mTLS Client Identity in E2E**: Use `client_dn` (from the mTLS certificate CN) to
-identify a GORM service's mTLS connection in `pg_stat_ssl`, NOT `application_name`. GORM does not
-set `application_name` by default — it is always empty. Pattern:
-
-```sql
-SELECT COUNT(*) FROM pg_stat_ssl
-JOIN pg_stat_activity ON pg_stat_ssl.pid = pg_stat_activity.pid
-WHERE pg_stat_ssl.ssl = true
-  AND pg_stat_ssl.client_dn LIKE '%-sm-kms-%'
-```
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 **Docker image rebuild before E2E**: `docker compose build` is MANDATORY before running E2E when
 production code changes (especially init/startup code). A stale Docker image silently hides new
@@ -4492,57 +3837,15 @@ func TestE2E_TLSHandshake(t *testing.T) {
 
 #### 10.4.5 TLS Rejection Test Assertions
 
-**MANDATORY: TLS rejection tests MUST assert the error message contains `"tls"`.**
-
-`require.Error(t, err)` alone does not prove TLS rejection — it passes for any error (network
-timeout, DNS failure, connection refused). A TLS rejection produces a `tls:` prefix or `TLS`
-substring in the error string. Assert this explicitly:
-
-```go
-// WRONG: any error passes — does not prove TLS rejected the connection
-require.Error(t, err)
-
-// CORRECT: assert the error is specifically a TLS rejection
-require.Error(t, err)
-require.ErrorContains(t, err.Error(), "tls")
-```
-
-**Rationale**: If the server is down, `require.Error` passes and the test gives false confidence.
-Only a TLS-level error proves the server actively rejected the connection.
+See [testing instructions](../.github/instructions/03-02.testing.instructions.md) for TLS rejection assertions.
 
 #### 10.4.6 `//go:build e2e` Build Tag — Package-Wide Requirement
 
-**MANDATORY: The `//go:build e2e` tag MUST appear on ALL `.go` files in an E2E package, not only the test files.**
-
-If any non-test file in the package (e.g., `compose_manager.go`, `helpers.go`) lacks the build
-tag, `go build ./...` includes that file in the non-E2E build and may cause compile errors or
-unwanted dependencies.
-
-```
-internal/apps/sm-kms/e2e/
-├── compose_manager.go        // MUST have //go:build e2e
-├── helpers.go                // MUST have //go:build e2e
-└── sm_kms_e2e_test.go       // MUST have //go:build e2e
-```
-
-**Enforcement**: The `go build -tags e2e ./...` step in CI validates the tagged build. The
-non-tagged `go build ./...` step validates that untagged files compile without E2E imports.
+See [testing instructions](../.github/instructions/03-02.testing.instructions.md) for E2E package build tags.
 
 #### 10.4.7 `golangci-lint --fix` Two-Pass Rule
 
-**MANDATORY: After `golangci-lint --fix`, ALWAYS re-run `golangci-lint run` without `--fix`.**
-
-The `--fix` flag applies auto-fixers (gofumpt, goimports, wsl, etc.). Some fixers modify code in
-ways that trigger OTHER linters (for example: gofumpt may reformat a line that `wsl` then flags
-differently, or goimports may add a blank line that `godot` flags). A single `--fix` pass may
-leave residual violations.
-
-```bash
-golangci-lint run --fix ./...              # Step 1: apply auto-fixes
-golangci-lint run ./...                    # Step 2: verify no new violations were introduced
-```
-
-**Pattern**: Make this a habit — `--fix` followed by `run` before every commit.
+See [linting instructions](../.github/instructions/03-05.linting.instructions.md) for the two-pass lint workflow.
 
 ### 10.5 Mutation Testing Strategy
 
@@ -4571,28 +3874,7 @@ golangci-lint run ./...                    # Step 2: verify no new violations we
 
 #### 10.5.3 Common Surviving Mutations and Fixes
 
-<!-- @to-appendix as="mutation-common-survivors" appendixes=".github/instructions/03-02.testing.instructions.md" -->
-**`attempts++` in retry loops**: The `attempts` increment is mutated to a no-op. Fix: include
-`attempts` in the timeout error message and assert the error string does NOT contain `"after 0 attempts"`:
-
-```go
-// Production
-return fmt.Errorf("timed out after %d attempts waiting for %s: %w", attempts, name, lastErr)
-
-// Test
-require.ErrorContains(t, err, "timed out")
-require.NotContains(t, err.Error(), "after 0 attempts") // kills attempts++ mutation
-```
-
-**`make` capacity hints**: `make(map[K]V, len(xs))` capacity mutations (`len(xs)` → `0`) cannot be
-killed via black-box tests — the capacity hint is an internal optimization invisible to callers.
-Document as a structural ceiling; do NOT spend time trying to kill this mutation.
-
-**`TIMED OUT` ≠ `LIVED`**: In gremlins output, `TIMED OUT` mutations count toward efficacy just
-like `KILLED` — both mean the mutation was detected. Only `LIVED` mutations are failures. Packages
-with blocking operations (polling loops, network waits) produce more TIMEOUTs; budget ~30s per
-TIMED OUT mutation when estimating gremlins run time.
-<!-- @/to-appendix -->
+See [03-02.testing.instructions.md](../.github/instructions/03-02.testing.instructions.md) for the authoritative guidance.
 
 ### 10.6 Load Testing Strategy
 
@@ -4727,117 +4009,15 @@ conditions that CI/CD cannot catch.
 
 ### 10.13 Java / Gatling Load Test Standards
 
-Java Gatling simulations in `test/load/src/test/java/cryptoutil/` MUST follow these standards, enforced by `cicd-lint lint-java-test`.
+See [table-driven testing](../.github/skills/test-table-driven/SKILL.md) for Gatling test guidance. `cicd-lint lint-java-test` enforces the RNG rules.
 
-**Secure RNG (MANDATORY)**:
-
-- ALWAYS use `java.security.SecureRandom` — FIPS 140-3 compliance requires it
-- NEVER use `new Random()` (java.util.Random) — non-cryptographic, predictable
-- NEVER use `Math.random()` — delegates to java.util.Random internally
-
-```java
-// CORRECT
-import java.security.SecureRandom;
-private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-
-// WRONG — detected by lint-java-test
-private static final Random RANDOM = new Random();          // new Random()
-private double roll() { return Math.random(); }             // Math.random()
-```
-
-**Parameterization — MANDATORY**:
-
-All configurable values (base URLs, user counts, durations) MUST use `System.getProperty()` with a default:
-
-```java
-private static final String BASE_URL = System.getProperty("baseUrl", "https://localhost:8080");
-private static final int    USERS    = Integer.parseInt(System.getProperty("users", "10"));
-private static final int    DURATION = Integer.parseInt(System.getProperty("durationSeconds", "60"));
-```
-
-**Simulation pattern**:
-
-```java
-import java.security.SecureRandom;
-import io.gatling.javaapi.core.*;
-import io.gatling.javaapi.http.*;
-import static io.gatling.javaapi.core.CoreDsl.*;
-import static io.gatling.javaapi.http.HttpDsl.*;
-
-public class ApiSimulation extends Simulation {
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final String BASE_URL = System.getProperty("baseUrl", "https://localhost:8080");
-    private static final int    USERS    = Integer.parseInt(System.getProperty("users", "1"));
-
-    HttpProtocolBuilder protocol = http.baseUrl(BASE_URL).disableFollowRedirect();
-
-    ScenarioBuilder scn = scenario("Health check")
-        .exec(http("health").get("/service/api/v1/health").check(status().is(200)));
-
-    { setUp(scn.injectOpen(atOnceUsers(USERS))).protocols(protocol); }
-}
-```
-
-**Violations detected by `lint-java-test`**:
-
-| Pattern | Violation | Fix |
-|---------|-----------|-----|
-| `new Random()` | Non-FIPS RNG | Replace with `new SecureRandom()` |
-| `Math.random()` | Non-FIPS RNG | Replace with `secureRandom.nextDouble()` |
-
-**Execution**: `mvn gatling:test -pl test/load -Dgatling.simulationClass=cryptoutil.ApiSimulation`
+Execution: `mvn gatling:test -pl test/load -Dgatling.simulationClass=cryptoutil.ApiSimulation`.
 
 ### 10.14 Python / pytest Standards
 
-Python test files (when present in `test/` or elsewhere) MUST use pytest style, enforced by `cicd-lint lint-python-test`. The linter checks files named `test_*.py` or `*_test.py` only.
+See [table-driven testing](../.github/skills/test-table-driven/SKILL.md) for pytest guidance. `cicd-lint lint-python-test` enforces pytest style.
 
-**Required: pytest standalone functions**:
-
-```python
-# CORRECT — pytest style
-import pytest
-
-@pytest.mark.parametrize("value,expected", [
-    ("valid",   True),
-    ("invalid", False),
-])
-def test_validate_input(value, expected):
-    result = validate_input(value)
-    assert result == expected
-```
-
-**Prohibited: unittest.TestCase inheritance**:
-
-```python
-# WRONG — detected by lint-python-test
-import unittest
-
-class MyTest(unittest.TestCase):
-    def test_something(self):
-        self.assertEqual(result, expected)   # self.assert*()
-```
-
-**pytest fixtures (parameterization)**:
-
-```python
-@pytest.fixture
-def api_client(base_url):
-    return ApiClient(base_url)
-
-def test_health_check(api_client):
-    resp = api_client.get("/service/api/v1/health")
-    assert resp.status_code == 200
-```
-
-**Violations detected by `lint-python-test`** (in `test_*.py` / `*_test.py` files only):
-
-| Pattern | Violation | Fix |
-|---------|-----------|-----|
-| `class X(unittest.TestCase)` | unittest inheritance | Use standalone `def test_*()` |
-| `from unittest import TestCase` | unittest import | Use `import pytest` |
-| `self.assertEqual(...)` etc. | self.assert* calls | Use bare `assert` or `pytest.raises()` |
-
-**Execution**: `pytest test/ -v --tb=short`
+Execution: `pytest test/ -v --tb=short`.
 
 ---
 
@@ -4845,16 +4025,7 @@ def test_health_check(api_client):
 
 ### 11.1 Maximum Quality Strategy - MANDATORY
 
-**ALL issues are blockers - NO exceptions:**
-
-- ✅ **Fix issues immediately** - When unknowns discovered, blockers identified, unit/integration/E2E/mutations/fuzz/bench/race/SAST/DAST/load/any tests fail, or quality gates are not met, STOP and address
-- ✅ **Treat as BLOCKING**: ALL issues block progress to next task
-- ✅ **Document root causes** - Root cause analysis is part of planning AND implementation, not optional; planning blockers must be resolved during planning, implementation blockers MUST be resolved during implementation
-- ✅ **NEVER defer**: No "we'll fix later", no "non-critical", no "nice-to-have"
-- ✅ **NEVER skip**: Cannot mark phase or task complete with known issues
-- ✅ **NEVER de-prioritize quality** - Evidence-based verification is ALWAYS highest priority
-
-**Rationale**: Maintaining maximum quality prevents cascading failures and rework.
+See [evidence-based instructions](../.github/instructions/06-01.evidence-based.instructions.md) and the [continuous execution agent](../.github/agents/beast-mode.agent.md) for quality and completion requirements.
 
 #### 11.1.1 Go Version Consistency
 
@@ -4880,9 +4051,7 @@ def test_health_check(api_client):
 - Configuration: .golangci.yml importas section enforces consistency
 - Rationale: Avoids naming conflicts, improves readability
 
-<!-- @to-appendix as="crypto-acronyms-caps" appendixes=".github/instructions/03-03.golang.instructions.md" -->
-**Crypto Acronyms**: ALWAYS ALL CAPS: RSA, EC, ECDSA, ECDH, HMAC, AES, JWA, JWK, JWS, JWE, ED25519, PKCS8, PEM, DER.
-<!-- @/to-appendix -->
+See [03-03.golang.instructions.md](../.github/instructions/03-03.golang.instructions.md) for the authoritative guidance.
 
 **Import Safety When Replacing Function Bodies**: When replacing function bodies, imports used by the OLD body may be accidentally removed even though they are still needed elsewhere in the file. ALWAYS run `go vet` after import changes to catch missing or unused imports.
 
@@ -4926,7 +4095,7 @@ Note: `magic_cicd_test.go` is the single test file for this package (tests the `
 **Context-Specific MANDATORY Gates**:
 
 - After ANY change to `deployments/**`, `configs/**`, or deployment validator source: `go run ./cmd/cicd-lint lint-deployments` (runs 8 deployment validators; unrelated-looking validators can fail from any deployment change — always run all of them)
-- After ANY edit to `docs/ENG-HANDBOOK.md`: `go run ./cmd/cicd-lint lint-docs` (`replace_string_in_file` can silently delete section headings if `oldString` includes the heading but `newString` omits it; `lint-docs` catches broken handbook anchors, propagation drift, and section drift)
+- After ANY edit to `docs/ENG-HANDBOOK.md`: `go run ./cmd/cicd-lint lint-docs` (`replace_string_in_file` can silently delete section headings if `oldString` includes the heading but `newString` omits it; `lint-docs` checks documentation links and encoding)
 
 #### 11.2.2 RECOMMENDED Pre-Commit Quality Gates
 
@@ -5001,12 +4170,7 @@ Here are local convenience commands to run the workflows locally for Development
 
 #### 11.2.8 format_go Self-Modification Protection - CRITICAL
 
-<!-- @to-appendix as="format-go-protection" appendixes=".github/instructions/03-01.coding.instructions.md" -->
-**MANDATORY Prevention Rules**:
-- NEVER change ` +""+interface{}+""+ ` to ` +""+ny+""+ ` in format_go package
-- NEVER simplify CRITICAL/SELF-MODIFICATION comments
-- ALWAYS read complete package context (enforce_any.go, filter.go, magic_cicd.go, format_go_test.go, self_modification_test.go) before modifying
-<!-- @/to-appendix -->
+See [03-01.coding.instructions.md](../.github/instructions/03-01.coding.instructions.md) for the authoritative guidance.
 
 **Root Cause**: LLM agents lose exclusion context during narrow-focus refactoring
 - NEVER DO:
@@ -5245,57 +4409,19 @@ FROM alpine:latest AS runtime
 
 #### 12.3.1 Docker Compose Deployment
 
-<!-- @to-appendix as="docker-compose-rules" appendixes=".github/instructions/04-01.deployment.instructions.md" -->
-- Use `docker compose` (NOT `docker-compose`)
-- ALWAYS relative paths in compose.yml (NEVER absolute)
-- ALWAYS `127.0.0.1` in containers (NOT `localhost` - Alpine resolves to IPv6)
-- Dockerfile HEALTHCHECK: Use built-in PS-ID `livez` CLI targeting admin port 9090 (NEVER the `health` CLI on public port 8080, NEVER wget/curl)
-- **Admin mTLS via `livez` healthcheck**: `livez` connects to `127.0.0.1:9090` as an mTLS client — when admin mTLS is active, `livez` MUST present the admin client cert (`--cert`/`--key`); a **passing Docker healthcheck is the canonical proof of admin mTLS end-to-end connectivity** inside the container
-- Healthcheck fields use underscores in Docker Compose YAML: `start_period` (NOT `start-period`); the Dockerfile `HEALTHCHECK` instruction uses `--start-period` (hyphen) — these are different syntaxes
-- **Distroless images** (e.g. `otel/opentelemetry-collector-contrib`): NEVER use `wget`/`curl` healthchecks — set `disable: true` and use a sidecar Alpine container with wget for readiness signaling
-- **`docker-entrypoint-initdb.d/` scripts**: PostgreSQL initdb runs with Unix socket only (no TCP). ALL `psql` commands MUST omit `-h localhost`/`-h 127.0.0.1`; using `-h` causes `SASL auth` failures inside initdb
-- **Compose cleanup action input**: CI cleanup actions for shared or persistent stacks MUST require an explicit Compose file and use the same file as the matching build/start actions; they MUST NOT fall back to a suite-level default
-- **Stack volume isolation**: Explicitly named volumes can be shared across Compose projects, so project names alone do not guarantee isolation.
-  Use distinct volume names for isolated stacks. Do not run `docker compose down -v` on shared or unknown deployments; use `docker compose down` to preserve data.
-  Remove volumes only after confirming they belong exclusively to a disposable stack and any required data is backed up.
-- **Canonical template sync**: When modifying ANY file in `deployments/*/` that has a counterpart in `api/cryptosuite-registry/templates/`, update the canonical template in the SAME commit
-<!-- @/to-appendix -->
+See [04-01.deployment.instructions.md](../.github/instructions/04-01.deployment.instructions.md) for the authoritative guidance.
 
 - Secret management via Docker secrets (MANDATORY)
 - Health check configuration (interval, timeout, retries, start_period)
 - Dependency ordering (depends_on with service_healthy)
 - Network isolation patterns
 
-**TLS Certificate Bind Mount (MANDATORY)**:
-
-The `./certs:/certs:ro` bind mount is a **structural requirement** for all services that use TLS.
-Every app service in `compose.yml` MUST include:
-
-```yaml
-volumes:
-  - ./certs:/certs:ro
-```
-
-Where `./certs` is the host-side output directory populated by `pki-init` before `docker compose up`.
-The `/certs:ro` (read-only) mount ensures containers cannot modify TLS material. Services read certs
+**TLS Certificate Bind Mount**: See [deployment instructions](../.github/instructions/04-01.deployment.instructions.md).
+The read-only mount prevents containers from modifying TLS material. Services read certs
 at startup from `/certs/{tier-id}/{category-dir-name}/{dir-name}.crt` and
 `/certs/{tier-id}/{category-dir-name}/{dir-name}.key`.
 
-**Omitting `./certs:/certs:ro` from any app service is a deployment configuration error** — the service
-will start but fail TLS handshakes as it cannot locate cert files at `/certs/...`.
-
-**`lint-deployments` as Post-Phase Gate (MANDATORY)**:
-
-After ANY change to `deployments/**`, `configs/**`, or deployment validator source code, run:
-
-```bash
-go run ./cmd/cicd-lint lint-deployments
-```
-
-This gate is MANDATORY — it is not sufficient to only check `docker compose config` syntax. The 8
-deployment validators check structural invariants (port formula, secrets policy, schema compliance,
-template drift) that `docker compose config` does not validate. Run this within the same phase as
-the deployment change, not deferred to a later phase.
+**Deployment validation**: See [deployment instructions](../.github/instructions/04-01.deployment.instructions.md) for the post-phase gate.
 
 ##### Docker Secrets (MANDATORY)
 
@@ -6132,146 +5258,15 @@ This requirement also applies to credential variables in service `env_file` file
 
 **Cross-References**: Secrets coordination strategy in [Section 12.3.3](#1233-secrets-coordination-strategy). Validator implementation in [validate_secrets.go](/internal/apps-tools/cicd_lint/lint_deployments/validate_secrets.go).
 
-### 13.4 Documentation Propagation Strategy
+### Documentation Ownership
 
-#### 13.4.1 Design Intent
+This handbook is authoritative for architecture and engineering policy. [Instruction files](../.github/copilot-instructions.md), [skills](../.github/skills/README.md), and [agents](../.github/agents/) own their complementary guidance. Maintain each fact in its appropriate owner and link to it from the handbook rather than copying it.
 
-**Problem**: Different Copilot modes of operation (VS Code Chat, CLI agents, Cloud agents, custom agents) read different file sets. Custom agents do NOT read `.github/instructions/*.instructions.md`. CLI and Cloud agents may not read `.github/copilot-instructions.md`. Keeping all file sets synchronized is error-prone.
-
-**Solution**: ENG-HANDBOOK.md is the **absolute single source of truth**. Content is propagated to instruction files using **chunk-based verbatim copying** with HTML comment markers. A deterministic CI/CD validator verifies instruction-file propagation integrity. Agent and skill guidance is maintained directly and is not covered by propagation validation.
-
-**MANDATORY**: Changes to ENG-HANDBOOK.md chunks MUST be propagated to their instruction-file targets in the SAME commit. Maintain affected agent and skill guidance directly. Infrastructure changes (Docker, OTel, testcontainers, CI/CD) are ALWAYS BLOCKING — NEVER deferred.
-
-**Propagation integrity check**: Run `go run ./cmd/cicd-lint lint-docs` immediately after every ENG-HANDBOOK.md update, BEFORE committing. `replace_string_in_file` can silently delete section headings or break handbook anchors when `oldString` includes the heading but `newString` omits it. `lint-docs` catches all such drift in a single pass.
-
-#### 13.4.2 Propagation Marker System
-
-**Marker Format in ENG-HANDBOOK.md** (source):
-
-```html
-<!-- @to-appendix as='{chunk-id}' appendixes='{path-list}' -->
-content here (verbatim body text)
-<!-- @/to-appendix -->
-```
-
-**Marker Format in Instruction Files** (target):
-
-```html
-<!-- @from-eng-handbook as='{chunk-id}' -->
-content here (verbatim copy of source)
-<!-- @/from-eng-handbook -->
-```
-
-**Attributes**:
-- `appendixes`: Comma-separated relative paths from repository root to instruction-file targets (ENG-HANDBOOK.md markers only)
-- `as`: Unique chunk identifier within the source-target pair (kebab-case)
-
-**Content Between Markers**:
-- MUST be identical in source and target (byte-for-byte after whitespace normalization)
-- MUST NOT contain section headings (headings go OUTSIDE markers, allowing different heading levels)
-- MUST NOT contain `See [ENG-HANDBOOK.md ...]` cross-reference links (those go OUTSIDE markers as glue)
-- MUST be self-contained body text: paragraphs, bullet lists, tables, code blocks, bold/italic
-
-**Content Outside Markers** (non-propagated glue):
-- Section headings (## in instruction files, #### in ENG-HANDBOOK.md)
-- `See [ENG-HANDBOOK.md Section X.Y](...)` cross-reference links
-- Transitional paragraphs connecting propagated chunks
-- YAML frontmatter (instruction files only)
-
-**Formal Grammar** (BNF-like, for validator implementors):
-
-```
-@to-appendix-open  ::= '<!-- @to-appendix as="' CHUNK_ID '" appendixes="' PATH_LIST '" -->'
-@to-appendix-close ::= '<!-- @/to-appendix -->'
-@from-open         ::= '<!-- @from-eng-handbook as="' CHUNK_ID '" -->'
-@from-close        ::= '<!-- @/from-eng-handbook -->'
-PATH_LIST        ::= PATH ( ', ' PATH )*
-PATH             ::= [a-zA-Z0-9_./-]+
-CHUNK_ID         ::= [a-z0-9-]+
-```
-
-Any variant not matching the above grammar (e.g., `@to-appendix from=...`, `@from-eng-handbook to=...`, alternative quoting) will be silently missed by the validator — this grammar defines the enforced contract.
-
-#### 13.4.3 Propagation Rules
-
-**One-to-many**: One ENG-HANDBOOK.md chunk MAY propagate to multiple instruction files. Use a comma-separated `appendixes` attribute: `appendixes="file-a.md, file-b.md"`. The validator splits on comma-space and creates one propagation block per target with identical content. Avoid separate duplicate blocks. Do not list agent or skill files as targets.
-
-**Chunk granularity**: Propagate the smallest self-contained unit. Prefer one chunk per logical concept (a table, a rule set, a code block with explanation). Do NOT wrap entire sections in a single marker.
-
-**Heading-agnostic**: Headings are NEVER inside markers. This allows ENG-HANDBOOK.md to use `####` while instruction files use `##` for the same content.
-
-**Link transformation**: Content inside markers uses NO internal cross-references. All `See [Section X.Y](#anchor)` references go outside markers as instruction file glue.
-
-**Whitespace normalization**: CI/CD comparison ignores leading/trailing blank lines within markers and normalizes line endings (CRLF → LF). All other whitespace (indentation, inline spaces) MUST match exactly.
-
-#### 13.4.3.1 Anchor Stability Policy
-
-**After any section renumbering**:
-- MUST grep `.github/**/*.md` and `docs/**/*.md` for old anchor patterns and update all broken references.
-- SHOULD prefer stable named anchors (`#documentation-propagation-strategy`) over numbered anchors (`#134-documentation-propagation-strategy`) for sections frequently referenced from agent, skill, or instruction files.
-- The `lint-docs validate-propagation` broken-reference check covers instruction files, not agents or skills — treat broken references as blocking.
-
-#### 13.4.4 Section-Level Mapping
-
-Agent references below identify relevant standalone guidance, not validated propagation targets.
-
-| ENG-HANDBOOK.md Section | Primary Instruction File(s) | Agent File(s) |
-|------------------------|----------------------------|---------------|
-| 1. Executive Summary | (none — context only) | — |
-| 2. Strategic Vision | 01-01.terminology, 01-02.beast-mode, 02-02.versions | beast-mode |
-| 3. Product Suite | 02-01.architecture | — |
-| 4. System Architecture | 02-01.architecture, 03-03.golang | — |
-| 5. Service Architecture | 02-01.architecture, 03-04.data-infrastructure | — |
-| 6. Security Architecture | 02-05.security, 02-06.authn | — |
-| 7. Data Architecture | 03-04.data-infrastructure | — |
-| 8. API Architecture | 02-04.openapi | — |
-| 9. Infrastructure Architecture | 02-03.observability, 04-01.deployment, 03-05.linting | fix-workflows |
-| 10. Testing Architecture | 03-02.testing | beast-mode |
-| 11. Quality Architecture | 03-05.linting, 03-01.coding, 06-01.evidence-based | beast-mode |
-| 12. Deployment Architecture | 04-01.deployment, 02-05.security | fix-workflows |
-| 13. Deployment Tooling & Validation | 04-01.deployment | fix-workflows |
-| 14. Development Practices | 05-02.git, 03-01.coding, 03-03.golang, 05-01.cross-platform | beast-mode |
-| 15. Operational Excellence | 02-03.observability | — |
-| Appendix A-C | (reference only) | — |
-
-#### 13.4.5 CI/CD Validation
-
-**Command**: `cicd-lint lint-docs`
-
-Propagation checks cover instruction files only; they do not validate agent or skill guidance against the handbook.
-
-**Algorithm**:
-1. Parse all `@to-appendix` markers in ENG-HANDBOOK.md → extract (target_file, chunk_id, content)
-2. For each target, parse `@from-eng-handbook` markers → extract (source_file, chunk_id, content)
-3. Normalize whitespace (trim leading/trailing blank lines, LF line endings)
-4. Compare source content with target content byte-for-byte
-5. Report mismatches with diff output showing exact divergence
-
-**Exit codes**: 0 = all chunks match, 1 = divergence detected
-
-**CI/CD integration**: Runs in `cicd-lint-docs` workflow on every push/PR. Blocks merge on divergence.
-
-#### 13.4.6 Feasibility Constraints
-
-**Verbatim propagation IS feasible** for ~80% of content with the following constraints:
-
-| Content Type | Verbatim? | Rationale |
-|-------------|-----------|-----------|
-| Rules, requirements, constraints | ✅ Yes | Self-contained, no context dependency |
-| Tables (algorithms, ports, methods) | ✅ Yes | Structured data, works in any context |
-| Code blocks with annotations | ✅ Yes | Self-contained examples |
-| Bullet lists of specifications | ✅ Yes | Enumerated facts |
-| Prose with internal cross-references | ❌ No | `See Section X.Y` links differ between source/target |
-| Section headings | ❌ No | Different heading levels per document |
-| Transitional paragraphs | ❌ No | Context-dependent narrative flow |
-
-**Non-propagated content** (~20%) is structural glue: headings, `See` references, transitions. This content exists in both documents but is NOT required to match verbatim.
+When changing headings, update affected links and verify the remaining documentation checks with `go run ./cmd/cicd-lint lint-docs`.
 
 ### 13.4 Validator Error Aggregation Pattern
 
-<!-- @to-appendix as="validator-error-aggregation" appendixes=".github/instructions/03-01.coding.instructions.md" -->
-All validators run to completion (never short-circuit) and aggregate errors for a single unified report. Sequential execution ensures deterministic output ordering. Aggregated errors (not fail-fast) show ALL problems in one run, reducing fix-test-fix cycles. `validate-all` returns exit code 0 if all pass, exit code 1 if any fail.
-<!-- @/to-appendix -->
+See [03-01.coding.instructions.md](../.github/instructions/03-01.coding.instructions.md) for the authoritative guidance.
 
 **Execution Model**: Sequential execution of all 8 validators. Each validator produces a `ValidationResult` containing: valid/invalid status, error list, and execution duration. The orchestrator (`ValidateAll`) collects all results and produces a summary with pass/fail counts and total duration.
 
@@ -6491,20 +5486,7 @@ This applies to ALL issue types including but not limited to:
 
 #### 14.1.2 Cross-Platform File/Directory Access
 
-**Use `os.Stat` before `os.ReadDir`** (MANDATORY): On Windows, `os.ReadDir` on a non-existent path returns an error (not an empty slice as on Unix). Always check existence first:
-
-```go
-if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
-    return nil // directory absent — treat as empty
-}
-entries, err := os.ReadDir(dir)
-```
-
-This is a documented Go cross-platform difference. Skipping the `Stat` check causes Windows CI/CD failures that do not reproduce on Linux.
-
-**Derive directory/file counts from pattern expansion** (MANDATORY): When documenting or implementing functions that generate multiple output directories/files (e.g., `pki-init` 14 certificate categories), ALWAYS show the derivation formula rather than stating a raw count. Example: `30 global + 60 per-PS-ID × 7 PS-IDs = 450`. Never state `450` without the formula — formula errors are caught immediately during review; raw counts are not.
-
-**Multi-Category Generator Call Sites**: When implementing a function that generates multiple named categories (e.g., `pki-init`'s 14 certificate categories), add `// Cat N: <name>` comments at each call site. Reviewers can then cross-reference the spec document without mentally mapping code positions to category numbers.
+See [coding instructions](../.github/instructions/03-01.coding.instructions.md) for cross-platform access and generated-file count conventions.
 
 #### 14.1.3 Fitness Linter Awareness During Refactoring
 
@@ -6530,41 +5512,15 @@ execution). See §5.6.2 for the health path comment block pattern.
 
 #### 14.2.1 Conventional Commits
 
-<!-- @to-appendix as="conventional-commits" appendixes=".github/instructions/05-02.git.instructions.md" -->
-**Format**: `<type>[optional scope]: <description>`
-
-**Types**: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
-
-**Examples**:
-
-```bash
-feat(auth): add OAuth2 client credentials flow
-fix(database): prevent connection pool exhaustion
-feat(api)!: remove deprecated v1 endpoints  # Breaking change
-```
-<!-- @/to-appendix -->
+See [05-02.git.instructions.md](../.github/instructions/05-02.git.instructions.md) for the authoritative guidance.
 
 #### 14.2.2 Incremental Commit Strategy
 
-<!-- @to-appendix as="incremental-commits" appendixes=".github/instructions/05-02.git.instructions.md" -->
-- Commit completed, validated work incrementally when the owner authorizes the commit; use a new conventional commit rather than amending shared history.
-- Stage only explicitly assigned, reviewed paths. Never checkpoint a dirty baseline or include inherited/other-owner work.
-- **Semantic Grouping**: Keep each authorized commit to one coherent unit of work; do not mix unrelated scopes.
-- **Periodic Commits**: Prefer small commits for authorized work. Coordinate normal-hook commits with the worktree owner; push only with explicit owner authorization.
-<!-- @/to-appendix -->
+See [05-02.git.instructions.md](../.github/instructions/05-02.git.instructions.md) for the authoritative guidance.
 
 #### 14.2.3 Restore from Clean Baseline Pattern
 
-<!-- @to-appendix as="restore-from-baseline" appendixes=".github/instructions/05-02.git.instructions.md" -->
-**When fixing regressions, compare against a known-good baseline without overwriting shared work:**
-
-1. Verify the assigned absolute worktree/branch and inspect staged, unstaged, and untracked paths before any Git mutation.
-2. Prefer an owner-assigned clean isolated worktree at the known-good commit; do not restore, reset, or checkout old files over a shared or inherited worktree.
-3. Apply only the minimal fix to explicitly assigned paths and surface ownership conflicts to the worktree owner.
-4. Validate the fix and commit only authorized, reviewed paths with normal hooks and a conventional message.
-
-**Why**: A clean comparison must preserve concurrent work and keep commits within the assigned scope.
-<!-- @/to-appendix -->
+See [05-02.git.instructions.md](../.github/instructions/05-02.git.instructions.md) for the authoritative guidance.
 
 ### 14.3 Branching Strategy
 
@@ -6628,72 +5584,11 @@ Use `air` for live-reload development of individual services. Air watches Go sou
 
 #### 14.5.5 Docker Desktop Startup - CRITICAL
 
-<!-- @to-appendix as="docker-desktop-startup" appendixes=".github/instructions/05-01.cross-platform.instructions.md" -->
-**MANDATORY**: Docker Desktop MUST be running before executing any Docker-dependent operations (E2E tests, Docker Compose, container builds).
-
-**Cross-Platform Verification**:
-
-```bash
-# Check if Docker is running (all platforms)
-docker ps
-
-# Expected: list of containers or empty table
-# Error: "Cannot connect to the Docker daemon" = Docker not running
-```
-
-**Platform-Specific Startup**:
-
-**Windows**:
-```powershell
-# Start Docker Desktop
-Start-Process -FilePath "C:\Program Files\Docker\Docker\Docker Desktop.exe"
-
-# Wait for initialization (30-60 seconds)
-Start-Sleep -Seconds 45
-
-# Verify Docker is ready
-docker ps
-```
-
-**macOS**:
-```bash
-# Start Docker Desktop
-open -a Docker
-
-# Wait for initialization (30-60 seconds)
-sleep 45
-
-# Verify Docker is ready
-docker ps
-```
-
-**Linux**:
-```bash
-# Start Docker service (systemd)
-sudo systemctl start docker
-
-# Enable Docker to start on boot
-sudo systemctl enable docker
-
-# Verify Docker is ready
-docker ps
-
-# Alternative: Docker Desktop for Linux (if installed)
-systemctl --user start docker-desktop
-```
-
-**Why Critical**: All workflow testing infrastructure, E2E tests, and Docker Compose operations require Docker daemon. Without Docker running:
-- `docker ps` fails with "Cannot connect to the Docker daemon" error
-- `docker compose up` fails with pipe/socket errors
-- E2E tests skip with environmental warnings
-- Integration test containers cannot start
-<!-- @/to-appendix -->
+See [05-01.cross-platform.instructions.md](../.github/instructions/05-01.cross-platform.instructions.md) for the authoritative guidance.
 
 See: [Section 11.2.5 CI/CD](#1125-cicd) for local workflow testing commands that require Docker.
 
-<!-- @to-appendix as="docker-desktop-upgrade" appendixes=".github/instructions/05-01.cross-platform.instructions.md" -->
-**Docker Desktop Upgrade Warning**: After ANY Docker Desktop or testcontainers upgrade, run the full E2E test suite. Upgrades MAY break API compatibility between testcontainers-go and Docker Desktop — symptoms may include socket errors, container startup failures, and general Docker API issues.
-<!-- @/to-appendix -->
+See [05-01.cross-platform.instructions.md](../.github/instructions/05-01.cross-platform.instructions.md) for the authoritative guidance.
 
 See [Section 9.4.2 Docker Desktop and Testcontainers API Compatibility](#942-docker-desktop-and-testcontainers-api-compatibility) for diagnosis checklist and resolution guidance.
 
@@ -6718,8 +5613,8 @@ See [Section 9.4.2 Docker Desktop and Testcontainers API Compatibility](#942-doc
 - `EXEC-SUMMARY.md`: Objective completion audit (must include completion validation, issue list with symptoms/root cause/fix, Auto-mode quality-gate evaluation, and prioritized improvements)
 - Analysis results go in `research/` subdirectory, NOT in plan or task files
 
-**Knowledge Propagation — Every Plan MUST**:
-- Include a final "Knowledge Propagation" phase that updates ENG-HANDBOOK.md, agents, skills, and instructions with new patterns discovered
+**Knowledge Management — Every Plan MUST**:
+- Include a final knowledge-management phase that records new patterns in their authoritative artifacts
 - Conduct post-mortems after EVERY phase to self-evaluate artifacts for contradictions or omissions
 - Document all architectural decisions in plan.md before archiving the plan
 
@@ -6761,11 +5656,7 @@ Failure policy:
 
 ### 14.7 Infrastructure Blocker Escalation
 
-<!-- @to-appendix as="infrastructure-blocker-escalation" appendixes=".github/instructions/06-01.evidence-based.instructions.md" -->
-**MANDATORY: ALL infrastructure issues are BLOCKING. NEVER defer, deprioritize, skip, or tag as "pre-existing."**
-
-Three-encounter rule: 1st → document, 2nd → create fix task, 3rd → MANDATORY Phase 0 fix (block ALL other work). Infrastructure blockers (OTel, Docker, testcontainers, CI/CD) take priority over feature work.
-<!-- @/to-appendix -->
+See [06-01.evidence-based.instructions.md](../.github/instructions/06-01.evidence-based.instructions.md) for the authoritative guidance.
 
 **Three-Encounter Escalation Rule**:
 
@@ -6788,7 +5679,7 @@ Three-encounter rule: 1st → document, 2nd → create fix task, 3rd → MANDATO
 
 **Resolution Priority**: Infrastructure blockers take priority over feature work. A broken test infrastructure means ALL test results are unreliable.
 
-### 14.8 Phase Post-Mortem & Knowledge Propagation
+### 14.8 Phase Post-Mortem & Knowledge Management
 
 #### 14.8.1 Phase Post-Mortem — MANDATORY
 
@@ -6812,15 +5703,9 @@ At the end of EVERY phase's quality gates, conduct a post-mortem **before starti
 3. **Create Fix Tasks**: If contradictions or omissions are found, create new phase tasks to fix them — NEVER defer artifact updates.
 4. **Identify new phases**: Create follow-up phases for any blockers, gaps, or artifact fixes discovered.
 
-<!-- @to-appendix as="per-task-status-updates" appendixes=".github/instructions/06-01.evidence-based.instructions.md" -->
-**Per-Task Status Updates** (MANDATORY): Update `tasks.md` immediately after each task completes. NEVER accumulate multiple task completions before updating documentation. A `tasks.md` that does not reflect actual state is a blocking artifact inconsistency. Deferred documentation creates invisible debt and false completion signals to subsequent phases.
-<!-- @/to-appendix -->
+See [06-01.evidence-based.instructions.md](../.github/instructions/06-01.evidence-based.instructions.md) for the authoritative guidance.
 
-<!-- @to-appendix as="docker-compose-verification-in-scope" appendixes=".github/instructions/04-01.deployment.instructions.md" -->
-**Docker Verification Must Be In-Scope** (MANDATORY): Phases that modify Docker Compose files, config files consumed by containers, cert mount paths, or any artifact that affects runtime behavior MUST include a Docker Compose verification step **within the same phase** (`docker compose up --wait` + health endpoint check). If Docker Desktop is unavailable, the phase is **BLOCKED — not complete**. Configuration-only changes without Docker verification are untested hypotheses.
-
-**Multi-File Config Changes Need Integration Verification**: Any change spanning multiple interrelated configuration files (e.g., `postgresql.conf` + `pg_hba.conf` + GORM DSN + Docker volume mounts) MUST include an integration verification step that exercises the full configuration chain in a running environment — within the same phase. Common failure modes: wrong cert paths after mounting, permission errors inside containers, HBA rule ordering, DSN parameter mismatches.
-<!-- @/to-appendix -->
+See [04-01.deployment.instructions.md](../.github/instructions/04-01.deployment.instructions.md) for the authoritative guidance.
 
 Skipping post-mortems is FORBIDDEN. This is continuous self-improvement.
 
@@ -6832,7 +5717,7 @@ A completed `lessons.md` MUST contain three top-level sections **in this order**
 
 Example entries:
 - `1. [Phase 1: Framework Migration](#phase-1-framework-migration) — Migrated required PS-ID entry points; no API breakage.`
-- `2. [Phase 2: Knowledge Propagation](#phase-2-knowledge-propagation) — Added 12 ENG-HANDBOOK sections and updated 4 instruction files.`
+- `2. [Knowledge Management](#148-phase-post-mortem--knowledge-management) — Recorded reusable guidance in its authoritative files.`
 
 **2. `## Actions`** — Written at plan completion, directly below Executive Summary. A numbered list of concrete follow-up tasks for the reviewer, each specific enough to copy-paste directly into Copilot Chat as a follow-up prompt.
 
@@ -6844,22 +5729,22 @@ Example entries:
 
 **Rationale**: Without top-level sections, reviewers must read all phase sections linearly to understand plan scope and identify follow-up work. `## Executive Summary` enables rapid navigation; `## Actions` enables copy-paste follow-up without re-reading all phases — eliminating the manual extraction step that slows reviewer triage.
 
-#### 14.8.3 Plan Completion Knowledge Propagation — MANDATORY
+#### 14.8.3 Plan Completion Knowledge Management — MANDATORY
 
 After ALL plan tasks are complete, apply accumulated lessons to permanent artifacts:
 
-1. **ENG-HANDBOOK.md**: Update with new patterns, strategies, and architectural decisions discovered.
-2. **Agents**: Update `.github/agents/*.agent.md` with improved guidance and workflows.
-3. **Skills**: Add or update `.github/skills/*/SKILL.md` to capture new patterns and templates.
-4. **Instructions**: Update `.github/instructions/*.instructions.md` with new coding/testing patterns.
+1. **Architecture and engineering policy**: Update the handbook when relevant.
+2. **Agents**: Update `.github/agents/*.agent.md` when agent guidance or workflows change.
+3. **Skills**: Add or update `.github/skills/*/SKILL.md` when skill patterns or templates change.
+4. **Instructions**: Update `.github/instructions/*.instructions.md` when instruction guidance changes.
 5. **Code**: Apply patterns discovered during the plan back to production code where appropriate.
 6. **Tests**: Improve test suites where plan work exposed incomplete coverage or weak assertions.
 7. **Workflows**: Update CI/CD workflows to reflect any new quality gates or tooling discovered.
 8. **Documentation**: Update README, inline comments, and docs/ to reflect new patterns.
-9. **Verify propagation**: Run `go run ./cmd/cicd-lint lint-docs` to ensure `@from-eng-handbook` blocks are in sync with `@to-appendix` blocks.
+9. **Verify documentation**: Run `go run ./cmd/cicd-lint lint-docs` and check links to the authoritative artifacts.
 10. Commit reviewed, assigned artifact changes in separate semantic commits only when owner-authorized and using normal hooks; otherwise preserve changes and document the owner-scheduled commit.
 
-**Every plan MUST include a final "Knowledge Propagation" phase** that executes these steps. This phase is NOT optional.
+**Every plan MUST include a final knowledge-management phase** that executes the applicable steps. This phase is NOT optional.
 
 #### 14.8.4 EXEC-SUMMARY.md Completion Audit — MANDATORY
 
@@ -6872,7 +5757,7 @@ At plan completion, the implementation owner MUST create or update `<work-dir>/E
 3. `## Post-Implementation Issues`
 4. `## Auto-Mode Quality Gate Evaluation`
 5. `## Recommended Improvements (Highest to Lowest Priority)`
-6. `## Propagation Candidates`
+6. `## Documentation Candidates`
 
 `## Post-Implementation Issues` MUST be a numbered list. Each issue MUST include:
 
@@ -6891,23 +5776,7 @@ Policy rules:
 
 ### 14.9 Scripting Language Policy — MANDATORY
 
-<!-- @to-appendix as="scripting-language-policy" appendixes=".github/instructions/05-01.cross-platform.instructions.md" -->
-**MANDATORY: Choose scripting language in priority order. Lower-priority choices require justification.**
-
-| Priority | Language | When to Use |
-|----------|----------|-------------|
-| 1 (primary) | **Go** | ALL tooling, automation, scripts — compiled, cross-platform, static binary |
-| 2 (exception) | **Java** | Gatling load tests in `test/load/` ONLY |
-| 3 (last resort) | **Python** | Quick one-offs where Go is not suitable; one file, no maintenance burden |
-| ❌ (BANNED) | **Bash** | BANNED everywhere except Docker container init scripts (`docker-entrypoint-initdb.d/`) |
-| ❌ (BANNED) | **PowerShell** | BANNED everywhere, no exceptions |
-
-**Rationale**: Go and Java are compiled languages that produce cross-platform static binaries with proper type safety and testability. Python scripts tend to accumulate without lifecycle management. Bash/PowerShell are platform-specific and error-prone.
-
-**Docker container init exception**: The official PostgreSQL Docker image's `docker-entrypoint-initdb.d/` mechanism runs shell scripts natively. Shell scripts in this specific directory are the only permitted Bash exception. Minimize logic in these scripts; prefer `.sql` files where possible.
-
-**NO Python under `internal/apps-tools/cicd_lint/`**: The `cicd_lint` tool is pure Go. No Python scripts, generation helpers, or utility modules belong here. If a capability requires Python (rare), it belongs outside the Go module.
-<!-- @/to-appendix -->
+See [05-01.cross-platform.instructions.md](../.github/instructions/05-01.cross-platform.instructions.md) for the authoritative guidance.
 
 ### 14.10 Archive and Dead Code Policy
 
@@ -6965,16 +5834,7 @@ Verification checklist before replying with blockers:
 
 Use the least expensive tool that satisfies the requirement:
 
-<!-- @to-appendix as="tool-preference-order" appendixes=".github/instructions/06-03.tool-efficiency.instructions.md" -->
-| Priority | Tool | When to Use |
-|----------|------|-------------|
-| 1 (cheapest) | `grep_search` / `text_search` | Exact string or regex match in known files |
-| 2 | `file_search` | Confirm file existence or locate by name pattern |
-| 3 | `list_dir` | Enumerate directory contents (unknown structure) |
-| 4 | `read_file` (targeted) | Read a specific 50–200 line window of a known file |
-| 5 | `read_file` (full) | Full file read only when entire context required |
-| 6 (costliest) | `semantic_search` | ONLY when query cannot be expressed as regex/literal |
-<!-- @/to-appendix -->
+See [06-03.tool-efficiency.instructions.md](../.github/instructions/06-03.tool-efficiency.instructions.md) for the authoritative guidance.
 
 **Never** use `semantic_search` to find a function name, constant, import path, or error string —
 these are all expressible as regex. `semantic_search` scans the entire workspace; `grep_search`
@@ -6982,11 +5842,7 @@ returns targeted matches in milliseconds.
 
 #### 14.12.2 Instruction File Efficiency
 
-**Cross-Reference Pruning**: Remove trailing `See [ENG-HANDBOOK.md Section X.Y...]` cross-reference
-lines that appear OUTSIDE `@from-eng-handbook` blocks. These glue references add tokens without adding
-information — readers can follow `@from-eng-handbook` blocks directly to the canonical location. Removing
-redundant cross-references from instruction files reduces per-session token load without losing
-content.
+**Customization Ownership**: Keep instructions, skills, and agent guidance in their owning files; link to them from this handbook.
 
 **Agent File Compaction**: Non-behavioral prose in agent files (wordy preambles, duplicate tables)
 can be compacted without losing behavioral guidance. Quality mandates, continuous execution
@@ -6994,19 +5850,7 @@ sections, and workflow steps MUST remain in full — agent isolation requires se
 
 #### 14.12.3 CI/CD Output Collapsing
 
-Verbose CI steps MUST be wrapped in `::group::` / `::endgroup::` annotations:
-
-```yaml
-- name: Run linter
-  run: |
-    echo "::group::golangci-lint output"
-    golangci-lint run --quiet ./...
-    echo "::endgroup::"
-```
-
-**Benefits**: Passing steps collapse in the GitHub Actions UI, reducing log noise in agent context
-windows. Failing steps still expand automatically with full output. Zero behavioral change — purely
-a UI collapse.
+See [tool-efficiency instructions](../.github/instructions/06-03.tool-efficiency.instructions.md) for CI output grouping.
 
 **Mandatory quiet flags**:
 - `golangci-lint run --quiet` — suppresses per-file passing output

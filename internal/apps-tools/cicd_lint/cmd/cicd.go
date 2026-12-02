@@ -85,7 +85,7 @@ Lint Commands:
 	lint-ports                Port assignment validation (standardized ports)
 	lint-workflow             Workflow file linters (GitHub Actions)
 	lint-deployments          Deployment structure and config file validation
-	lint-docs                 Documentation chunk verification and propagation validation
+	lint-docs                 Documentation link and encoding validation
 
 Format Commands:
 	format-go                 Go file formatters (any, copyloopvar)

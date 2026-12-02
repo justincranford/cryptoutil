@@ -413,7 +413,7 @@ and docs where warranted.
 - Update ENG-HANDBOOK.md (service consolidation patterns, in-memory storage migration notes)
 - Update agents and skills where pki-ca references remain
 - Update docs/ENG-HANDBOOK.md service catalog (remove pki-ca, update sm-kms API list)
-- Verify propagation: `go run ./cmd/cicd-lint lint-docs`
+- Validate documentation: `go run ./cmd/cicd-lint lint-docs`
 - Phase 6 artifact changes are committed and pushed; final review-follow-up tracker reconciliation is complete as part of Phase 5 closeout.
 
 **Success**: `go run ./cmd/cicd-lint lint-docs` passes; all handbook references to pki-ca removed.
@@ -536,7 +536,7 @@ sm-kms already has its own pki-init via `sm init pki-init`. No new routing is ne
 - [x] All required quality gates pass with current evidence
 - [x] `go run ./cmd/cicd-lint lint-fitness` passes for the 3-product / 7-PS-ID registry
 - [x] No live pki-ca product/service imports or registrations remain; retired-ID constants and their regression tests are intentionally retained
-- [x] Documentation updated and propagation validation passes
+- [x] Documentation updated and documentation validation passes
 
 ---
 
@@ -556,4 +556,4 @@ sm-kms already has its own pki-init via `sm init pki-init`. No new routing is ne
 | Deployment Architecture | [Section 12](../../ENG-HANDBOOK.md#12-deployment-architecture) | Phases 3-4 (deletion) |
 | Version Control | [Section 14.2](../../ENG-HANDBOOK.md#142-version-control) | ALL phases (commit strategy) |
 | Plan Lifecycle | [Section 14.6](../../ENG-HANDBOOK.md#146-plan-lifecycle-management) | ALL phases |
-| Post-Mortem & Knowledge Propagation | [Section 14.8](../../ENG-HANDBOOK.md#148-phase-post-mortem--knowledge-propagation) | Every phase + Phase 6 |
+| Post-Mortem & Knowledge Management | [Section 14.8](../../ENG-HANDBOOK.md#148-phase-post-mortem--knowledge-management) | Every phase + Phase 6 |

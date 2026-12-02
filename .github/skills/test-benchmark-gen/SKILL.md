@@ -106,7 +106,3 @@ Treat these as common noise sources before concluding there is a real regression
 - Fixture generation or random identifier creation inside the timed loop
 - Garbage-collection pressure caused by avoidable allocations in the benchmark harness
 - Comparing runs with different package scopes, CPU load, or benchmark filters
-
-## References
-
-Read [ENG-HANDBOOK.md Section 10.8 Benchmark Testing Strategy](../../../docs/ENG-HANDBOOK.md#108-benchmark-testing-strategy) for benchmarking requirements — apply all benchmark standards including mandatory `_bench_test.go` suffix, `ResetTimer`/`StopTimer` patterns, and crypto operation requirements.

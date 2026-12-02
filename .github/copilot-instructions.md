@@ -23,11 +23,9 @@
 - **ALWAYS prefer lean documentation** - Append to existing docs (DETAILED.md, plan.md, tasks.md) instead of creating new analysis files
 - **NEVER create verbose analysis files** - No ANALYSIS.md, COMPLETION-ANALYSIS.md, SESSION-*.md files
 
-## Documentation Propagation
+## Documentation Ownership
 
-**ENG-HANDBOOK.md is the single source of truth**. Instruction files contain verbatim copies of ENG-HANDBOOK.md content chunks delimited by `<!-- @to-appendix ... -->` / `<!-- @from-eng-handbook ... -->` HTML comment markers. Non-propagated glue (section headings, `See` cross-references, transitions) connects the verbatim chunks. When ENG-HANDBOOK.md chunks change, corresponding `@from-eng-handbook` blocks in instruction files MUST be updated to match byte-for-byte. CI/CD validates propagation integrity via `cicd lint-docs validate-propagation`.
-
-See [ENG-HANDBOOK.md Section 13.4 Documentation Propagation Strategy](docs/ENG-HANDBOOK.md#134-documentation-propagation-strategy) for marker system design, rules, and CI/CD validation.
+The engineering handbook owns project architecture and engineering policy. Instruction, skill, and agent files own their respective guidance and complement the handbook without duplicating it.
 
 ## Available Skills
 
@@ -42,7 +40,6 @@ See [.github/skills/README.md](.github/skills/README.md) for the full catalogue.
 | `/coverage-analysis` | Identifying coverage gaps after `go test -coverprofile` |
 | `/migration-create` | Adding database schema changes |
 | `/fips-audit` | Auditing Go code for FIPS 140-3 compliance |
-| `/propagation-check` | Checking @to-appendix/@from-eng-handbook drift before committing docs |
 | `/openapi-codegen` | Creating or extending service APIs |
 | `/copilot-customization` | Creating, updating, or deleting repo-local agents, instructions, or skills, including Copilot agent tool allowlist maintenance |
 | `/new-service` | Creating a new service from skeleton-template |

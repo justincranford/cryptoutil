@@ -200,12 +200,4 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 3. Update lint_fitness_test.go TestLint_Success count if it has a hardcoded linter count.
 4. Commit with `ci(cicd): add [linter-name] fitness function`.
 
-## References
-
-Read [ENG-HANDBOOK.md Section 9.10 CICD Command Architecture](../../../docs/ENG-HANDBOOK.md#910-cicd-command-architecture) for checker registration and command boundaries.
-
-Read [ENG-HANDBOOK.md Section 9.11 Architecture Fitness Functions](../../../docs/ENG-HANDBOOK.md#911-architecture-fitness-functions) for the existing fitness-linter model and registry-driven enforcement approach.
-
-Read [ENG-HANDBOOK.md Section 10.2.5 Sequential Test Exemption](../../../docs/ENG-HANDBOOK.md#1025-sequential-test-exemption) for the `// Sequential:` exception.
-
-Read [ENG-HANDBOOK.md Section 11.3 Code Quality Standards](../../../docs/ENG-HANDBOOK.md#113-code-quality-standards) for the 98% infrastructure coverage target.
+Use `// Sequential:` for tests that mutate process-wide state and cannot run in parallel.

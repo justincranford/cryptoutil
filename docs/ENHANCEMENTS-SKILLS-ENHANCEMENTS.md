@@ -8,15 +8,14 @@ Last Updated: 2026-05-17
 1. [Copilot Customization](#copilot-customization): merged `agent-scaffold`, `instruction-scaffold`, and `skill-scaffold` into one repo-local customization workflow and removed the redundant legacy directories.
 2. [Test Table Driven](#test-table-driven): tightened the handler-versus-lifecycle boundary, added suite-flake triage guidance, and corrected the heavyweight `TestMain` example toward shared SQLite helpers.
 3. [Test Benchmark Gen](#test-benchmark-gen): removed benchmark-harness noise from the timed example and added baseline-versus-current regression reading guidance.
-4. [Propagation Check](#propagation-check): replaced an invalid `lint-docs validate-propagation` command with the real `lint-docs` entrypoint and removed Python-specific inspection guidance.
-5. [Coverage Analysis](#coverage-analysis): removed shell-heavy coverage steps, narrowed seam guidance to the repository's allowed exception pattern, and clarified that follow-on test authoring belongs in `test-table-driven`.
-6. [Test Fuzz Gen](#test-fuzz-gen): clarified that fuzz build tags are optional and should not be presented as the default pattern, while keeping the skill distinct from deterministic test generation.
-7. [Fitness Function Gen](#fitness-function-gen): removed stale linter-count and registry references, repaired malformed code fences, and tightened the scope boundary versus `psid-template-sync`.
-8. [New Service](#new-service): corrected the service port catalog, removed Bash-only copy and rename snippets, and clarified where migration, OpenAPI, and customization work belongs in adjacent skills.
-9. [FIPS Audit](#fips-audit): reviewed for handbook compliance and overlap; no edits were required because the skill already maps cleanly to the FIPS policy surface.
-10. [Migration Create](#migration-create): reviewed for handbook compliance and overlap; no edits were required because the skill stays focused on migration-file mechanics rather than whole-service setup.
-11. [OpenAPI Codegen](#openapi-codegen): reviewed for handbook compliance and overlap; no edits were required because the skill remains a focused OpenAPI/config generation helper.
-12. [PSID Template Sync](#psid-template-sync): reviewed for handbook compliance and overlap; no edits were required because the skill already has a tight boundary around exact-match template families.
+4. [Coverage Analysis](#coverage-analysis): removed shell-heavy coverage steps, narrowed seam guidance to the repository's allowed exception pattern, and clarified that follow-on test authoring belongs in `test-table-driven`.
+5. [Test Fuzz Gen](#test-fuzz-gen): clarified that fuzz build tags are optional and should not be presented as the default pattern, while keeping the skill distinct from deterministic test generation.
+6. [Fitness Function Gen](#fitness-function-gen): removed stale linter-count and registry references, repaired malformed code fences, and tightened the scope boundary versus `psid-template-sync`.
+7. [New Service](#new-service): corrected the service port catalog, removed Bash-only copy and rename snippets, and clarified where migration, OpenAPI, and customization work belongs in adjacent skills.
+8. [FIPS Audit](#fips-audit): reviewed for handbook compliance and overlap; no edits were required because the skill already maps cleanly to the FIPS policy surface.
+9. [Migration Create](#migration-create): reviewed for handbook compliance and overlap; no edits were required because the skill stays focused on migration-file mechanics rather than whole-service setup.
+10. [OpenAPI Codegen](#openapi-codegen): reviewed for handbook compliance and overlap; no edits were required because the skill remains a focused OpenAPI/config generation helper.
+11. [PSID Template Sync](#psid-template-sync): reviewed for handbook compliance and overlap; no edits were required because the skill already has a tight boundary around exact-match template families.
 
 ## Copilot Customization
 
@@ -41,14 +40,6 @@ Last Updated: 2026-05-17
 - Issues found: noisy example benchmark, no baseline-versus-current comparison guidance, and no reminder about common benchmark-noise sources.
 - Fixes applied: removed UUID creation from the timed example, added an explicit "Reading Regressions" section, and documented TLS setup, fixture generation, GC pressure, and mismatched benchmark scopes as noise sources.
 - Final scope boundary: use this skill to write and interpret benchmarks; use test-performance tooling or direct benchmark runs to collect the raw numbers.
-
-## Propagation Check
-
-- Compliance review: The skill referenced a non-existent `lint-docs validate-propagation` subcommand even though the repo's validator is the aggregate `lint-docs` command.
-- Overlap review: The skill risked duplicating general customization work by wandering into multi-file coordination rather than staying anchored on propagation markers.
-- Issues found: invalid command guidance and Python-specific manual parsing that was both unnecessary and off-policy relative to the repository's preference for Go-first tooling guidance.
-- Fixes applied: replaced the command guidance with `go run ./cmd/cicd-lint lint-docs` and removed the Python inspection block.
-- Final scope boundary: use this skill for `@to-appendix` and `@from-eng-handbook` integrity; use `copilot-customization` when propagation work also involves creating or updating repo-local customization artifacts.
 
 ## Coverage Analysis
 

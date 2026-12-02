@@ -1,6 +1,5 @@
 // Copyright (c) 2025-2026 Justin Cranford.
-// Package lint_docs provides documentation linting: chunk verification, chunk
-// content validation and propagation reference validation.
+// Package lint_docs provides documentation link and encoding validation.
 package lint_docs
 
 import (
@@ -8,13 +7,8 @@ import (
 	"fmt"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
-	cryptoutilCheckChunkVerification "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/check_chunk_verification"
 	cryptoutilLintArchitectureLinks "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/lint_architecture_links"
 	cryptoutilLintDocFileEncoding "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/lint_doc_file_encoding"
-	cryptoutilPropagationCoverage "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/propagation_coverage"
-	cryptoutilValidateChunks "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/validate_chunks"
-	cryptoutilValidateCoverage "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/validate_coverage"
-	cryptoutilValidatePropagation "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/validate_propagation"
 )
 
 // LinterFunc is the signature for lint_docs sub-linters.
@@ -25,11 +19,6 @@ var registeredLinters = []struct {
 	name   string
 	linter LinterFunc
 }{
-	{"check-chunk-verification", cryptoutilCheckChunkVerification.Check},
-	{"validate-chunks", cryptoutilValidateChunks.Check},
-	{"validate-propagation", cryptoutilValidatePropagation.Check},
-	{"validate-coverage", cryptoutilValidateCoverage.Check},
-	{"propagation-coverage", cryptoutilPropagationCoverage.Check},
 	{"lint-architecture-links", cryptoutilLintArchitectureLinks.Check},
 	{"lint-doc-file-encoding", cryptoutilLintDocFileEncoding.Check},
 }

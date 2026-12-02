@@ -91,10 +91,3 @@ Apply this when coverage analysis reveals uncovered algorithm branches: add the 
 
 - **Timeout double-multiplication**: Magic constants of type `time.Duration` (e.g., `DefaultDataServerShutdownTimeout = 5 * time.Second`) MUST NOT be multiplied by `time.Second` again. This creates ~158-year timeout values. Use them directly.
 - **Missing DisableKeepAlives**: ALL test HTTP transports calling real servers MUST set `DisableKeepAlives: true` to prevent 90-second shutdown hangs.
-
-## References
-
-Read [ENG-HANDBOOK.md Section 10.2.3 Coverage Targets](../../../docs/ENG-HANDBOOK.md#1023-coverage-targets) for per-package targets — apply these targets when categorizing uncovered lines and setting package-specific coverage ceiling exceptions.
-Read [ENG-HANDBOOK.md Section 10.2.4 Test Seam Injection Pattern](../../../docs/ENG-HANDBOOK.md#1024-test-seam-injection-pattern) for unreachable code — use the seam injection pattern when suggesting how to cover structurally unreachable lines.
-
-Read [ENG-HANDBOOK.md Section 10.2 Unit Testing Strategy](../../../docs/ENG-HANDBOOK.md#102-unit-testing-strategy) for probability-based test execution — when coverage gaps are in algorithm variant branches, apply `TestProbAlways/Quarter/Tenth` gates rather than unconstrained variant testing.

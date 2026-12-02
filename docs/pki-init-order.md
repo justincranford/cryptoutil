@@ -56,10 +56,10 @@ Run `lint-deployments` after each template update, before starting Docker Compos
 structural errors (port conflicts, missing secrets, admin bind violations) without needing a full
 cluster start. Cost is low; value is catching errors early.
 
-### 7. Knowledge Propagation Last
+### 7. Knowledge Management Last
 
 After all implementation phases complete and quality gates pass, capture lessons in `lessons.md`
-and propagate findings to ENG-HANDBOOK.md, agents, skills, and instructions. Doing this last
+and record findings in the appropriate authoritative artifacts. Doing this last
 ensures lessons reflect the full implementation experience, not speculation.
 
 ---
@@ -166,10 +166,10 @@ Run `lint-deployments` after each template update, before starting Docker Compos
 structural errors (port conflicts, missing secrets, admin bind violations) without needing a full
 cluster start. Cost is low; value is catching errors early.
 
-### 7. Knowledge Propagation Last
+### 7. Knowledge Management Last
 
 After all implementation phases complete and quality gates pass, capture lessons in `lessons.md`
-and propagate findings to ENG-HANDBOOK.md, agents, skills, and instructions. Doing this last
+and record findings in the appropriate authoritative artifacts. Doing this last
 ensures lessons reflect the full implementation experience, not speculation.
 
 ---

@@ -39,7 +39,6 @@ The slowest packages in the post-fix suite run were:
 | `cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/check_skeleton_placeholders` | 40.665s | Repository-wide scan and validation |
 | `cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/config_overlay_freshness` | 36.300s | Large file-family validation |
 | `cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/gen_config_initialisms` | 36.122s | Large generated-config scan |
-| `cryptoutil/internal/apps-tools/cicd_lint/docs_validation` | 35.354s | Broad docs consistency checks |
 | `cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/database_key_uniformity` | 31.505s | Global repository scanning |
 | `cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/dockerfile_labels` | 31.503s | Global repository scanning |
 | `cryptoutil/internal/apps/identity-authz/server/apis` | 31.085s | API-level coverage with realistic setup |

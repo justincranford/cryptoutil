@@ -58,7 +58,9 @@ Status: Required at implementation completion.
 2. <add/update/delete/refactor recommendation>
 3. <add/update/delete/refactor recommendation>
 
-## Propagation Candidates
+## Documentation Candidates
+
+Record each candidate under its authoritative owner; do not duplicate guidance across artifacts.
 
 - ENG-HANDBOOK.md:
   1. <candidate rule or update>

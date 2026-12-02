@@ -498,6 +498,6 @@ normal-hook slot and explicit path ownership review.
 ## Phase 7: Propagate Lessons
 
 - [ ] Update applicable handbook, Kubernetes, deployment, and PKI/configuration guidance with
-      source-backed reusable operational rules after actual runtime adoption; permanent handbook
-      propagation is deferred to Phase 7 and is not a Phase 1 blocker.
+      source-backed reusable operational rules after actual runtime adoption; handbook updates
+      are deferred to Phase 7 and are not a Phase 1 blocker.
 - [ ] Record phase post-mortems, validation evidence, and the completion summary before archiving.

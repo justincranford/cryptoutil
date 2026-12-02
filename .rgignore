@@ -44,6 +44,4 @@ Thumbs.db
 
 # Keep source package directories that intentionally include "coverage" in their names.
 !**/cicd_coverage/
-!**/propagation_coverage/
-!**/validate_coverage/
 !**/leftover_coverage/

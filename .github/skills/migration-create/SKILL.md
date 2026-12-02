@@ -82,7 +82,5 @@ If the new domain table requires new service configuration keys, also update:
 
 Reference [validate_schema.go](/internal/apps-tools/cicd_lint/lint_deployments/validate_schema.go) for flat kebab-case YAML key naming conventions.
 
-## References
-
-Read [ENG-HANDBOOK.md Section 7 Data Architecture](../../../docs/ENG-HANDBOOK.md#7-data-architecture) for migration versioning and naming — apply the version range rules (template 1001–1999, domain 2001+) and `NNNN_description.up.sql` / `.down.sql` naming format.
-Read [ENG-HANDBOOK.md Section 5.2 Service Builder Pattern](../../../docs/ENG-HANDBOOK.md#52-service-builder-pattern) for migration registration — use the `WithDomainMigrations` and merged FS patterns from this section.
+Apply the template 1001–1999 and domain 2001+ version ranges and the `NNNN_description.up.sql` / `.down.sql` naming format.
+Register domain migrations using `WithDomainMigrations` and the merged filesystem pattern.

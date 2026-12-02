@@ -15,7 +15,7 @@ Use when creating, updating, or deleting repository customization artifacts unde
 
 - Pick one artifact type per invocation: `agent`, `instruction`, or `skill`
 - Decide the operation up front: create, update, or delete
-- Run `go run ./cmd/cicd-lint lint-docs` after changing instruction-file propagation
+- Run `go run ./cmd/cicd-lint lint-docs` after changing documentation or customization files
 - Instruction files live in `.github/instructions/`
 - Update the relevant catalog surfaces in the same change: `.github/skills/README.md`, `.github/copilot-instructions.md`, and `docs/ENG-HANDBOOK.md` when the artifact should be discoverable there
 - Maintain Copilot agent `tools:` allowlists here when VS Code, Copilot, extensions, or MCP servers change tool availability
@@ -26,21 +26,22 @@ Use when creating, updating, or deleting repository customization artifacts unde
 - Copilot `name:` MUST use `copilot-NAME`
 - Copilot file MUST include a `tools:` whitelist
 - Agents are self-contained and MUST embed the required autonomous-execution or domain guidance they rely on
-- Code-modifying agents MUST reference the relevant `docs/ENG-HANDBOOK.md` sections for testing, quality, and coding standards
-- Maintain agent guidance directly; handbook propagation validation does not cover agents or skills
+- Code-modifying agents MUST include applicable testing, quality, and coding standards
+- Maintain agent guidance directly in the agent file
 
 ## Instruction Scaffold Rules
 
 - Filename pattern: `.github/instructions/NN-NN.name.instructions.md`
 - YAML frontmatter MUST contain `description:` and `applyTo:`
-- Use `@from-eng-handbook` blocks for propagated handbook content
-- `@from-eng-handbook` content MUST match the corresponding handbook `@to-appendix` block byte-for-byte
+- Maintain instruction guidance directly in the instruction file
 - Add or remove the instruction in `.github/copilot-instructions.md` when it is part of the active instruction catalogue
 
 ## Skill Scaffold Rules
 
 - Copilot file: `.github/skills/NAME/SKILL.md`
 - Skill directory name MUST match the `name:` field exactly
+- `name` is lowercase-hyphenated and at most 64 characters; `description` is at most 1024 characters
+- Optional frontmatter fields are `argument-hint`, `user-invocable`, and `disable-model-invocation`; do not use `metadata`
 - The skill MUST contain a `## Key Rules` section
 - Add or remove the skill in `.github/skills/README.md`, `.github/copilot-instructions.md`, and `docs/ENG-HANDBOOK.md`
 
@@ -116,14 +117,10 @@ When to use this skill.
 - [ ] Correct file path and naming convention for the selected artifact type and operation
 - [ ] Frontmatter fields valid for the selected file type
 - [ ] `## Key Rules` present where required
-- [ ] Handbook references added where the artifact relies on repo-specific standards
+- [ ] Applicable repo-specific standards included where the artifact needs them
 - [ ] Discovery/catalog entries updated or removed in the relevant index files
 - [ ] `go run ./cmd/cicd-lint lint-docs` passes
 
 ## References
-
-Read [ENG-HANDBOOK.md Section 2.1.5 Copilot Skills](../../../docs/ENG-HANDBOOK.md#215-copilot-skills) for the project's customization taxonomy and catalogue expectations.
-
-Read [ENG-HANDBOOK.md Section 13.4 Documentation Propagation Strategy](../../../docs/ENG-HANDBOOK.md#134-documentation-propagation-strategy) for `@to-appendix` and `@from-eng-handbook` rules for instruction files.
 
 Read [.github/instructions/06-02.agent-format.instructions.md](../../../.github/instructions/06-02.agent-format.instructions.md) for agent file requirements.

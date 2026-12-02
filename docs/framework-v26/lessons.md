@@ -158,7 +158,7 @@ before implementation; verify durable application state across pod replacement a
   routing independent databases through one pooled Service is a correctness bug.
 - Effective product/suite Compose secret mounts share unseal/pepper at tier scope despite
   conflicting Compose-era handbook prose. Migration must preserve HKDF inputs and imported
-  material; defer permanent handbook propagation to Phase 7 after actual runtime adoption.
+  material; defer permanent handbook updates to Phase 7 after actual runtime adoption.
 - Shared PostgreSQL logical follower is not a failover primary; wait for migrations before
   subscriptions, without making OLTP readiness depend on the follower.
 - Zero-latency remote health cannot be stateless in the literal sense. Fast read-only
@@ -402,7 +402,7 @@ integration, Compose cutover, and main-agent postmortem remain incomplete.
   preserved all files. Root cause: unconditional stage-all/checkpoint guidance ignored assigned
   worktree ownership, explicit parent scope, inherited staged/unstaged/untracked work, active
   editors, and commit serialization. Replace that pattern with the ownership-first protocol
-  propagated from the canonical handbook to direct instructions and paired agents: verify the
+  maintained in the relevant instructions and agents: verify the
   absolute worktree and branch plus staged/unstaged/untracked state before Git mutation; do not
   checkpoint shared parent work or launch nested autonomous workers without orchestrator
   assignment; stage only reviewed owned paths; serialize normal-hook commits with the owner; and

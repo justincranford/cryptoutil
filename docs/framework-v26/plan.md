@@ -315,7 +315,7 @@ process-replacement fallback.
 
 After actual runtime adoption and validation, reconcile Compose-era handbook assumptions and
 update deployment, Kubernetes, testing, and PKI/configuration guidance with source-backed
-patterns. This permanent propagation is intentionally deferred to Phase 7, not a Phase 1
+patterns. These handbook updates are intentionally deferred to Phase 7, not a Phase 1
 blocker. Record phase post-mortems and completion evidence before archiving this plan.
 
 ## Acceptance Criteria

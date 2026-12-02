@@ -5,19 +5,7 @@
 
 ### B.1 Technology Stack
 
-<!-- @to-appendix as="minimum-versions" appendixes=".github/instructions/02-02.versions.instructions.md" -->
-**CRITICAL: ALWAYS use the same version everywhere** (dev, CI/CD, Docker, workflows, docs)
-
-- Go: 1.27.3+
-- Python: 3.14+ (3.15.0 latest stable; Python has no LTS)
-- golangci-lint: v2.14.0+
-- Node: v24.22.0+ LTS
-- Java: 21 LTS (Gatling load tests; project pin, Java 25 is newer LTS)
-- Maven: 3.10.0+
-- pre-commit: 2.20.0+
-- Docker: 29.8.2+ Engine (Docker Desktop 4.95.0 bundles Engine 29.8.2)
-- Docker Compose: v5.6.0+
-<!-- @/to-appendix -->
+See [02-02.versions.instructions.md](../.github/instructions/02-02.versions.instructions.md) for the authoritative guidance.
 
 **Languages**: Go 1.27.3 (services), Python 3.14+ (utilities), Node v24.22.0+ (CLI tools)
 **Databases**: PostgreSQL 18, SQLite (modernc.org/sqlite, CGO-free)
@@ -50,18 +38,11 @@
 
 ### B.4 Instruction File Reference
 
-**See .github/copilot-instructions.md** for complete table of 18 instruction files
-
-**Summary**: 01-terminology/beast-mode, 02-architecture (5 files), 03-development (4 files), 04-deployment (1 file), 05-platform (2 files), 06-evidence (2 files)
+See the [instruction catalog](../.github/copilot-instructions.md#instruction-files-reference).
 
 ### B.5 Agent Catalog & Handoff Matrix
 
-| Copilot Agent | Description | Handoffs |
-|--------------|-------------|----------|
-| `copilot-fix-workflows` | Workflow repair and validation | None defined |
-| `copilot-beast-mode` | Continuous execution mode | None defined |
-
-See `.github/agents/*.agent.md` `tools:` frontmatter for the authoritative Copilot per-agent tool list.
+See [workflow repair](../.github/agents/fix-workflows.agent.md) and [continuous execution](../.github/agents/beast-mode.agent.md) for agent guidance and tool lists.
 
 ### B.6 CI/CD Workflow Catalog
 

@@ -34,7 +34,7 @@ const (
 	cmdFormatGo        = "format-go"        // [Formatter] Go file formatters (any, copyloopvar).
 	cmdFormatGoTest    = "format-go-test"   // [Formatter] Go test formatters (failure calls, t.Parallel, t.Helper).
 	cmdFormatText      = "format-text"      // [Formatter] Normalize text files to LF.
-	cmdLintDocs        = "lint-docs"        // [Linter] Documentation linters (chunk verification, propagation).
+	cmdLintDocs        = "lint-docs"        // [Linter] Documentation link and encoding checks.
 	cmdLintDeployments = "lint-deployments" // [Linter] Deployment structure and config file validation.
 	cmdLintOpenAPI     = "lint-openapi"     // [Linter] OpenAPI spec version and codegen config validation.
 	cmdGitHubCleanup   = "github-cleanup"   // [Script] GitHub Actions storage cleanup (runs, artifacts, caches).

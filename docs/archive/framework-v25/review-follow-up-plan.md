@@ -37,8 +37,8 @@ and are independent of the numbered rows in the task evidence table.
   remediation is intentionally excluded under item 28.
 - **3 — Complete.** The durable SQLite Compose instance started healthy and authenticated admin
   readiness returned HTTP 200; deployment validators pass.
-- **4 — Complete.** The inventory maintenance procedure is documented in ENG-HANDBOOK §10.2.3
-  and propagated to testing instructions. The workflow uploads both inventories; docs, workflow,
+- **4 — Complete.** The inventory maintenance procedure is documented in testing instructions.
+  The workflow uploads both inventories; docs, workflow,
   and text validators pass.
 - **5 — Complete within the accepted scope.** Six synthetic result/profile edge cases pass. The
   final profile-driven run verifies all 352 pinned packages, 27 no-test packages, both expected

@@ -203,7 +203,7 @@ func checkBannedFilenames(testFiles []string) []string {
 		fileName := filepath.Base(filePath)
 		dirName := filepath.Base(filepath.Dir(filePath))
 
-		// Exempt: filename matches package directory name (e.g., propagation_coverage/propagation_coverage_test.go).
+		// Exempt: filename matches package directory name (e.g., file_coverage/file_coverage_test.go).
 		fileBase := strings.TrimSuffix(fileName, "_test.go")
 		if fileBase == dirName {
 			continue

@@ -1665,7 +1665,7 @@ do not establish a coverage pass.
 **Phase Objective**: Apply all lessons learned to permanent project artifacts. Update
 ENG-HANDBOOK.md, agents, skills, instructions, and active docs. Remove stale pki-ca references
 from current project documentation while retaining migration history where it is relevant.
-Verify propagation integrity.
+Validate the documentation.
 
 **Status**: Phase 6 documentation and propagation work and the earlier local-code commit/push
 milestone are complete. Phase 5 is complete: all 12 required workflows passed on `53d4d2be`,
@@ -1718,7 +1718,7 @@ six-partition hosted matrix. Task 5.8 is complete.
 - **Estimated**: 0.5h
 - **Dependencies**: Task 6.2
 - **Description**: Scan agents, skills, and instruction files for pki-ca references and
-  update them to reflect the new topology. Run lint-docs to verify propagation.
+  update them to reflect the new topology. Run lint-docs to validate documentation.
 - **Acceptance Criteria**:
   - [x] No stale pki-ca references in agents or instructions
   - [x] `go run ./cmd/cicd-lint lint-docs` passes

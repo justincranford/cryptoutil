@@ -235,12 +235,6 @@ const (
 	// MinActionMatchGroups is the minimum number of regex match groups for action parsing.
 	MinActionMatchGroups = 3
 
-	// PropagateMarkerMatchGroups is the expected submatch count for @propagate/@source regex (full match + 2 capture groups).
-	PropagateMarkerMatchGroups = 3
-
-	// DisplayTextRegexMatchGroups is the expected submatch count for display text regex (full match + display text + anchor).
-	DisplayTextRegexMatchGroups = 3
-
 	// CacheFilePermissions is the cache file permissions (owner read/write only).
 	CacheFilePermissions = 0o600
 	// CICDFileOwnerWritePermission is the owner-write bit in a file mode.
@@ -265,9 +259,6 @@ const (
 	// CICDIdentityTaskDocsDir is the identity task docs directory path.
 	CICDIdentityTaskDocsDir = "docs/02-identityV2/passthru5/"
 
-	// CICDRequiredPropagationsManifest is the relative path to the required-propagations YAML manifest.
-	CICDRequiredPropagationsManifest = "docs/required-propagations.yaml"
-
 	// CICDGithubInstructionsDir is the relative path to the GitHub instructions directory.
 	CICDGithubInstructionsDir = ".github/instructions"
 
@@ -279,9 +270,6 @@ const (
 
 	// CICDCopilotInstructionsFile is the relative path to the copilot instructions file.
 	CICDCopilotInstructionsFile = ".github/copilot-instructions.md"
-
-	// CICDInstructionsPattern is the glob pattern for instruction files.
-	CICDInstructionsPattern = "*.instructions.md"
 
 	// CICDAgentsPattern is the glob pattern for Copilot agent files.
 	CICDAgentsPattern = "*.agent.md"
@@ -336,9 +324,6 @@ const (
 
 	// PercentMultiplier is the percent multiplier for coverage calculations.
 	PercentMultiplier = 100.0
-
-	// MaxPropagationRefDisplayLength is the maximum character length for displaying a propagation reference line.
-	MaxPropagationRefDisplayLength = 120
 
 	// RequirementsProductionReadyThreshold is the production readiness threshold for requirements.
 	RequirementsProductionReadyThreshold = 85.0

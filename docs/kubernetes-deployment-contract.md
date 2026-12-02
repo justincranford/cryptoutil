@@ -542,7 +542,7 @@ Implementation validation must include:
 
 Keep Compose apps as the baseline during implementation comparison, then retire their
 service/E2E orchestration after acceptance, updating canonical templates, validators,
-registry contracts and handbook propagation together. Keep only local **cluster** Compose.
+registry contracts and the relevant authoritative documentation together. Keep only local **cluster** Compose.
 Do not remove the current working deployment while the replacement is only render-tested.
 Use an explicit non-secret source-to-target migration map: each existing tier/member database,
 SQLite ordinal and secret reference maps to one selected run/tier/scope/mode identity.

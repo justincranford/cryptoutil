@@ -55,6 +55,5 @@ The current exact-match PS-ID template families are:
 
 ## References
 
-Read [ENG-HANDBOOK.md Section 10.3.5](../../../docs/ENG-HANDBOOK.md#1035-cross-service-ps-id-template-instantiation-pattern) for the project rule.
 Read [apps_ps_id_template.go](../../../internal/apps-tools/cicd_lint/lint_fitness/apps_ps_id_template/apps_ps_id_template.go) for the MANIFEST-driven validation logic.
 Read [apps_ps_id_template_service_template.go](../../../internal/apps-tools/cicd_lint/lint_fitness/apps_ps_id_template/apps_ps_id_template_service_template.go) for the exact canonical file comparisons.

@@ -374,9 +374,9 @@ func TestCheckBannedFilenames_AllowsSemanticNames(t *testing.T) {
 func TestCheckBannedFilenames_ExemptsPackageMatchingFilenames(t *testing.T) {
 	t.Parallel()
 
-	// File where name matches package directory (e.g., propagation_coverage/propagation_coverage_test.go).
+	// File where name matches package directory (e.g., file_coverage/file_coverage_test.go).
 	exemptFiles := []string{
-		filepath.Join("propagation_coverage", "propagation_coverage_test.go"),
+		filepath.Join("file_coverage", "file_coverage_test.go"),
 		filepath.Join("validate_coverage", "validate_coverage_test.go"),
 		filepath.Join("cicd_coverage", "cicd_coverage_test.go"),
 	}

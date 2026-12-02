@@ -191,7 +191,6 @@ artifacts that must never be committed.
 ├── migration-create/SKILL.md
 ├── new-service/SKILL.md
 ├── openapi-codegen/SKILL.md
-├── propagation-check/SKILL.md
 ├── test-benchmark-gen/SKILL.md
 ├── test-fuzz-gen/SKILL.md
 └── test-table-driven/SKILL.md
@@ -738,13 +737,12 @@ internal/
 │   │   ├── cicd_test.go
 │   │   ├── adaptive-sim/                             #     Adaptive simulation tools
 │   │   ├── common/                                   #     Shared linter utilities
-│   │   ├── docs_validation/                          #     Documentation validation (propagation checks)
 │   │   ├── format_go/                                #     Go file formatting (any, copyloopvar)
 │   │   ├── format_gotest/                            #     Go test file formatting (t.Helper)
 │   │   ├── github_cleanup/                           #     GitHub Actions storage cleanup
 │   │   ├── lint_compose/                             #     Docker Compose file linting
 │   │   ├── lint_deployments/                         #     Deployment structure validator (8 validators)
-│   │   ├── lint_docs/                                #     Documentation linter (includes docs_validation)
+│   │   ├── lint_docs/                                #     Documentation link and encoding checks
 │   │   ├── lint_fitness/                             #     Architecture fitness functions (68 linters)
 │   │   │   ├── lint_fitness.go                       #       Fitness runner
 │   │   │   ├── lint_fitness_test.go
@@ -868,7 +866,6 @@ docs/                                                 # drwxr-x---
 ├── ENG-HANDBOOK.md                                   # SSOT: Architecture reference (5080+ lines)
 ├── DEV-SETUP.md                                      # Developer setup guide
 ├── README.md                                         # Documentation index
-├── required-propagations.yaml                        # @propagate coverage completeness manifest
 ├── target-structure.md                               # THIS FILE — canonical target structure
 └── framework-v17/                                    # Framework-v17 implementation artifacts (in progress)
     ├── lessons.md                                    #   Lessons learned (filled during execution)
