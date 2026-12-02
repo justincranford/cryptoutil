@@ -1,4 +1,4 @@
-# Implementation Plan â€” Framework v25: 8-to-7 PS-ID Consolidation
+# Implementation Plan — Framework v25: 8-to-7 PS-ID Consolidation
 
 **Status**: Implementation phases 1–6 and Phase 5 quality-gate acceptance are complete. All 12
 required hosted workflows passed on code commit `53d4d2be`; Race run `39373113751` completed
@@ -19,19 +19,19 @@ and all associated deployment artifacts.
 ## Quality Mandate - MANDATORY
 
 **Quality Attributes (NO EXCEPTIONS)**:
-- âœ… **Correctness**: ALL code must be functionally correct with comprehensive tests
-- âœ… **Completeness**: NO phases or tasks or steps skipped, NO features de-prioritized, NO shortcuts
-- âœ… **Thoroughness**: Evidence-based validation at every step
-- âœ… **Reliability**: Quality gates enforced (â‰¥95%/98% coverage/mutation)
-- âœ… **Efficiency**: Optimized for maintainability and performance, NOT implementation speed
-- âœ… **Accuracy**: Changes must address root cause, not just symptoms
-- âŒ **Time Pressure**: NEVER rush, NEVER skip validation, NEVER defer quality checks
-- âŒ **Premature Completion**: NEVER mark phases or tasks or steps complete without objective evidence
+- ✅ **Correctness**: ALL code must be functionally correct with comprehensive tests
+- ✅ **Completeness**: NO phases or tasks or steps skipped, NO features de-prioritized, NO shortcuts
+- ✅ **Thoroughness**: Evidence-based validation at every step
+- ✅ **Reliability**: Quality gates enforced (≥95%/98% coverage/mutation)
+- ✅ **Efficiency**: Optimized for maintainability and performance, NOT implementation speed
+- ✅ **Accuracy**: Changes must address root cause, not just symptoms
+- ❌ **Time Pressure**: NEVER rush, NEVER skip validation, NEVER defer quality checks
+- ❌ **Premature Completion**: NEVER mark phases or tasks or steps complete without objective evidence
 
 **ALL issues are blockers - NO exceptions:**
-- âœ… **Fix issues immediately** â€” blockers must be resolved before advancing to the next phase
-- âœ… **NEVER defer**: No "we'll fix later", no "non-critical", no "nice-to-have"
-- âœ… **NEVER skip**: Cannot mark phase or task or step complete with known issues
+- ✅ **Fix issues immediately** — blockers must be resolved before advancing to the next phase
+- ✅ **NEVER defer**: No "we'll fix later", no "non-critical", no "nice-to-have"
+- ✅ **NEVER skip**: Cannot mark phase or task or step complete with known issues
 
 ---
 
@@ -46,7 +46,7 @@ Consolidate the Cryptoutil suite from:
 
 The consolidation preserves 100% of existing pki-ca API surface. All 18 PKI endpoints
 that existed in pki-ca become a new endpoint group in sm-kms under the `/pki/` path prefix.
-No API functionality is deleted â€” only the deployment unit changes.
+No API functionality is deleted — only the deployment unit changes.
 
 ---
 
@@ -59,20 +59,20 @@ This plan assumes framework-v24 has been fully executed:
 - `sm-messaging` APIs merged into `sm-kms` (encrypted messaging)
 - `sm-kms`, `sm-messaging` PS-IDs deleted
 - `jose` product deleted
-- sm-kms domain migrations 2001â€“2008 in use
+- sm-kms domain migrations 2001–2008 in use
 
 ### Starting State (post framework-v24)
 
 | PS-ID | Product | Port | Migration Range | Kept/Merged |
 |-------|---------|------|-----------------|-------------|
-| sm-kms | sm | 8000 | 2001â€“2999 | âœ… Kept (receives pki-ca merge) |
-| pki-ca | pki | 8300 | 5001â€“5999 | âŒ Merged â†’ sm-kms |
-| identity-authz | identity | 8400 | 6001â€“6999 | âœ… Kept |
-| identity-idp | identity | 8500 | 7001â€“7999 | âœ… Kept |
-| identity-rs | identity | 8600 | 8001â€“8999 | âœ… Kept |
-| identity-rp | identity | 8700 | 9001â€“9999 | âœ… Kept |
-| identity-spa | identity | 8800 | 10001â€“10999 | âœ… Kept |
-| skeleton-template | skeleton | 8900 | 11001â€“11999 | âœ… Kept |
+| sm-kms | sm | 8000 | 2001–2999 | ✅ Kept (receives pki-ca merge) |
+| pki-ca | pki | 8300 | 5001–5999 | ❌ Merged → sm-kms |
+| identity-authz | identity | 8400 | 6001–6999 | ✅ Kept |
+| identity-idp | identity | 8500 | 7001–7999 | ✅ Kept |
+| identity-rs | identity | 8600 | 8001–8999 | ✅ Kept |
+| identity-rp | identity | 8700 | 9001–9999 | ✅ Kept |
+| identity-spa | identity | 8800 | 10001–10999 | ✅ Kept |
+| skeleton-template | skeleton | 8900 | 11001–11999 | ✅ Kept |
 
 ### What pki-ca Provides (All Ports to sm-kms)
 
@@ -85,48 +85,48 @@ The original pki-ca implementation used in-memory certificate storage and a `ca_
 table. Production PKI state in sm-kms now uses the service's shared SQLite/PostgreSQL database.
 
 **pki-ca API endpoints (18 total, all new for sm-kms under `/pki/` prefix):**
-- `GET  /pki/cas`                              â€” listCAs
-- `GET  /pki/cas/{caID}`                       â€” getCA
-- `GET  /pki/cas/{caID}/crl`                   â€” getCRL (DER-encoded CRL)
-- `POST /pki/enrollments`                      â€” submitEnrollment (PKCS#10 CSR)
-- `GET  /pki/enrollments/{requestID}`          â€” getEnrollmentStatus
-- `GET  /pki/certificates`                     â€” listCertificates (paginated)
-- `GET  /pki/certificates/{serialNumber}`      â€” getCertificate
-- `GET  /pki/certificates/{serialNumber}/chain` â€” getCertificateChain
-- `POST /pki/certificates/{serialNumber}/revoke` â€” revokeCertificate
-- `GET  /pki/profiles`                         â€” listProfiles
-- `GET  /pki/profiles/{profileID}`             â€” getProfile
-- `POST /pki/ocsp`                             â€” handleOCSP (RFC 6960, binary)
-- `GET  /pki/est/cacerts`                      â€” estCACerts (RFC 7030, PKCS#7)
-- `POST /pki/est/simpleenroll`                 â€” estSimpleEnroll (PKCS#10 â†’ PKCS#7)
-- `POST /pki/est/simplereenroll`               â€” estSimpleReenroll
-- `POST /pki/est/serverkeygen`                 â€” estServerKeyGen
-- `GET  /pki/est/csrattrs`                     â€” estCSRAttrs
-- `POST /pki/tsa/timestamp`                    â€” tsaTimestamp (RFC 3161, binary)
+- `GET  /pki/cas`                              — listCAs
+- `GET  /pki/cas/{caID}`                       — getCA
+- `GET  /pki/cas/{caID}/crl`                   — getCRL (DER-encoded CRL)
+- `POST /pki/enrollments`                      — submitEnrollment (PKCS#10 CSR)
+- `GET  /pki/enrollments/{requestID}`          — getEnrollmentStatus
+- `GET  /pki/certificates`                     — listCertificates (paginated)
+- `GET  /pki/certificates/{serialNumber}`      — getCertificate
+- `GET  /pki/certificates/{serialNumber}/chain` — getCertificateChain
+- `POST /pki/certificates/{serialNumber}/revoke` — revokeCertificate
+- `GET  /pki/profiles`                         — listProfiles
+- `GET  /pki/profiles/{profileID}`             — getProfile
+- `POST /pki/ocsp`                             — handleOCSP (RFC 6960, binary)
+- `GET  /pki/est/cacerts`                      — estCACerts (RFC 7030, PKCS#7)
+- `POST /pki/est/simpleenroll`                 — estSimpleEnroll (PKCS#10 → PKCS#7)
+- `POST /pki/est/simplereenroll`               — estSimpleReenroll
+- `POST /pki/est/serverkeygen`                 — estServerKeyGen
+- `GET  /pki/est/csrattrs`                     — estCSRAttrs
+- `POST /pki/tsa/timestamp`                    — tsaTimestamp (RFC 3161, binary)
 
 **pki-ca domain objects (original sm-kms migration 2009):**
-- `ca_items` â€” minimal CA demo table (`id TEXT PK`, `tenant_id TEXT`, `created_at DATETIME`)
+- `ca_items` — minimal CA demo table (`id TEXT PK`, `tenant_id TEXT`, `created_at DATETIME`)
 
 **Durable PKI state (sm-kms migrations 2010 and 2011):**
 - `pki_certificates` — tenant-scoped certificate and revocation records
 - `pki_authorities` — CA certificates and barrier-encrypted private keys
 
 **pki-ca services (all ported to `internal/apps/sm-kms/server/pki/`):**
-- `compliance/` â€” CA/Browser Forum certificate compliance checker
-- `crypto/` â€” crypto provider (RSA, ECDSA, Ed25519 key generation)
-- `domain-v2/` â€” GORM models (CAItem)
+- `compliance/` — CA/Browser Forum certificate compliance checker
+- `crypto/` — crypto provider (RSA, ECDSA, Ed25519 key generation)
+- `domain-v2/` — GORM models (CAItem)
 - `storage/` — GORM-backed production persistence and an in-memory test store
-- `profile/certificate/` â€” X.509 certificate profile enforcement
-- `profile/subject/` â€” subject DN profile enforcement
-- `security/` â€” CSR validation and threat modeling
-- `service/issuer/` â€” end-entity certificate issuance
-- `service/ra/` â€” Registration Authority (CSR intake, validation, routing)
-- `service/revocation/` â€” CRL generation and OCSP response signing
-- `service/timestamp/` â€” RFC 3161 Timestamp Authority
-- `observability/` â€” OpenTelemetry metrics for PKI operations
-- `bootstrap/` â€” offline root CA bootstrapping utility
-- `intermediate/` â€” intermediate CA operations
-- `api/handler/` â€” HTTP handlers (handler.go, handler_certs.go, handler_est.go, handler_ocsp.go)
+- `profile/certificate/` — X.509 certificate profile enforcement
+- `profile/subject/` — subject DN profile enforcement
+- `security/` — CSR validation and threat modeling
+- `service/issuer/` — end-entity certificate issuance
+- `service/ra/` — Registration Authority (CSR intake, validation, routing)
+- `service/revocation/` — CRL generation and OCSP response signing
+- `service/timestamp/` — RFC 3161 Timestamp Authority
+- `observability/` — OpenTelemetry metrics for PKI operations
+- `bootstrap/` — offline root CA bootstrapping utility
+- `intermediate/` — intermediate CA operations
+- `api/handler/` — HTTP handlers (handler.go, handler_certs.go, handler_est.go, handler_ocsp.go)
 
 ---
 
@@ -137,12 +137,12 @@ table. Production PKI state in sm-kms now uses the service's shared SQLite/Postg
 - **Database**: PostgreSQL (E2E) + SQLite in-memory (unit/integration)
 - **PKI storage**: Production certificate, revocation, and CA authority state uses the shared sm-kms SQLite/PostgreSQL database. The CA private key is barrier-encrypted before persistence.
 - **Binary content types**: OCSP (application/ocsp-request), TSA (application/timestamp-query),
-  EST (application/pkcs10, application/pkcs7-mime) â€” oapi-codegen handles these as `[]byte`
-- **Test references**: [ENG-HANDBOOK Â§10](../../ENG-HANDBOOK.md#10-testing-architecture), [Â§10.2](../../ENG-HANDBOOK.md#102-unit-testing-strategy), [Â§10.3](../../ENG-HANDBOOK.md#103-integration-testing-strategy), [Â§10.4](../../ENG-HANDBOOK.md#104-e2e-testing-strategy), [Â§10.5](../../ENG-HANDBOOK.md#105-mutation-testing-strategy)
-- **Quality reference**: [ENG-HANDBOOK Â§11.2](../../ENG-HANDBOOK.md#112-quality-gates), [Â§11.3](../../ENG-HANDBOOK.md#113-code-quality-standards)
-- **Coding standards**: [ENG-HANDBOOK Â§14.1](../../ENG-HANDBOOK.md#141-coding-standards)
+  EST (application/pkcs10, application/pkcs7-mime) — oapi-codegen handles these as `[]byte`
+- **Test references**: [ENG-HANDBOOK §10](../../ENG-HANDBOOK.md#10-testing-architecture), [§10.2](../../ENG-HANDBOOK.md#102-unit-testing-strategy), [§10.3](../../ENG-HANDBOOK.md#103-integration-testing-strategy), [§10.4](../../ENG-HANDBOOK.md#104-e2e-testing-strategy), [§10.5](../../ENG-HANDBOOK.md#105-mutation-testing-strategy)
+- **Quality reference**: [ENG-HANDBOOK §11.2](../../ENG-HANDBOOK.md#112-quality-gates), [§11.3](../../ENG-HANDBOOK.md#113-code-quality-standards)
+- **Coding standards**: [ENG-HANDBOOK §14.1](../../ENG-HANDBOOK.md#141-coding-standards)
 
-### Affected Files â€” Complete Enumeration
+### Affected Files — Complete Enumeration
 
 #### Phase 1: Port pki-ca packages to sm-kms
 
@@ -272,12 +272,12 @@ internal/shared/magic/magic_pki_tls.go                (remove AppPKICA* server c
 
 **Deleted directories/files:**
 ```
-internal/apps/pki/                                    (pki.go, pki_test.go â€” 2 files)
-cmd/pki/                                              (main.go â€” 1 file)
-deployments/pki/                                      (compose.yml, secrets/ â€” 2 files)
+internal/apps/pki/                                    (pki.go, pki_test.go — 2 files)
+cmd/pki/                                              (main.go — 1 file)
+deployments/pki/                                      (compose.yml, secrets/ — 2 files)
 internal/shared/magic/magic_pki.go                    (OTLPServicePKICA, PKIProductName, etc.)
 ```
-Note: `magic_pki_ca.go` is **kept** â€” constants like `BackdateBuffer`, `HexBase`, `SerialNumberLength`
+Note: `magic_pki_ca.go` is **kept** — constants like `BackdateBuffer`, `HexBase`, `SerialNumberLength`
 remain used by the ported pki packages in `internal/apps/sm-kms/server/pki/`.
 
 **Updated registry and magic:**
@@ -302,7 +302,7 @@ internal/apps-tools/cicd_lint/lint_ports/             (remove PKICAServicePort =
 
 ## Phases
 
-**Phase Status Legend**: `â˜ TODO` | `ðŸ”„ IN PROGRESS` | `âœ… COMPLETE` | `â³ BLOCKED`
+**Phase Status Legend**: `☐ TODO` | `🔄 IN PROGRESS` | `✅ COMPLETE` | `⏳ BLOCKED`
 
 ### Phase 1: Port pki-ca Packages to sm-kms (3d) [Status: COMPLETE]
 
@@ -316,11 +316,11 @@ configs to sm-kms. Verify the ported packages compile cleanly in their new locat
 - Copy observability, bootstrap, intermediate packages to `server/pki/`
 - Copy api/handler files to `server/pki/handler/`
 - Update all package declarations and cross-package imports to new paths
-- Move `configs/pki-ca/profiles/` â†’ `configs/sm-kms/profiles/`
+- Move `configs/pki-ca/profiles/` → `configs/sm-kms/profiles/`
 - Ensure all tests in new locations pass
 
 **Success**: `go build ./internal/apps/sm-kms/...` clean; all ported package unit tests pass.
-**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned â€” what worked,
+**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned — what worked,
 what didn't, root causes, patterns. Evaluate artifacts for contradictions/omissions; create fix
 tasks immediately.
 
@@ -339,7 +339,7 @@ the sm-kms server at `/service/api/v1/pki/...` and `/browser/api/v1/pki/...`.
 
 **Success**: sm-kms builds clean with PKI endpoints registered; integration test hits
 `GET /service/api/v1/pki/profiles` and gets 200 response.
-**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned â€” what worked,
+**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned — what worked,
 what didn't, root causes, patterns. Evaluate artifacts for contradictions/omissions; create fix
 tasks immediately.
 
@@ -357,7 +357,7 @@ magic. The ported packages in sm-kms replace all deleted functionality.
 - Remove `AppPKICA*ServerCertCN` constants from `internal/shared/magic/magic_pki_tls.go`
 
 **Success**: `go build ./...` clean (no pki-ca imports); `go build -tags e2e,integration ./...` clean.
-**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned â€” what worked,
+**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned — what worked,
 what didn't, root causes, patterns. Evaluate artifacts for contradictions/omissions; create fix
 tasks immediately.
 
@@ -379,7 +379,7 @@ lint_fitness entity registry and lint_ports to remove pki-ca references.
 - Verify `go run ./cmd/cicd-lint lint-fitness` passes with updated registry
 
 **Success**: `go run ./cmd/cicd-lint lint-fitness` passes; registry shows 3 products / 7 PS-IDs.
-**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned â€” what worked,
+**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned — what worked,
 what didn't, root causes, patterns. Evaluate artifacts for contradictions/omissions; create fix
 tasks immediately.
 
@@ -393,13 +393,13 @@ golangci-lint, unit/integration tests, coverage, cicd-lint suite.
 - `golangci-lint run ./...` clean
 - `golangci-lint run --build-tags e2e,integration ./...` clean
 - `go test ./...` passes without failures; all skips are classified and justified under Task 5.3 of `tasks.md` in accordance with the repository's probability-based test policy
-- Coverage â‰¥95% for all PKI packages with executable statements; verify existing sm-kms coverage does not regress
+- Coverage ≥95% for all PKI packages with executable statements; verify existing sm-kms coverage does not regress
 - `go run ./cmd/cicd-lint lint-text lint-go lint-go-test lint-go-mod lint-fitness lint-deployments lint-openapi` passes
 - `go test -race -tags integration -timeout=25m -count=2 ./internal/...` passes
 - Hosted six-partition Race workflow passes on the complete integration-tagged package set, with every package path covered exactly once (see Task 5.8 in `tasks.md`)
 
 **Success**: All CI/CD gates green; zero new linting violations; coverage maintained or improved.
-**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned â€” what worked,
+**Post-Mortem**: After quality gates pass, update lessons.md with lessons learned — what worked,
 what didn't, root causes, patterns. Evaluate artifacts for contradictions/omissions; create fix
 tasks immediately.
 
@@ -426,12 +426,12 @@ and docs where warranted.
 ### Decision 1: PKI Path Prefix in sm-kms
 
 **Options**:
-- A: No prefix â€” mount PKI endpoints directly at `/service/api/v1/cas`, `/service/api/v1/certificates`, etc.
-- B: `/pki/` prefix â€” mount at `/service/api/v1/pki/cas`, etc. âœ“ **SELECTED**
-- C: `/ca/` prefix â€” shorter but less descriptive
+- A: No prefix — mount PKI endpoints directly at `/service/api/v1/cas`, `/service/api/v1/certificates`, etc.
+- B: `/pki/` prefix — mount at `/service/api/v1/pki/cas`, etc. ✓ **SELECTED**
+- C: `/ca/` prefix — shorter but less descriptive
 - D: Keep `/api/v1/ca/` prefix from pki-ca original spec
 
-**Decision**: Option B â€” `/pki/` prefix.
+**Decision**: Option B — `/pki/` prefix.
 **Rationale**: Option A risks naming conflicts with future KMS resources. Option B clearly namespaces
 all PKI resources and aligns with the principle of no service name in paths while still
 differentiating PKI from KMS operations. The `/pki/` prefix matches the product name and is
@@ -440,9 +440,9 @@ easily discoverable in documentation.
 ### Decision 2: pki-ca Storage Migration Strategy
 
 **Options**:
-- A: Keep in-memory storage â€” port `storage/storage.go` as-is to sm-kms
-- B: Migrate to database-backed storage â€” GORM over the shared SQLite/PostgreSQL database âœ“ **SELECTED**
-- C: Hybrid â€” keep in-memory but add persistence for critical state
+- A: Keep in-memory storage — port `storage/storage.go` as-is to sm-kms
+- B: Migrate to database-backed storage — GORM over the shared SQLite/PostgreSQL database ✓ **SELECTED**
+- C: Hybrid — keep in-memory but add persistence for critical state
 
 **Decision**: Option B for the sm-kms production service. The in-memory store remains available
 only for isolated tests.
@@ -455,11 +455,11 @@ configured authority and use persisted revocation status.
 ### Decision 3: Package Organization in sm-kms
 
 **Options**:
-- A: Flat â€” all pki files directly in `internal/apps/sm-kms/server/pki*.go`
-- B: Sub-package tree â€” `internal/apps/sm-kms/server/pki/` mirroring pki-ca structure âœ“ **SELECTED**
-- C: New abstraction â€” redesign package boundaries during porting
+- A: Flat — all pki files directly in `internal/apps/sm-kms/server/pki*.go`
+- B: Sub-package tree — `internal/apps/sm-kms/server/pki/` mirroring pki-ca structure ✓ **SELECTED**
+- C: New abstraction — redesign package boundaries during porting
 
-**Decision**: Option B â€” mirror pki-ca sub-package structure under `server/pki/`.
+**Decision**: Option B — mirror pki-ca sub-package structure under `server/pki/`.
 **Rationale**: Minimizes cognitive load and merge conflicts. The existing pki-ca package boundaries
 were designed for the same functionality. Introducing new abstractions during a migration risks
 regressions and delays. Option C is deferred to a future refactor after consolidation stabilizes.
@@ -467,11 +467,11 @@ regressions and delays. Option C is deferred to a future refactor after consolid
 ### Decision 4: magic_pki_ca.go Constants
 
 **Options**:
-- A: Delete `magic_pki_ca.go` â€” move constants (`BackdateBuffer`, `HexBase`, etc.) inline into pki packages
-- B: Keep `magic_pki_ca.go` as-is â€” constants remain in magic package, still used by ported pki packages âœ“ **SELECTED**
-- C: Rename constants with PKI prefix â€” `PKIBackdateBuffer`, `PKIHexBase`, etc.
+- A: Delete `magic_pki_ca.go` — move constants (`BackdateBuffer`, `HexBase`, etc.) inline into pki packages
+- B: Keep `magic_pki_ca.go` as-is — constants remain in magic package, still used by ported pki packages ✓ **SELECTED**
+- C: Rename constants with PKI prefix — `PKIBackdateBuffer`, `PKIHexBase`, etc.
 
-**Decision**: Option B â€” keep `magic_pki_ca.go` in the magic package.
+**Decision**: Option B — keep `magic_pki_ca.go` in the magic package.
 **Rationale**: The ported packages under `internal/apps/sm-kms/server/pki/` will still import
 `cryptoutilSharedMagic`. Keeping these constants in magic avoids unnecessary churn. Renaming (Option C)
 is valid but out of scope for a migration plan.
@@ -480,10 +480,10 @@ is valid but out of scope for a migration plan.
 
 **Options**:
 - A: Delete pki-init entirely (it was only called via `pki init pki-init`)
-- B: Keep framework TLS init, remove pki product CLI routing only âœ“ **SELECTED**
+- B: Keep framework TLS init, remove pki product CLI routing only ✓ **SELECTED**
 - C: Re-route pki-init through sm product CLI
 
-**Decision**: Option B â€” keep `internal/apps-framework/tls` and `magic_pkiinit.go` intact.
+**Decision**: Option B — keep `internal/apps-framework/tls` and `magic_pkiinit.go` intact.
 **Rationale**: `internal/apps-framework/tls.InitForProduct()` is a shared framework utility used
 by ALL products (sm, identity, skeleton). Deleting it would break TLS cert generation for all
 remaining services. Only the pki product CLI entry point (`internal/apps/pki/pki.go`) is deleted.

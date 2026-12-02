@@ -1,4 +1,4 @@
-# Tasks â€” Framework v25: 8-to-7 PS-ID Consolidation
+# Tasks — Framework v25: 8-to-7 PS-ID Consolidation
 
 **Status**: Current normal/tagged builds, full normal/tagged golangci-lint, all 14 repository
 validators, and the shuffled suite pass. The suite reports 17,736 passing test events, 36
@@ -31,25 +31,25 @@ skips are accepted only when classified and justified under Task 5.3.
 ## Quality Mandate - MANDATORY
 
 **Quality Attributes (NO EXCEPTIONS)**:
-- âœ… **Correctness**: ALL code must be functionally correct with comprehensive tests
-- âœ… **Completeness**: NO phases or tasks or steps skipped, NO features de-prioritized, NO shortcuts
-- âœ… **Thoroughness**: Evidence-based validation at every step
-- âœ… **Reliability**: Quality gates enforced (â‰¥95%/98% coverage/mutation)
-- âœ… **Efficiency**: Optimized for maintainability and performance, NOT implementation speed
-- âœ… **Accuracy**: Changes must address root cause, not just symptoms
-- âŒ **Time Pressure**: NEVER rush, NEVER skip validation, NEVER defer quality checks
-- âŒ **Premature Completion**: NEVER mark phases or tasks or steps complete without objective evidence
+- ✅ **Correctness**: ALL code must be functionally correct with comprehensive tests
+- ✅ **Completeness**: NO phases or tasks or steps skipped, NO features de-prioritized, NO shortcuts
+- ✅ **Thoroughness**: Evidence-based validation at every step
+- ✅ **Reliability**: Quality gates enforced (≥95%/98% coverage/mutation)
+- ✅ **Efficiency**: Optimized for maintainability and performance, NOT implementation speed
+- ✅ **Accuracy**: Changes must address root cause, not just symptoms
+- ❌ **Time Pressure**: NEVER rush, NEVER skip validation, NEVER defer quality checks
+- ❌ **Premature Completion**: NEVER mark phases or tasks or steps complete without objective evidence
 
 ---
 
-## Task Status Legend â€” MANDATORY
+## Task Status Legend — MANDATORY
 
 | Symbol | Meaning | When to Use |
 |--------|---------|-------------|
-| âŒ | Not started | Task not yet begun |
-| ðŸ”„ | In progress | Currently being worked on |
-| âœ… | Complete | Task finished with evidence |
-| â³ | Blocked | Requires external dependency (MUST have resolution plan) |
+| ❌ | Not started | Task not yet begun |
+| 🔄 | In progress | Currently being worked on |
+| ✅ | Complete | Task finished with evidence |
+| ⏳ | Blocked | Requires external dependency (MUST have resolution plan) |
 
 ---
 
@@ -77,7 +77,7 @@ certificate profile configs to sm-kms. Verify ported packages compile and tests 
 - **Status**: Complete — embedded migration and SQLite migration test are verified.
 - **Owner**: LLM Agent
 - **Estimated**: 0.5h
-- **Dependencies**: framework-v24 complete (migrations 2001â€“2008 in place)
+- **Dependencies**: framework-v24 complete (migrations 2001–2008 in place)
 - **Description**: Port pki-ca's `5001_ca_items.up.sql` as sm-kms migration 2009.
   Create matching down migration.
 - **Acceptance Criteria**:
@@ -106,8 +106,8 @@ certificate profile configs to sm-kms. Verify ported packages compile and tests 
   - [x] All tests pass: `go test ./internal/apps/sm-kms/server/pki/compliance/...`
   - [x] No references to old `pki-ca/compliance` import path in new files
 - **Files**:
-  - `internal/apps/sm-kms/server/pki/compliance/checker.go` (NEW â€” ported)
-  - `internal/apps/sm-kms/server/pki/compliance/checker_test.go` (NEW â€” ported)
+  - `internal/apps/sm-kms/server/pki/compliance/checker.go` (NEW — ported)
+  - `internal/apps/sm-kms/server/pki/compliance/checker_test.go` (NEW — ported)
 
 ---
 
@@ -320,7 +320,7 @@ handler_est.go, handler_ocsp.go) to `internal/apps/sm-kms/server/pki/api/handler
   - [x] `configs/sm-kms/profiles/` exists with all profile files
   - [x] `go run ./cmd/cicd-lint lint-deployments` still passes (no orphaned config references)
 - **Files**:
-  - `configs/sm-kms/profiles/` (NEW directory â€” copied from configs/pki-ca/profiles/)
+  - `configs/sm-kms/profiles/` (NEW directory — copied from configs/pki-ca/profiles/)
 
 ---
 
@@ -330,7 +330,7 @@ handler_est.go, handler_ocsp.go) to `internal/apps/sm-kms/server/pki/api/handler
   port-conflict regression test also passes both public- and admin-listener cases.
 - **Owner**: LLM Agent
 - **Estimated**: 0.5h
-- **Dependencies**: Tasks 1.1â€“1.14
+- **Dependencies**: Tasks 1.1–1.14
 - **Description**: Run full build, lint, and test suite on sm-kms to verify all ported
   packages are clean before proceeding to API wiring.
 - **Acceptance Criteria**:
@@ -391,7 +391,7 @@ all 18 operation tests, the package coverage threshold, and the current shuffled
   - [x] Schema references are valid (`$ref` paths resolve)
   - [x] No duplicate schema names with existing sm-kms schemas
 - **Files**:
-  - `api/sm-kms/openapi_spec_components.yaml` (UPDATE â€” +PKI schemas)
+  - `api/sm-kms/openapi_spec_components.yaml` (UPDATE — +PKI schemas)
 
 ---
 
@@ -417,7 +417,7 @@ all 18 operation tests, the package coverage threshold, and the current shuffled
   - `POST /pki/certificates/{serialNumber}/revoke`
   - `GET  /pki/profiles`
   - `GET  /pki/profiles/{profileID}`
-  - `POST /pki/ocsp` (application/ocsp-request â†’ application/ocsp-response)
+  - `POST /pki/ocsp` (application/ocsp-request → application/ocsp-response)
   - `GET  /pki/est/cacerts`
   - `POST /pki/est/simpleenroll`
   - `POST /pki/est/simplereenroll`
@@ -431,7 +431,7 @@ all 18 operation tests, the package coverage threshold, and the current shuffled
   - [x] Pagination parameters on list endpoints (GET /pki/cas, /pki/certificates, /pki/profiles)
   - [x] OpenAPI 3.0.3 spec validates without errors
 - **Files**:
-  - `api/sm-kms/openapi_spec_paths.yaml` (UPDATE â€” +18 PKI path definitions)
+  - `api/sm-kms/openapi_spec_paths.yaml` (UPDATE — +18 PKI path definitions)
 
 ---
 
@@ -517,7 +517,7 @@ all 18 operation tests, the package coverage threshold, and the current shuffled
   - [x] `GET /browser/api/v1/pki/profiles` returns 200 in an in-memory `app.Test()` request
   - [x] All 18 route definitions are present under both mounts; PKI handler behavior is exercised by the PKI API tests
 - **Files**:
-  - `internal/apps/sm-kms/server/server.go` (UPDATE â€” +PKI route registration)
+  - `internal/apps/sm-kms/server/server.go` (UPDATE — +PKI route registration)
 
 ---
 
@@ -548,13 +548,13 @@ all 18 operation tests, the package coverage threshold, and the current shuffled
   their coverage threshold, and the current shuffled SM-KMS subtree passes all 28 packages.
 - **Owner**: LLM Agent
 - **Estimated**: 0.5h
-- **Dependencies**: Tasks 2.1â€“2.7
+- **Dependencies**: Tasks 2.1–2.7
 - **Description**: Full quality gate check for Phase 2 deliverables.
 - **Acceptance Criteria**:
   - [x] `go build ./...` clean
   - [x] `golangci-lint run ./...` clean
   - [x] `go test ./internal/apps/sm-kms/...` 100% passing
-  - [x] sm-kms coverage â‰¥95% for all 18 executable new PKI packages
+  - [x] sm-kms coverage ≥95% for all 18 executable new PKI packages
 - **Historical evidence only**: `test-output/phase5/build.log`,
   `test-output/phase5/tests.log`, and `test-output/phase5/pki-coverage.out`.
   **Current scoped coverage evidence**: `test-output/coverage-analysis/pki-current-20261016-final.out`
@@ -614,7 +614,7 @@ validator results. Full build, lint, and shuffled-test evidence is recorded unde
 - **Acceptance Criteria**:
   - [x] `internal/apps/pki-ca/` directory no longer exists
   - [x] `go build ./...` clean after deletion (no orphaned imports)
-- **Files**: `internal/apps/pki-ca/` (DELETE entire directory â€” ~100 files)
+- **Files**: `internal/apps/pki-ca/` (DELETE entire directory — ~100 files)
 
 ---
 
@@ -624,7 +624,7 @@ validator results. Full build, lint, and shuffled-test evidence is recorded unde
 - **Owner**: LLM Agent
 - **Estimated**: 0.25h
 - **Dependencies**: Task 3.2
-- **Description**: Delete `cmd/pki-ca/main.go` â€” the standalone service binary entry point.
+- **Description**: Delete `cmd/pki-ca/main.go` — the standalone service binary entry point.
 - **Acceptance Criteria**:
   - [x] `cmd/pki-ca/` directory no longer exists
   - [x] `go build ./cmd/...` still clean
@@ -677,7 +677,7 @@ validator results. Full build, lint, and shuffled-test evidence is recorded unde
   - [x] `go build ./...` clean (no compilation errors from removed constants)
   - [x] Other service CNs remain unchanged
 - **Files**:
-  - `internal/shared/magic/magic_pki_tls.go` (UPDATE â€” remove AppPKICA* lines)
+  - `internal/shared/magic/magic_pki_tls.go` (UPDATE — remove AppPKICA* lines)
 
 ---
 
@@ -688,7 +688,7 @@ validator results. Full build, lint, and shuffled-test evidence is recorded unde
   5.3, with no actionable skip remaining.
 - **Owner**: LLM Agent
 - **Estimated**: 0.5h
-- **Dependencies**: Tasks 3.1â€“3.6
+- **Dependencies**: Tasks 3.1–3.6
 - **Description**: Verify clean build and lint after all pki-ca artifacts are deleted.
 - **Acceptance Criteria**:
   - [x] `go build ./...` clean
@@ -744,7 +744,7 @@ Task 5.3, with no actionable skip remaining.
 - **Owner**: LLM Agent
 - **Estimated**: 0.25h
 - **Dependencies**: Task 4.1
-- **Description**: Delete `cmd/pki/main.go` â€” the pki product binary entry point.
+- **Description**: Delete `cmd/pki/main.go` — the pki product binary entry point.
 - **Acceptance Criteria**:
   - [x] `cmd/pki/` directory no longer exists
   - [x] `go build ./cmd/...` clean
@@ -774,7 +774,7 @@ Task 5.3, with no actionable skip remaining.
 - **Dependencies**: Tasks 4.1, 4.2
 - **Description**: Delete `internal/shared/magic/magic_pki.go`. This file contains:
   `OTLPServicePKICA`, `PKICAServiceID`, `PKIProductName`, `PKICAServiceName`,
-  `PKICAServicePort`, `PKICADisplayName`, E2E test port constants (8300â€“8303).
+  `PKICAServicePort`, `PKICADisplayName`, E2E test port constants (8300–8303).
   All are unused after pki-ca deletion.
 - **Acceptance Criteria**:
   - [x] `magic_pki.go` deleted
@@ -798,7 +798,7 @@ Task 5.3, with no actionable skip remaining.
   - [x] `AllPSIDs` has 7 entries
   - [x] `go build ./...` clean
 - **Files**:
-  - `internal/shared/magic/magic_tier.go` (UPDATE â€” remove PKIProductName and OTLPServicePKICA)
+  - `internal/shared/magic/magic_tier.go` (UPDATE — remove PKIProductName and OTLPServicePKICA)
 
 ---
 
@@ -810,13 +810,13 @@ Task 5.3, with no actionable skip remaining.
 - **Dependencies**: Task 4.5
 - **Description**: Remove `pki` product entry and `pki-ca` PS-ID entry from
   `api/cryptosuite-registry/registry.yaml`. The port range 8300 and pg_host_port 54323
-  and migration range 5001â€“5999 are freed but not reallocated in this plan.
+  and migration range 5001–5999 are freed but not reallocated in this plan.
 - **Acceptance Criteria**:
   - [x] `registry.yaml` has 3 products (sm, identity, skeleton)
   - [x] `registry.yaml` has 7 PS-IDs
   - [x] No remaining references to pki-ca in registry.yaml
 - **Files**:
-  - `api/cryptosuite-registry/registry.yaml` (UPDATE â€” remove pki product + pki-ca PS-ID)
+  - `api/cryptosuite-registry/registry.yaml` (UPDATE — remove pki product + pki-ca PS-ID)
 
 ---
 
@@ -846,12 +846,12 @@ Task 5.3, with no actionable skip remaining.
 - **Estimated**: 0.5h
 - **Dependencies**: Task 4.7
 - **Description**: Update `internal/apps/cryptoutil/cryptoutil.go` (and related cmd/cryptoutil)
-  to remove pki product delegation. The suite router iterates products â€” pki must be removed.
+  to remove pki product delegation. The suite router iterates products — pki must be removed.
 - **Acceptance Criteria**:
   - [x] Cryptoutil suite router has no pki product entry
   - [x] `go build ./cmd/cryptoutil/...` clean
 - **Files**:
-  - `internal/apps/cryptoutil/cryptoutil.go` (UPDATE â€” remove pki delegation)
+  - `internal/apps/cryptoutil/cryptoutil.go` (UPDATE — remove pki delegation)
   - `cmd/cryptoutil/main.go` (UPDATE if needed)
 
 ---
@@ -868,7 +868,7 @@ Task 5.3, with no actionable skip remaining.
   - [x] No active pki-ca port mapping remains in lint_ports; regression tests retain the retired value to assert it is rejected
   - [x] `go test ./internal/apps-tools/cicd_lint/lint_ports/...` passes as part of the full shuffled suite
 - **Files**:
-  - `internal/apps-tools/cicd_lint/lint_ports/` (UPDATE â€” remove pki-ca port refs)
+  - `internal/apps-tools/cicd_lint/lint_ports/` (UPDATE — remove pki-ca port refs)
 
 ---
 
@@ -879,7 +879,7 @@ Task 5.3, with no actionable skip remaining.
   categorized under Task 5.3, with no actionable skip remaining.
 - **Owner**: LLM Agent
 - **Estimated**: 0.5h
-- **Dependencies**: Tasks 4.1â€“4.9
+- **Dependencies**: Tasks 4.1–4.9
 - **Description**: Full quality gate verification after pki product deletion.
 - **Acceptance Criteria**:
   - [x] `go build ./...` clean
