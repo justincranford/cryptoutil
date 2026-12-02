@@ -91,6 +91,20 @@ func ExtractPropagateChunks(readFile func(string) ([]byte, error)) ([]string, er
 				continue // skip grammar examples and other non-conforming captures
 			}
 
+			hasCheckedTarget := false
+
+			for _, target := range strings.Split(match[2], ", ") {
+				if !isAgentOrSkillTarget(target) {
+					hasCheckedTarget = true
+
+					break
+				}
+			}
+
+			if !hasCheckedTarget {
+				continue
+			}
+
 			if !seen[chunkID] {
 				seen[chunkID] = true
 				chunks = append(chunks, chunkID)
@@ -122,27 +136,39 @@ func extractToAppendixMappings(readFile func(string) ([]byte, error)) (map[strin
 		toAppendixMatch := toAppendixMarkerRegex.FindStringSubmatch(line)
 		if len(toAppendixMatch) == toAppendixMatchGroups { //nolint:mnd // full match plus two capture groups
 			chunkID := toAppendixMatch[1]
+			appendixesCSV := toAppendixMatch[2]
+
+			targets := strings.Split(appendixesCSV, ", ")
+			checkedTargets := make([]string, 0, len(targets))
+
+			for _, target := range targets {
+				if !isAgentOrSkillTarget(target) {
+					checkedTargets = append(checkedTargets, target)
+				}
+			}
+
+			if len(checkedTargets) == 0 {
+				continue
+			}
+
 			if unstableChunkIDRegex.MatchString(chunkID) {
 				issues = append(issues, fmt.Sprintf("unstable semantic chunk id %q at line %d uses section-like numerics", chunkID, lineNumber))
 			}
 
-			appendixesCSV := toAppendixMatch[2]
-
-			targets := strings.Split(appendixesCSV, ", ")
 			if len(targets) == 0 {
 				issues = append(issues, fmt.Sprintf("to-appendix chunk %q at line %d must declare at least one appendix target", chunkID, lineNumber))
 
 				continue
 			}
 
-			for _, target := range targets {
+			for _, target := range checkedTargets {
 				if strings.TrimSpace(target) == "" {
 					issues = append(issues, fmt.Sprintf("to-appendix chunk %q at line %d contains an empty appendix target", chunkID, lineNumber))
 				}
 			}
 
 			if chunkIDRegex.MatchString(chunkID) {
-				chunkTargets[chunkID] = targets
+				chunkTargets[chunkID] = checkedTargets
 				chunkLineNumbers[chunkID] = lineNumber
 			}
 		}
@@ -154,7 +180,7 @@ func extractToAppendixMappings(readFile func(string) ([]byte, error)) (map[strin
 // ValidateCoverage runs the full coverage validation:
 //  1. Loads the required-propagations manifest.
 //  2. Extracts @to-appendix chunk IDs from ENG-HANDBOOK.md.
-//  3. Scans instruction/agent files for @from-eng-handbook chunk IDs.
+//  3. Scans instruction files for @from-eng-handbook chunk IDs.
 //  4. Returns violations and orphaned chunks.
 func ValidateCoverage(rootDir string, readFile func(string) ([]byte, error)) (*CoverageResult, error) {
 	return validateCoverage(rootDir, readFile, ExtractSourceChunks)
@@ -195,6 +221,10 @@ func validateCoverage(rootDir string, readFile func(string) ([]byte, error), ext
 	// Check each manifest entry.
 	for _, entry := range manifest.RequiredPropagations {
 		for _, target := range entry.RequiredTargets {
+			if isAgentOrSkillTarget(target) {
+				continue
+			}
+
 			handbookTargets := chunkTargets[entry.ChunkID]
 			if len(handbookTargets) > 0 {
 				foundTarget := false

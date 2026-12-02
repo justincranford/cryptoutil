@@ -1,6 +1,6 @@
 // Copyright (c) 2025-2026 Justin Cranford.
 // Package validate_propagation validates that ENG-HANDBOOK cross-references in
-// instruction and agent files resolve to valid handbook anchors.
+// instruction files resolve to valid handbook anchors.
 package validate_propagation
 
 import (

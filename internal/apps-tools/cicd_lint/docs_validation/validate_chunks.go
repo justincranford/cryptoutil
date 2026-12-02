@@ -4,6 +4,7 @@ package docs_validation
 import (
 	"fmt"
 	"io"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -19,7 +20,7 @@ type PropagateBlock struct {
 	LineNumber int    // 1-based line number of the @to-appendix marker
 }
 
-// SourceBlock represents a @from-eng-handbook block extracted from an instruction/agent file.
+// SourceBlock represents a @from-eng-handbook block extracted from a target file.
 type SourceBlock struct {
 	SourceFile string // e.g., ".github/instructions/02-06.authn.instructions.md"
 	ChunkID    string // e.g., "key-principles"
@@ -65,6 +66,13 @@ var toAppendixRegex = regexp.MustCompile(`^<!-- @to-appendix as="([^"]+)" append
 
 // fromEngHandbookRegex matches the @from-eng-handbook opening marker.
 var fromEngHandbookRegex = regexp.MustCompile(`<!-- @from-eng-handbook as="([^"]+)" -->`)
+
+func isAgentOrSkillTarget(target string) bool {
+	target = path.Clean(strings.ReplaceAll(target, `\`, "/"))
+
+	return strings.HasPrefix(target, cryptoutilSharedMagic.CICDGithubAgentsDir+"/") ||
+		strings.HasPrefix(target, cryptoutilSharedMagic.CICDGithubSkillsDir+"/")
+}
 
 // extractPropagateBlocks extracts all @to-appendix blocks from ENG-HANDBOOK.md content,
 // skipping markers inside code fences but preserving code fences within propagated content.
@@ -220,6 +228,10 @@ func ValidateChunks(rootDir string, readFile func(string) ([]byte, error)) (*Chu
 	failedFiles := make(map[string]bool)
 
 	for _, pb := range propagateBlocks {
+		if isAgentOrSkillTarget(pb.TargetFile) {
+			continue
+		}
+
 		if _, loaded := fileSourceBlocks[pb.TargetFile]; !loaded && !failedFiles[pb.TargetFile] {
 			targetContent, readErr := readFile(pb.TargetFile)
 			if readErr != nil {

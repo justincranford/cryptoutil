@@ -13,7 +13,7 @@ import (
 	cryptoutilDocsValidation "cryptoutil/internal/apps-tools/cicd_lint/docs_validation"
 )
 
-// Check validates that required @propagate chunks are covered in instruction/agent files.
+// Check validates that required @propagate chunks are covered in instruction files.
 // Returns an error if any required chunk is missing or orphaned @propagate tags exist.
 func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
 	return check(logger, func(stdout, stderr io.Writer) int {

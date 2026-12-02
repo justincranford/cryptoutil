@@ -176,7 +176,7 @@ This document is structured to serve multiple audiences:
 - **Agent orchestration**: Copilot agent configuration, handoff flows, and autonomous execution modes (see [Section 2.1](#21-agent-orchestration-strategy))
 - **Service framework & builder**: Shared HTTPS, TLS, database, barrier, session, and realm subsystems — eliminates 48,000+ lines of boilerplate per service (see [Section 5.1](#51-service-framework-pattern))
 - **Architecture fitness functions**: Programmatic invariant enforcement via fitness sub-linters (parallel-tests, file-size, test-patterns, entity-registry-completeness, and more — see [Section 9.11](#911-architecture-fitness-functions))
-- **Documentation propagation system**: `@from-eng-handbook`/`@to-appendix` markers keep instruction files, agent files, and `ENG-HANDBOOK.md` byte-for-byte in sync; drift detected by `lint-docs` (see [Section 13.4](#134-documentation-propagation-strategy))
+- **Documentation propagation system**: `@from-eng-handbook`/`@to-appendix` markers keep instruction files and `ENG-HANDBOOK.md` in sync; `lint-docs` detects instruction-file drift, not agent or skill drift (see [Section 13.4](#134-documentation-propagation-strategy))
 - **Developer inner-loop tooling**: `cicd-lint` with 14 linters, 2 formatters, and 1 operational script enforces project invariants locally before every commit (see [Section 9.10](#910-cicd-command-architecture))
 - **Autonomous execution protocol**: Beast-mode agents and pre-commit quality gates enforce continuous-work, evidence-based completion, and end-of-turn commit discipline (see [Section 14.11](#1411-autonomous-agent-execution-and-planning-scope-isolation))
 
@@ -396,21 +396,16 @@ Skills live in `.github/skills/NAME/SKILL.md` — each skill in its own subdirec
 
 #### Skill Body Fragments
 
-<!-- @to-appendix as="skill-propagation-check-core-rules" appendixes=".github/skills/propagation-check/SKILL.md" -->
 - `@from-eng-handbook` content MUST be byte-for-byte identical to `@to-appendix` content in ENG-HANDBOOK.md
 - Run `go run ./cmd/cicd-lint lint-docs` to detect drift
-- Add the target Copilot file to the `appendixes=` attribute
+- Add the target instruction file to the `appendixes=` attribute
 - Update `docs/required-propagations.yaml` `required_targets` when adding new targets
 - When ENG-HANDBOOK.md chunk changes, ALL downstream `@from-eng-handbook` blocks must be updated
-<!-- @/to-appendix -->
 
-<!-- @to-appendix as="skill-copilot-customization-core-rules" appendixes=".github/skills/copilot-customization/SKILL.md" -->
 - Pick one artifact type per invocation: `agent`, `instruction`, or `skill`
 - Decide the operation up front: create, update, or delete
-- Run `go run ./cmd/cicd-lint lint-docs` after creating, updating, or deleting any customization artifact
-<!-- @/to-appendix -->
+- Run `go run ./cmd/cicd-lint lint-docs` after changing instruction-file propagation
 
-<!-- @to-appendix as="skill-test-table-driven-core-rules" appendixes=".github/skills/test-table-driven/SKILL.md" -->
 - `t.Parallel()` MANDATORY on parent and ALL subtests
 - Use `googleUuid.NewV7()` for test data IDs (thread-safe, unique, no conflicts)
 - `require` package (fail-fast) over `assert` (continue-on-failure)
@@ -418,16 +413,13 @@ Skills live in `.github/skills/NAME/SKILL.md` — each skill in its own subdirec
 - TestMain for heavyweight resources (DB, servers, containers) — one per package
 - Use exactly one `testmain_test.go` per package; never split into `testmain_*_test.go` variants
 - `testmain_test.go` must not use `//go:build` or `// +build` directives
-<!-- @/to-appendix -->
 
-<!-- @to-appendix as="skill-openapi-codegen-core-rules" appendixes=".github/skills/openapi-codegen/SKILL.md" -->
 - OpenAPI version MUST be 3.0.3 (NOT 2.0/Swagger, NOT 3.1.x)
 - Generate THREE config files: server (`strict-server: true`), model, client
 - API MUST duplicate under BOTH `/service/` and `/browser/` paths
 - Content type: `application/json` ONLY (no form, multipart, or other types)
 - `strict-server: true` is MANDATORY in server config
 - All `openapi-gen_config*.yaml` MUST include the full base initialisms list from ENG-HANDBOOK.md §8
-<!-- @/to-appendix -->
 
 #### 2.1.6 Agent Tool Discovery
 
@@ -587,7 +579,7 @@ See the [beast-mode agent](.github/agents/beast-mode.agent.md) for the full auto
 
 ##### End-of-Turn Commit Protocol
 
-<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/fix-workflows.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
+<!-- @to-appendix as="end-of-turn-commit-protocol" appendixes=".github/instructions/05-02.git.instructions.md" -->
 **Git ownership and commit protocol (mandatory).** A dirty worktree is not authorization to stage, commit, or clean anything. Preserve inherited, staged, unstaged, untracked, and other-user/other-agent work.
 
 Before ANY file write, resolve the target to an absolute path and verify it is inside your assigned worktree and owned scope. Do not rely on shell `cd` or assume its working directory persists across tool calls; edit tools may resolve relative paths against the primary workspace. Recheck the resolved path and ownership before each write.
@@ -639,7 +631,7 @@ Before ANY Git mutation, verify `git rev-parse --show-toplevel` exactly matches 
 
 #### Mandatory Review Passes
 
-<!-- @to-appendix as="mandatory-review-passes" appendixes=".github/instructions/06-01.evidence-based.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/fix-workflows.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
+<!-- @to-appendix as="mandatory-review-passes" appendixes=".github/instructions/06-01.evidence-based.instructions.md" -->
 **MANDATORY: Minimum 3, maximum 5 review passes before marking any task complete.**
 
 Copilot and AI agents have a tendency to partially fulfill requested work, accidentally omitting or skipping items per request. To counter this, every task completion MUST include at least 3 review passes, each checking ALL 8 quality attributes:
@@ -3161,7 +3153,7 @@ core.autocrlf=input     # Convert CRLF→LF on commit, no conversion on checkout
 core.safecrlf=false     # Let .gitattributes handle all line-ending policy
 ```
 
-<!-- @to-appendix as="platform-line-ending-operations" appendixes=".github/instructions/05-02.git.instructions.md, .github/agents/beast-mode.agent.md, .github/agents/implementation-planning.agent.md, .github/agents/implementation-execution.agent.md, .github/agents/fix-workflows.agent.md" -->
+<!-- @to-appendix as="platform-line-ending-operations" appendixes=".github/instructions/05-02.git.instructions.md" -->
 **Policy** (MANDATORY): All text files use LF (`\n`). `mixed-line-ending`, `end-of-file-fixer`, and `editorconfig-checker` enforce the policy. Exclusions cover generated code, vendored dependencies, build/test outputs, caches, worktrees, binaries, archives, secrets/cert material, and IDE metadata.
 
 **PERMANENT BAN (NO EXCEPTIONS)**: CRLF line endings are prohibited. This ban explicitly applies to `docs/ENG-HANDBOOK.md` and all Copilot instruction artifacts under `.github/instructions/`, `.github/agents/`, and `.github/skills/`.
@@ -3378,7 +3370,7 @@ internal/apps-tools/cicd_lint/
 
 #### 9.10.7 Bulk Hook Execution Model (MANDATORY)
 
-<!-- @to-appendix as="cicd-bulk-hook-architecture" appendixes=".github/instructions/03-05.linting.instructions.md, .github/agents/beast-mode.agent.md" -->
+<!-- @to-appendix as="cicd-bulk-hook-architecture" appendixes=".github/instructions/03-05.linting.instructions.md" -->
 `cicd-lint` command execution and `.pre-commit-config.yaml` wiring MUST follow this architecture:
 
 1. **Four bulk cicd hooks only** in `.pre-commit-config.yaml`:
@@ -6148,9 +6140,9 @@ This requirement also applies to credential variables in service `env_file` file
 
 **Problem**: Different Copilot modes of operation (VS Code Chat, CLI agents, Cloud agents, custom agents) read different file sets. Custom agents do NOT read `.github/instructions/*.instructions.md`. CLI and Cloud agents may not read `.github/copilot-instructions.md`. Keeping all file sets synchronized is error-prone.
 
-**Solution**: ENG-HANDBOOK.md is the **absolute single source of truth**. Content is propagated to downstream files using **chunk-based verbatim copying** with HTML comment markers. A deterministic CI/CD validator verifies propagation integrity.
+**Solution**: ENG-HANDBOOK.md is the **absolute single source of truth**. Content is propagated to instruction files using **chunk-based verbatim copying** with HTML comment markers. A deterministic CI/CD validator verifies instruction-file propagation integrity. Agent and skill guidance is maintained directly and is not covered by propagation validation.
 
-**MANDATORY**: Changes to ENG-HANDBOOK.md MUST be propagated to ALL downstream files in the SAME commit. Infrastructure changes (Docker, OTel, testcontainers, CI/CD) are ALWAYS BLOCKING — NEVER deferred.
+**MANDATORY**: Changes to ENG-HANDBOOK.md chunks MUST be propagated to their instruction-file targets in the SAME commit. Maintain affected agent and skill guidance directly. Infrastructure changes (Docker, OTel, testcontainers, CI/CD) are ALWAYS BLOCKING — NEVER deferred.
 
 **Propagation integrity check**: Run `go run ./cmd/cicd-lint lint-docs` immediately after every ENG-HANDBOOK.md update, BEFORE committing. `replace_string_in_file` can silently delete section headings or break handbook anchors when `oldString` includes the heading but `newString` omits it. `lint-docs` catches all such drift in a single pass.
 
@@ -6173,7 +6165,7 @@ content here (verbatim copy of source)
 ```
 
 **Attributes**:
-- `appendixes`: Comma-separated relative paths from repository root to target files (ENG-HANDBOOK.md markers only)
+- `appendixes`: Comma-separated relative paths from repository root to instruction-file targets (ENG-HANDBOOK.md markers only)
 - `as`: Unique chunk identifier within the source-target pair (kebab-case)
 
 **Content Between Markers**:
@@ -6204,7 +6196,7 @@ Any variant not matching the above grammar (e.g., `@to-appendix from=...`, `@fro
 
 #### 13.4.3 Propagation Rules
 
-**One-to-many**: One ENG-HANDBOOK.md chunk MAY propagate to multiple target files. Use a comma-separated `appendixes` attribute: `appendixes="file-a.md, file-b.md"`. The validator splits on comma-space and creates one propagation block per target with identical content. Avoid separate duplicate blocks.
+**One-to-many**: One ENG-HANDBOOK.md chunk MAY propagate to multiple instruction files. Use a comma-separated `appendixes` attribute: `appendixes="file-a.md, file-b.md"`. The validator splits on comma-space and creates one propagation block per target with identical content. Avoid separate duplicate blocks. Do not list agent or skill files as targets.
 
 **Chunk granularity**: Propagate the smallest self-contained unit. Prefer one chunk per logical concept (a table, a rule set, a code block with explanation). Do NOT wrap entire sections in a single marker.
 
@@ -6219,9 +6211,11 @@ Any variant not matching the above grammar (e.g., `@to-appendix from=...`, `@fro
 **After any section renumbering**:
 - MUST grep `.github/**/*.md` and `docs/**/*.md` for old anchor patterns and update all broken references.
 - SHOULD prefer stable named anchors (`#documentation-propagation-strategy`) over numbered anchors (`#134-documentation-propagation-strategy`) for sections frequently referenced from agent, skill, or instruction files.
-- The `lint-docs validate-propagation` broken-reference check is the safety net — treat any broken references as blocking.
+- The `lint-docs validate-propagation` broken-reference check covers instruction files, not agents or skills — treat broken references as blocking.
 
 #### 13.4.4 Section-Level Mapping
+
+Agent references below identify relevant standalone guidance, not validated propagation targets.
 
 | ENG-HANDBOOK.md Section | Primary Instruction File(s) | Agent File(s) |
 |------------------------|----------------------------|---------------|
@@ -6245,6 +6239,8 @@ Any variant not matching the above grammar (e.g., `@to-appendix from=...`, `@fro
 #### 13.4.5 CI/CD Validation
 
 **Command**: `cicd-lint lint-docs`
+
+Propagation checks cover instruction files only; they do not validate agent or skill guidance against the handbook.
 
 **Algorithm**:
 1. Parse all `@to-appendix` markers in ENG-HANDBOOK.md → extract (target_file, chunk_id, content)
@@ -6818,11 +6814,11 @@ At the end of EVERY phase's quality gates, conduct a post-mortem **before starti
 3. **Create Fix Tasks**: If contradictions or omissions are found, create new phase tasks to fix them — NEVER defer artifact updates.
 4. **Identify new phases**: Create follow-up phases for any blockers, gaps, or artifact fixes discovered.
 
-<!-- @to-appendix as="per-task-status-updates" appendixes=".github/instructions/06-01.evidence-based.instructions.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
+<!-- @to-appendix as="per-task-status-updates" appendixes=".github/instructions/06-01.evidence-based.instructions.md" -->
 **Per-Task Status Updates** (MANDATORY): Update `tasks.md` immediately after each task completes. NEVER accumulate multiple task completions before updating documentation. A `tasks.md` that does not reflect actual state is a blocking artifact inconsistency. Deferred documentation creates invisible debt and false completion signals to subsequent phases.
 <!-- @/to-appendix -->
 
-<!-- @to-appendix as="docker-compose-verification-in-scope" appendixes=".github/instructions/04-01.deployment.instructions.md, .github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
+<!-- @to-appendix as="docker-compose-verification-in-scope" appendixes=".github/instructions/04-01.deployment.instructions.md" -->
 **Docker Verification Must Be In-Scope** (MANDATORY): Phases that modify Docker Compose files, config files consumed by containers, cert mount paths, or any artifact that affects runtime behavior MUST include a Docker Compose verification step **within the same phase** (`docker compose up --wait` + health endpoint check). If Docker Desktop is unavailable, the phase is **BLOCKED — not complete**. Configuration-only changes without Docker verification are untested hypotheses.
 
 **Multi-File Config Changes Need Integration Verification**: Any change spanning multiple interrelated configuration files (e.g., `postgresql.conf` + `pg_hba.conf` + GORM DSN + Docker volume mounts) MUST include an integration verification step that exercises the full configuration chain in a running environment — within the same phase. Common failure modes: wrong cert paths after mounting, permission errors inside containers, HBA rule ordering, DSN parameter mismatches.
@@ -6832,7 +6828,6 @@ Skipping post-mortems is FORBIDDEN. This is continuous self-improvement.
 
 #### 14.8.2 lessons.md Document Structure — MANDATORY
 
-<!-- @to-appendix as="lessons-md-structure" appendixes=".github/agents/implementation-execution.agent.md, .github/agents/implementation-planning.agent.md" -->
 A completed `lessons.md` MUST contain three top-level sections **in this order**:
 
 **1. `## Executive Summary`** — Written at plan completion. A numbered list where each entry is a markdown link to a `## Phase N:` section followed by a one-sentence description of the key outcome. Enables reviewers to scan the entire plan scope at a glance and navigate directly to relevant phases.
@@ -6854,7 +6849,6 @@ Example entries:
 - `implementation-execution`: At plan completion, fill `## Executive Summary` with phase links and one-sentence outcomes, fill `## Actions` with concrete copy-paste follow-up items, and populate each `## Phase N:` section with the 4-section post-mortem content.
 
 **Rationale**: Without top-level sections, reviewers must read all phase sections linearly to understand plan scope and identify follow-up work. `## Executive Summary` enables rapid navigation; `## Actions` enables copy-paste follow-up without re-reading all phases — eliminating the manual extraction step that slows reviewer triage.
-<!-- @/to-appendix -->
 
 #### 14.8.3 Plan Completion Knowledge Propagation — MANDATORY
 

@@ -208,6 +208,7 @@ See [ENG-HANDBOOK.md Section 99.9](../../docs/ENG-HANDBOOK.md#99-nonexistent) br
 	require.NoError(t, os.MkdirAll(rootDir+"/docs", 0o700))
 	require.NoError(t, os.WriteFile(rootDir+"/docs/ENG-HANDBOOK.md", []byte(archContent), cryptoutilSharedMagic.CacheFilePermissions))
 	require.NoError(t, os.WriteFile(rootDir+"/.github/instructions/test.instructions.md", []byte(instructionContent), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(rootDir+"/.github/agents/test.agent.md", []byte("[bad](../../docs/ENG-HANDBOOK.md#missing-agent-anchor)"), cryptoutilSharedMagic.CacheFilePermissions))
 	require.NoError(t, os.WriteFile(rootDir+"/.github/copilot-instructions.md", []byte("No refs here."), cryptoutilSharedMagic.CacheFilePermissions))
 
 	readFile := func(path string) ([]byte, error) {

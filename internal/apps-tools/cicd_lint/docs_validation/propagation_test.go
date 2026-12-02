@@ -69,6 +69,8 @@ func TestComputeFileCoverage(t *testing.T) {
 func TestComputeCoverage(t *testing.T) {
 	t.Parallel()
 
+	const unpropagatedContent = "not covered"
+
 	tests := []struct {
 		name           string
 		files          map[string]string
@@ -90,6 +92,8 @@ func TestComputeCoverage(t *testing.T) {
 			name: "all covered",
 			files: map[string]string{
 				testGithubInstructions01InstructionsMd: "<!-- @from-eng-handbook as=\"x\" -->\nline\n<!-- @/from-eng-handbook -->",
+				".github/agents/example.agent.md":      unpropagatedContent,
+				".github/skills/example/SKILL.md":      unpropagatedContent,
 			},
 			wantTotalFiles: 1,
 			wantCovered:    1,

@@ -87,23 +87,6 @@ func TestValidateCoverage_AppendixMappingReadError(t *testing.T) {
 	require.Nil(t, result)
 }
 
-func TestExtractSourceChunks_SkillReadError(t *testing.T) {
-	t.Parallel()
-
-	rootDir := t.TempDir()
-	skillPath := filepath.Join(rootDir, cryptoutilSharedMagic.CICDGithubSkillsDir, "broken", cryptoutilSharedMagic.CICDSkillFileName)
-	require.NoError(t, os.MkdirAll(filepath.Dir(skillPath), cryptoutilSharedMagic.CICDTempDirPermissions))
-	require.NoError(t, os.WriteFile(skillPath, []byte(sourceInstructionContent()), cryptoutilSharedMagic.CacheFilePermissions))
-
-	readFile := func(string) ([]byte, error) {
-		return nil, errors.New("injected read failure")
-	}
-	result, err := ExtractSourceChunks(rootDir, readFile)
-
-	require.NoError(t, err)
-	require.Empty(t, result)
-}
-
 func TestComputeCoverage_SkipsDirectoriesNonmatchesAndReadErrors(t *testing.T) {
 	t.Parallel()
 

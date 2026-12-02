@@ -16,7 +16,6 @@ import (
 
 const (
 	testInstructionFileName = "01-01.test.instructions.md"
-	testAgentFileName       = "my-agent.agent.md"
 
 	testArchContentSimple  = "# Executive Summary\n"
 	testArchContentQuality = "# Executive Summary\n## 2.5 Quality Strategy\n"
@@ -48,7 +47,7 @@ func TestCheck_Integration(t *testing.T) {
 	logger := cryptoutilCmdCicdCommon.NewLogger("test-lint-architecture-links")
 	err := Check(logger)
 
-	require.NoError(t, err, "all current instruction/agent/skill file anchors should resolve to real ENG-HANDBOOK.md headings")
+	require.NoError(t, err, "all instruction file anchors should resolve to real ENG-HANDBOOK.md headings")
 }
 
 func TestHeadingToAnchor(t *testing.T) {
@@ -437,7 +436,7 @@ See ENG-HANDBOOK.md#executive-summary valid.
 	require.Contains(t, err.Error(), "2 broken ENG-HANDBOOK.md anchor(s) found")
 }
 
-func TestCheckWithFS_AgentFilesChecked(t *testing.T) {
+func TestCheckWithFS_OnlyInstructionFilesChecked(t *testing.T) {
 	t.Parallel()
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
@@ -446,36 +445,22 @@ func TestCheckWithFS_AgentFilesChecked(t *testing.T) {
 	getwdFn := func() (string, error) { return root, nil }
 
 	archContent := testArchContentQuality
-	callCount := 0
-
 	readFileFn := func(_ string) ([]byte, error) {
-		callCount++
-		if callCount == 1 {
-			return []byte(archContent), nil
-		}
-
-		return []byte("See ENG-HANDBOOK.md#99-missing for details.\n"), nil
+		return []byte(archContent), nil
 	}
 
-	// Only provide an agent file (not instruction) to verify agents dir is scanned.
-	walkCallCount := 0
+	var walkedDirs []string
 
-	walkFn := func(absDir string, fn fs.WalkDirFunc) error {
-		walkCallCount++
-		// Only call fn on second walk (agents dir).
-		if walkCallCount != 2 { //nolint:mnd // second walk = agents dir
-			return nil
-		}
+	walkFn := func(absDir string, _ fs.WalkDirFunc) error {
+		walkedDirs = append(walkedDirs, absDir)
 
-		name := testAgentFileName
-
-		return fn(filepath.Join(absDir, name), &fakeDirEntry{name: name, isDir: false}, nil)
+		return nil
 	}
 
 	err := checkWithFS(logger, getwdFn, walkFn, readFileFn)
 
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "1 broken ENG-HANDBOOK.md anchor(s) found")
+	require.NoError(t, err)
+	require.Equal(t, []string{filepath.Join(root, filepath.FromSlash(cryptoutilSharedMagic.CICDGithubInstructionsDir))}, walkedDirs)
 }
 
 // fakeDirEntry implements fs.DirEntry for testing.

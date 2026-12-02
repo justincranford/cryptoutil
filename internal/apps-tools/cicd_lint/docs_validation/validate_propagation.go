@@ -214,7 +214,7 @@ func ValidatePropagation(rootDir string, readFile func(string) ([]byte, error)) 
 
 	anchors := extractAnchorsFromArchitecture(string(archContent))
 
-	// Scan instruction and agent files.
+	// Scan instruction files.
 	var allRefs []PropagationRef
 
 	scanDirs := []struct {
@@ -222,7 +222,6 @@ func ValidatePropagation(rootDir string, readFile func(string) ([]byte, error)) 
 		pattern string
 	}{
 		{dir: cryptoutilSharedMagic.CICDGithubInstructionsDir, pattern: cryptoutilSharedMagic.CICDInstructionsPattern},
-		{dir: cryptoutilSharedMagic.CICDGithubAgentsDir, pattern: cryptoutilSharedMagic.CICDAgentsPattern},
 	}
 
 	// Also scan copilot-instructions.md directly.

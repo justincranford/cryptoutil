@@ -9,35 +9,23 @@ Detect @to-appendix/@from-eng-handbook drift and generate corrected @from-eng-ha
 ## Purpose
 
 Use when ENG-HANDBOOK.md sections have changed and you need to update downstream
-`@from-eng-handbook` blocks in instruction files or agents. Prevents copy-paste errors.
+`@from-eng-handbook` blocks in instruction files. Agent and skill guidance is maintained directly and is not validated for handbook propagation.
 
 ## Key Rules
 
-<!-- @from-eng-handbook as="skill-propagation-check-core-rules" -->
 - `@from-eng-handbook` content MUST be byte-for-byte identical to `@to-appendix` content in ENG-HANDBOOK.md
 - Run `go run ./cmd/cicd-lint lint-docs` to detect drift
-- Add the target Copilot file to the `appendixes=` attribute
+- Add the target instruction file to the `appendixes=` attribute
 - Update `docs/required-propagations.yaml` `required_targets` when adding new targets
 - When ENG-HANDBOOK.md chunk changes, ALL downstream `@from-eng-handbook` blocks must be updated
-<!-- @/from-eng-handbook -->
 
 ## Marker System
 
-**Source (ENG-HANDBOOK.md)**:
-```html
-<!-- @to-appendix as="chunk-id" appendixes=".github/instructions/FILE.md" -->
-content here
-<!-- @/to-appendix -->
-```
+**Source (ENG-HANDBOOK.md)**: Use `@to-appendix` and `@/to-appendix` markers with the chunk ID and target instruction-file path.
 
-**Target (instruction file OR agent file)**:
-```html
-<!-- @from-eng-handbook as="chunk-id" -->
-content here (MUST be byte-for-byte identical)
-<!-- @/from-eng-handbook -->
-```
+**Target (instruction file only)**: Use `@from-eng-handbook` and `@/from-eng-handbook` markers with the same chunk ID; the body must match the source.
 
-> Note: Both `.github/instructions/*.instructions.md` files AND `.github/agents/*.agent.md` files can contain `@from-eng-handbook` blocks. Agents do not inherit instruction files, so propagated content must be embedded directly in the agent file.
+> Agent and skill files are not propagation targets. Agents do not inherit instruction files, so maintain their standalone guidance directly.
 
 ## Checking for Drift
 

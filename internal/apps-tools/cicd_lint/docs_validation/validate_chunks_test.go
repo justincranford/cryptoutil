@@ -139,6 +139,38 @@ func TestValidateChunks(t *testing.T) {
 			},
 			wantMatched: 2,
 		},
+		{
+			name: "agent and skill targets ignored but instruction mismatch detected",
+			archContent: join(
+				`<!-- @to-appendix as="multi" appendixes=".github/agents/missing.agent.md, .github/skills/missing/SKILL.md, target.md" -->`,
+				"Current content",
+				"<!-- @/to-appendix -->",
+			),
+			files: map[string]string{
+				testTargetMd: join(
+					`<!-- @from-eng-handbook as="multi" -->`,
+					"Stale content",
+					"<!-- @/from-eng-handbook -->",
+				),
+			},
+			wantMismatched: 1,
+		},
+		{
+			name: "agent and skill targets with windows separators ignored",
+			archContent: join(
+				`<!-- @to-appendix as="only-agents" appendixes=".github\agents\missing.agent.md, .github\skills\missing\SKILL.md" -->`,
+				"Content",
+				"<!-- @/to-appendix -->",
+			),
+		},
+		{
+			name: "agent and skill targets with relative prefix ignored",
+			archContent: join(
+				`<!-- @to-appendix as="only-agents" appendixes="./.github/agents/missing.agent.md, ./.github/skills/missing/SKILL.md" -->`,
+				"Content",
+				"<!-- @/to-appendix -->",
+			),
+		},
 	}
 
 	for _, tc := range tests {

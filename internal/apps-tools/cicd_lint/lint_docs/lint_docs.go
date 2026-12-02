@@ -1,6 +1,6 @@
 // Copyright (c) 2025-2026 Justin Cranford.
 // Package lint_docs provides documentation linting: chunk verification, chunk
-// content validation, propagation reference validation, and agent policy checks.
+// content validation and propagation reference validation.
 package lint_docs
 
 import (
@@ -9,7 +9,6 @@ import (
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
 	cryptoutilCheckChunkVerification "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/check_chunk_verification"
-	cryptoutilLintAgentSelfContainment "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/lint_agent_self_containment"
 	cryptoutilLintArchitectureLinks "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/lint_architecture_links"
 	cryptoutilLintDocFileEncoding "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/lint_doc_file_encoding"
 	cryptoutilPropagationCoverage "cryptoutil/internal/apps-tools/cicd_lint/lint_docs/propagation_coverage"
@@ -31,7 +30,6 @@ var registeredLinters = []struct {
 	{"validate-propagation", cryptoutilValidatePropagation.Check},
 	{"validate-coverage", cryptoutilValidateCoverage.Check},
 	{"propagation-coverage", cryptoutilPropagationCoverage.Check},
-	{"lint-agent-self-containment", cryptoutilLintAgentSelfContainment.Check},
 	{"lint-architecture-links", cryptoutilLintArchitectureLinks.Check},
 	{"lint-doc-file-encoding", cryptoutilLintDocFileEncoding.Check},
 }

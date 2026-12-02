@@ -13,11 +13,9 @@ Use when creating, updating, or deleting repository customization artifacts unde
 
 ## Key Rules
 
-<!-- @from-eng-handbook as="skill-copilot-customization-core-rules" -->
 - Pick one artifact type per invocation: `agent`, `instruction`, or `skill`
 - Decide the operation up front: create, update, or delete
-- Run `go run ./cmd/cicd-lint lint-docs` after creating, updating, or deleting any customization artifact
-<!-- @/from-eng-handbook -->
+- Run `go run ./cmd/cicd-lint lint-docs` after changing instruction-file propagation
 - Instruction files live in `.github/instructions/`
 - Update the relevant catalog surfaces in the same change: `.github/skills/README.md`, `.github/copilot-instructions.md`, and `docs/ENG-HANDBOOK.md` when the artifact should be discoverable there
 - Maintain Copilot agent `tools:` allowlists here when VS Code, Copilot, extensions, or MCP servers change tool availability
@@ -29,6 +27,7 @@ Use when creating, updating, or deleting repository customization artifacts unde
 - Copilot file MUST include a `tools:` whitelist
 - Agents are self-contained and MUST embed the required autonomous-execution or domain guidance they rely on
 - Code-modifying agents MUST reference the relevant `docs/ENG-HANDBOOK.md` sections for testing, quality, and coding standards
+- Maintain agent guidance directly; handbook propagation validation does not cover agents or skills
 
 ## Instruction Scaffold Rules
 
@@ -125,6 +124,6 @@ When to use this skill.
 
 Read [ENG-HANDBOOK.md Section 2.1.5 Copilot Skills](../../../docs/ENG-HANDBOOK.md#215-copilot-skills) for the project's customization taxonomy and catalogue expectations.
 
-Read [ENG-HANDBOOK.md Section 13.4 Documentation Propagation Strategy](../../../docs/ENG-HANDBOOK.md#134-documentation-propagation-strategy) for `@to-appendix` and `@from-eng-handbook` rules when the new artifact embeds propagated handbook content.
+Read [ENG-HANDBOOK.md Section 13.4 Documentation Propagation Strategy](../../../docs/ENG-HANDBOOK.md#134-documentation-propagation-strategy) for `@to-appendix` and `@from-eng-handbook` rules for instruction files.
 
-Read [.github/instructions/06-02.agent-format.instructions.md](../../../.github/instructions/06-02.agent-format.instructions.md) for dual-canonical agent and skill file requirements.
+Read [.github/instructions/06-02.agent-format.instructions.md](../../../.github/instructions/06-02.agent-format.instructions.md) for agent file requirements.

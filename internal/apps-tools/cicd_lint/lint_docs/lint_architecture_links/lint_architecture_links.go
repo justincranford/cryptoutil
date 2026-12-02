@@ -1,8 +1,7 @@
 // Copyright (c) 2025-2026 Justin Cranford.
 // Package lint_architecture_links validates that all ENG-HANDBOOK.md section anchors
-// referenced in instruction, agent, and skill files resolve to real headings in
+// referenced in instruction files resolve to real headings in
 // docs/ENG-HANDBOOK.md. Prevents broken cross-references that lead to dead links.
-// Implements the agent self-containment requirement from ENG-HANDBOOK.md §2.1.1.
 package lint_architecture_links
 
 import (
@@ -27,8 +26,6 @@ var headingRegex = regexp.MustCompile(`^(#{1,4}) (.+)`)
 // targetRelDirs lists directories (relative to project root) containing files to validate.
 var targetRelDirs = []string{
 	cryptoutilSharedMagic.CICDGithubInstructionsDir,
-	cryptoutilSharedMagic.CICDGithubAgentsDir,
-	cryptoutilSharedMagic.CICDGithubSkillsDir,
 }
 
 // architectureMdRelPath is the path to ENG-HANDBOOK.md relative to the project root.

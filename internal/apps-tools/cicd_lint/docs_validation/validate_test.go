@@ -319,7 +319,7 @@ b
 	}
 }
 
-func TestExtractSourceChunks_IncludesSkills(t *testing.T) {
+func TestExtractSourceChunks_ExcludesAgentsAndSkills(t *testing.T) {
 	t.Parallel()
 
 	rootDir := t.TempDir()
@@ -331,15 +331,45 @@ func TestExtractSourceChunks_IncludesSkills(t *testing.T) {
 	ghSkillDir := rootDir + "/.github/skills/sample-skill"
 	require.NoError(t, os.MkdirAll(ghSkillDir, 0o700))
 
+	agentDir := rootDir + "/.github/agents"
+	require.NoError(t, os.MkdirAll(agentDir, 0o700))
+
 	skillContent := `<!-- @from-eng-handbook as="sample-skill-chunk" -->
 sample
 <!-- @/from-eng-handbook -->
 `
 	require.NoError(t, os.WriteFile(ghSkillDir+"/SKILL.md", []byte(skillContent), cryptoutilSharedMagic.FilePermissionsDefault))
+	require.NoError(t, os.WriteFile(agentDir+"/sample.agent.md", []byte(skillContent), cryptoutilSharedMagic.FilePermissionsDefault))
+
 	chunks, err := ExtractSourceChunks(rootDir, rootedReadFile(rootDir))
 	require.NoError(t, err)
-	require.Contains(t, chunks, "sample-skill-chunk")
-	require.Contains(t, chunks["sample-skill-chunk"], ".github/skills/sample-skill/SKILL.md")
+	require.NotContains(t, chunks, "sample-skill-chunk")
+}
+
+func TestValidateCoverage_IgnoresAgentAndSkillTargets(t *testing.T) {
+	t.Parallel()
+
+	manifest := `required_propagations:
+  - chunk_id: mixed
+    required_targets:
+      - .github/instructions/example.instructions.md
+      - .github/agents/missing.agent.md
+      - .github/skills/missing/SKILL.md
+`
+	handbook := `<!-- @to-appendix as="mixed" appendixes=".github/instructions/example.instructions.md, .github/agents/missing.agent.md, .github/skills/missing/SKILL.md" -->
+content
+<!-- @/to-appendix -->
+<!-- @to-appendix as="agent-only" appendixes=".github/agents/missing.agent.md" -->
+content
+<!-- @/to-appendix -->
+`
+	root, readFile := buildValidateRoot(t, manifest, handbook, nil)
+	result, err := ValidateCoverage(root, readFile)
+	require.NoError(t, err)
+	require.Len(t, result.Violations, 1)
+	require.Equal(t, ".github/instructions/example.instructions.md", result.Violations[0].File)
+	require.Empty(t, result.OrphanedChunks)
+	require.Empty(t, result.CompositionIssues)
 }
 
 // --- ValidateCoverage ---

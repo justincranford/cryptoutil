@@ -70,7 +70,7 @@ func FormatCoverageValidationResults(result *CoverageResult) string {
 	return sb.String()
 }
 
-// ExtractSourceChunks scans all instruction/agent files and returns a map of
+// ExtractSourceChunks scans instruction files and returns a map of
 // chunk_id → sorted list of files that contain <!-- @from-eng-handbook as="chunk_id" -->.
 func ExtractSourceChunks(rootDir string, readFile func(string) ([]byte, error)) (map[string][]string, error) {
 	scanDirs := []struct {
@@ -78,7 +78,6 @@ func ExtractSourceChunks(rootDir string, readFile func(string) ([]byte, error)) 
 		pattern string
 	}{
 		{dir: cryptoutilSharedMagic.CICDGithubInstructionsDir, pattern: cryptoutilSharedMagic.CICDInstructionsPattern},
-		{dir: cryptoutilSharedMagic.CICDGithubAgentsDir, pattern: cryptoutilSharedMagic.CICDAgentsPattern},
 	}
 
 	result := make(map[string][]string)
@@ -107,35 +106,6 @@ func ExtractSourceChunks(rootDir string, readFile func(string) ([]byte, error)) 
 			}
 
 			relPath := filepath.ToSlash(filepath.Join(sd.dir, entry.Name()))
-
-			content, readErr := readFile(relPath)
-			if readErr != nil {
-				continue
-			}
-
-			extractSourceChunksFromContent(relPath, string(content), result)
-		}
-	}
-
-	// Scan Copilot skills recursively: .github/skills/*/SKILL.md.
-	skillDirs := []string{
-		cryptoutilSharedMagic.CICDGithubSkillsDir,
-	}
-
-	for _, skillsDir := range skillDirs {
-		skillsDirPath := filepath.Join(rootDir, skillsDir)
-
-		skillEntries, skillsErr := os.ReadDir(skillsDirPath)
-		if skillsErr != nil {
-			continue
-		}
-
-		for _, skillEntry := range skillEntries {
-			if !skillEntry.IsDir() {
-				continue
-			}
-
-			relPath := filepath.ToSlash(filepath.Join(skillsDir, skillEntry.Name(), cryptoutilSharedMagic.CICDSkillFileName))
 
 			content, readErr := readFile(relPath)
 			if readErr != nil {
