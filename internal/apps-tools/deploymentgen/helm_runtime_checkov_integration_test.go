@@ -42,12 +42,6 @@ type checkovJSONCheck struct {
 	Resource string `json:"resource"`
 }
 
-type checkovManifestScan struct {
-	subject      string
-	directory    string
-	manifestPath string
-}
-
 const (
 	expectedInfrastructureCheckovPassedCheckCount = 1102
 	testCheckovDiagnosticSubject                  = "release 12"
@@ -72,7 +66,7 @@ func TestHelmRuntimeCheckovScansProductionRenderedFullMatrix(t *testing.T) {
 		"..", "..", "..", "api", "cryptosuite-registry", "templates", "kubernetes", "cryptoutil-runtime",
 	)
 	mirrorChart := filepath.Join("..", "..", "..", "deployments", cryptoutilSharedMagic.KubernetesSuiteImageDeployment, "charts", "cryptoutil-runtime")
-	manifestScans := make([]checkovManifestScan, 0, len(inventory.Releases)*2)
+	manifestPaths := make([]string, 0, len(inventory.Releases)*2)
 	renderedManifestCount := 0
 
 	for index, release := range inventory.Releases {
@@ -124,57 +118,38 @@ func TestHelmRuntimeCheckovScansProductionRenderedFullMatrix(t *testing.T) {
 				namespacedObjectKeys(actualPVCs),
 			)
 
-			manifestScans = append(manifestScans, checkovManifestScan{
-				subject:      fmt.Sprintf("release %d %s", index, chart.name),
-				directory:    chart.outputDir,
-				manifestPath: filepath.Join(chart.outputDir, fmt.Sprintf("rendered-%02d.yaml", index)),
-			})
+			manifestPaths = append(manifestPaths, filepath.Join(chart.outputDir, fmt.Sprintf("rendered-%02d.yaml", index)))
 		}
 	}
 	require.Equal(t, len(inventory.Releases)*2, renderedManifestCount,
 		"Checkov must scan canonical and mirror renders for every runtime release")
-	require.Len(t, manifestScans, len(inventory.Releases)*2)
+	require.Len(t, manifestPaths, len(inventory.Releases)*2)
 
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Minute)
 	defer cancel()
 
-	for _, manifestScan := range manifestScans {
-		command := localCheckovCommand(
-			t,
-			ctx,
-			checkovBinary,
-			"--framework",
-			"kubernetes",
-			"--output",
-			"json",
-			"--directory",
-			".",
-		)
-		command.Dir = manifestScan.directory
+	command := localCheckovCommand(
+		t, ctx, checkovBinary, "--framework", "kubernetes", "--output", "json", "--directory", ".",
+	)
+	command.Dir = root
 
-		output, scanErr := command.Output()
-		if scanErr != nil {
-			t.Fatal(checkovScanFailureMessage(manifestScan.subject, scanErr, output))
-		}
-
-		report := requireCheckovJSONReport(t, output)
-		require.Equal(t, "kubernetes", report.CheckType)
-		require.Greater(t, report.Summary.ResourceCount, 0,
-			"Checkov must analyze rendered Kubernetes resources for %s", manifestScan.subject)
-		require.Greater(t, len(report.Results.PassedChecks)+len(report.Results.FailedChecks), 0,
-			"Checkov must execute applicable Kubernetes checks for %s", manifestScan.subject)
-		require.Empty(t, report.Results.FailedChecks,
-			"rendered runtime charts must pass Checkov checks for %s", manifestScan.subject)
-		require.Empty(t, report.Results.SkippedChecks,
-			"runtime manifests must not hide Checkov skips for %s", manifestScan.subject)
-		require.Empty(t, report.Results.ParsingErrors,
-			"Checkov must parse every rendered runtime manifest for %s", manifestScan.subject)
-		require.Zero(t, report.Summary.Failed)
-		require.Zero(t, report.Summary.Skipped)
-		require.Zero(t, report.Summary.ParsingErrors)
-		require.Equal(t, len(report.Results.PassedChecks), report.Summary.Passed)
-		requireCheckovReportIncludesFilePath(t, report, manifestScan.manifestPath, manifestScan.directory)
+	output, scanErr := command.Output()
+	if scanErr != nil {
+		t.Fatal(checkovScanFailureMessage("runtime release matrix", scanErr, output))
 	}
+
+	report := requireCheckovJSONReport(t, output)
+	require.Equal(t, "kubernetes", report.CheckType)
+	require.Greater(t, report.Summary.ResourceCount, 0)
+	require.Greater(t, len(report.Results.PassedChecks), 0)
+	require.Empty(t, report.Results.FailedChecks, "rendered runtime charts must pass Checkov checks")
+	require.Empty(t, report.Results.SkippedChecks, "runtime manifests must not hide Checkov skips")
+	require.Empty(t, report.Results.ParsingErrors, "Checkov must parse every rendered runtime manifest")
+	require.Zero(t, report.Summary.Failed)
+	require.Zero(t, report.Summary.Skipped)
+	require.Zero(t, report.Summary.ParsingErrors)
+	require.Equal(t, len(report.Results.PassedChecks), report.Summary.Passed)
+	requireCheckovReportIncludesFilePaths(t, report, manifestPaths, root)
 
 	t.Run("unsafe manifest fails its expected Checkov check", func(t *testing.T) {
 		t.Parallel()
@@ -264,7 +239,6 @@ func TestHelmInfrastructureCheckovScansProductionRenderedSelections(t *testing.T
 	infrastructureDirectory := filepath.Join(root, "infrastructure")
 	require.NoError(t, os.MkdirAll(infrastructureDirectory, 0o700))
 	valuesOutput := t.TempDir()
-	manifestScans := make([]checkovManifestScan, 0, 4)
 
 	charts := []struct {
 		name string
@@ -288,6 +262,7 @@ func TestHelmInfrastructureCheckovScansProductionRenderedSelections(t *testing.T
 		{name: "full registry"},
 		{name: "SQLite-only", selector: testServiceSMKMSMemSelector},
 	}
+	manifestPaths := make([]string, 0, len(selectors)*len(charts))
 
 	expectedResourceCount := 0
 	projectedResourceCount := 0
@@ -347,11 +322,11 @@ func TestHelmInfrastructureCheckovScansProductionRenderedSelections(t *testing.T
 
 			expectedResourceCount += len(rendered)
 			renderedChartCount++
-			manifestScans = append(manifestScans, checkovManifestScan{
-				subject:      fmt.Sprintf("%s infrastructure selection, %s chart", selection.name, chart.name),
-				directory:    outputDirectory,
-				manifestPath: filepath.Join(outputDirectory, fmt.Sprintf("rendered-%02d.yaml", selectionIndex*len(charts)+chartIndex)),
-			})
+
+			manifestPaths = append(
+				manifestPaths,
+				filepath.Join(outputDirectory, fmt.Sprintf("rendered-%02d.yaml", selectionIndex*len(charts)+chartIndex)),
+			)
 
 			for _, name := range []string{
 				cryptoutilSharedMagic.KMSPostgresLeaderContainer,
@@ -368,7 +343,7 @@ func TestHelmInfrastructureCheckovScansProductionRenderedSelections(t *testing.T
 	}
 
 	require.Equal(t, len(selectors)*len(charts), renderedChartCount)
-	require.Len(t, manifestScans, len(selectors)*len(charts))
+	require.Len(t, manifestPaths, len(selectors)*len(charts))
 	require.Equal(t, projectedResourceCount, expectedResourceCount,
 		"the full and SQLite-only canonical-and-mirror selections must render the exact projected resource count")
 	require.Greater(t, expectedResourceCount, 0)
@@ -416,44 +391,7 @@ func TestHelmInfrastructureCheckovScansProductionRenderedSelections(t *testing.T
 	require.ElementsMatch(t, expectedSkippedChecks, actualSkippedChecks,
 		"only per-resource CKV_K8S_40 PostgreSQL UID exceptions may be skipped")
 
-	for _, manifestScan := range manifestScans {
-		manifestContext, manifestCancel := context.WithTimeout(ctx, time.Minute)
-		manifestCommand := localCheckovCommand(
-			t,
-			manifestContext,
-			checkovBinary,
-			"--framework",
-			"kubernetes",
-			"--output",
-			"json",
-			"--directory",
-			".",
-		)
-		manifestCommand.Dir = manifestScan.directory
-		manifestOutput, manifestErr := manifestCommand.Output()
-		manifestCancel()
-		if manifestErr != nil {
-			t.Fatal(checkovScanFailureMessage(manifestScan.subject, manifestErr, manifestOutput))
-		}
-
-		manifestReport := requireCheckovJSONReport(t, manifestOutput)
-		require.Equal(t, "kubernetes", manifestReport.CheckType)
-		require.Greater(t, manifestReport.Summary.ResourceCount, 0, "%s", manifestScan.subject)
-		require.Greater(
-			t,
-			len(manifestReport.Results.PassedChecks)+len(manifestReport.Results.SkippedChecks),
-			0,
-			"Checkov must execute applicable checks for %s",
-			manifestScan.subject,
-		)
-		require.Empty(t, manifestReport.Results.FailedChecks, "%s", manifestScan.subject)
-		require.Empty(t, manifestReport.Results.ParsingErrors, "%s", manifestScan.subject)
-		require.Zero(t, manifestReport.Summary.Failed, "%s", manifestScan.subject)
-		require.Zero(t, manifestReport.Summary.ParsingErrors, "%s", manifestScan.subject)
-		requireCheckovReportIncludesFilePath(
-			t, manifestReport, manifestScan.manifestPath, manifestScan.directory,
-		)
-	}
+	requireCheckovReportIncludesFilePaths(t, report, manifestPaths, infrastructureDirectory)
 
 	t.Logf(
 		"infrastructure Checkov selections: full_and_sqlite_only canonical_and_mirror_renders=%d resources=%d passed_checks=%d skipped_checks=%d parsing_errors=%d",

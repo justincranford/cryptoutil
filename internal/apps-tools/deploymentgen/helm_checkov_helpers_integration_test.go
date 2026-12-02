@@ -97,15 +97,37 @@ func requireCheckovReportIncludesFilePath(
 ) {
 	t.Helper()
 
-	expectedPath, err := filepath.Abs(manifestPath)
-	require.NoError(t, err)
-	expectedPath = filepath.Clean(expectedPath)
-	expectedInfo, err := os.Stat(expectedPath)
-	require.NoError(t, err)
+	requireCheckovReportIncludesFilePaths(t, report, []string{manifestPath}, workingDirectory)
+}
 
-	reportPaths := make([]string, 0,
-		len(report.Results.PassedChecks)+len(report.Results.FailedChecks)+len(report.Results.SkippedChecks))
-	found := false
+func requireCheckovReportIncludesFilePaths(
+	t *testing.T,
+	report checkovJSONReport,
+	manifestPaths []string,
+	workingDirectory string,
+) {
+	t.Helper()
+
+	expectedPaths := make(map[string]os.FileInfo, len(manifestPaths))
+
+	expectedPathsList := make([]string, 0, len(manifestPaths))
+	for _, manifestPath := range manifestPaths {
+		expectedPath, err := filepath.Abs(manifestPath)
+		require.NoError(t, err)
+
+		expectedPath = filepath.Clean(expectedPath)
+		expectedInfo, statErr := os.Stat(expectedPath)
+		require.NoError(t, statErr)
+
+		expectedPaths[expectedPath] = expectedInfo
+		expectedPathsList = append(expectedPathsList, expectedPath)
+	}
+
+	reportPaths := make([]string, 0, len(expectedPaths))
+	foundPaths := make(map[string]struct{}, len(expectedPaths))
+	checkedPaths := make(map[string]struct{}, len(expectedPaths))
+	reportPathsSeen := make(map[string]struct{}, len(expectedPaths))
+	rawReportPathsSeen := make(map[string]struct{}, len(expectedPaths))
 	for _, results := range [][]checkovJSONCheck{
 		report.Results.PassedChecks,
 		report.Results.FailedChecks,
@@ -116,21 +138,51 @@ func requireCheckovReportIncludesFilePath(
 				continue
 			}
 
+			if _, seen := rawReportPathsSeen[result.FilePath]; seen {
+				continue
+			}
+
+			rawReportPathsSeen[result.FilePath] = struct{}{}
+
 			absoluteResultPath, pathErr := checkovResultFilePath(result.FilePath, workingDirectory)
 			require.NoError(t, pathErr)
-			reportPaths = append(reportPaths, absoluteResultPath)
+
+			if _, seen := reportPathsSeen[absoluteResultPath]; !seen {
+				reportPaths = append(reportPaths, absoluteResultPath)
+				reportPathsSeen[absoluteResultPath] = struct{}{}
+			}
+
+			if _, found := expectedPaths[absoluteResultPath]; found {
+				foundPaths[absoluteResultPath] = struct{}{}
+
+				continue
+			}
+
+			if _, checked := checkedPaths[absoluteResultPath]; checked {
+				continue
+			}
+
+			checkedPaths[absoluteResultPath] = struct{}{}
+
 			resultInfo, statErr := os.Stat(absoluteResultPath)
-			if statErr == nil && os.SameFile(expectedInfo, resultInfo) {
-				found = true
+			if statErr == nil {
+				for expectedPath, expectedInfo := range expectedPaths {
+					if os.SameFile(expectedInfo, resultInfo) {
+						foundPaths[expectedPath] = struct{}{}
+
+						break
+					}
+				}
 			}
 		}
 	}
 
-	require.True(
+	require.Len(
 		t,
-		found,
-		"Checkov results must identify rendered manifest %q in file_path; result paths: %v",
-		expectedPath,
+		foundPaths,
+		len(expectedPaths),
+		"Checkov results must identify every rendered manifest in file_path; expected paths: %v; result paths: %v",
+		expectedPathsList,
 		reportPaths,
 	)
 }
