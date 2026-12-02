@@ -8,6 +8,7 @@
 worktree/
 
 # CI/CD and development tools
+.claude/
 .github/
 .specify/
 .cicd/
