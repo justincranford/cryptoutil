@@ -14,8 +14,9 @@ import (
 )
 
 var (
-	testRSA2048PrivateKey1 *rsa.PrivateKey
-	testRSA2048PrivateKey2 *rsa.PrivateKey
+	testRSA2048PrivateKey1         *rsa.PrivateKey
+	testRSA2048PrivateKey2         *rsa.PrivateKey
+	testCertificateFixturesForTest packageTestCertificateFixtures
 )
 
 func TestMain(m *testing.M) {
@@ -45,6 +46,12 @@ func TestMain(m *testing.M) {
 	testRSA2048PrivateKey2, ok = keyPair.Private.(*rsa.PrivateKey)
 	if !ok {
 		fmt.Fprintln(os.Stderr, "second shared RSA test key has an unexpected private-key type")
+		os.Exit(1)
+	}
+
+	testCertificateFixturesForTest, err = initializeTestCertificateFixtures()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "failed to initialize shared test certificate fixtures: %v\n", err)
 		os.Exit(1)
 	}
 

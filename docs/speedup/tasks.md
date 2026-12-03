@@ -1,8 +1,8 @@
 # Test Speedup — Tasks
 
-**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete. Windows
-full-suite measurements are recorded in REPORT.md Appendix E but show no established overall
-improvement; Linux verification and remaining implementation work are pending.
+**Status**: Phases 2 and 3, and Phase 5 sleep/time-state work, are complete. Windows full-suite
+measurements are recorded in REPORT.md Appendix E but show no established overall improvement;
+Linux verification and remaining implementation work are pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -23,8 +23,8 @@ improvement; Linux verification and remaining implementation work are pending.
 
 ## Phase 3: Crypto Fixture Sweep (C3/C2)
 
-- [ ] Use `ExportedNewTestGenerator` for structural and error tests in `apps-framework/tls`. Accept when the package is <10s.
-- [ ] Generate CA/leaf material once per package for clientauth CRL/OCSP tests.
+- [x] Use `ExportedNewTestGenerator` for structural and error tests in `apps-framework/tls`. The package passed two shuffled runs in 5.596s total.
+- [x] Generate CA/leaf material once per package for clientauth CRL/OCSP tests.
 - [x] Share TestMain RSA keys in `businesslogic`, `clientauth`, and `issuer`; reuse the existing pooled JWK generator in `jwkservice`.
 - [x] Probability-gate 3072/4096 key sizes and limit `TestRSAKeyGenerationProperties` to 2048 bits.
 

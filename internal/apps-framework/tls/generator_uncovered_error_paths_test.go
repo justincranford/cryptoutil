@@ -31,7 +31,7 @@ func TestFilesystemValidation_NonNotExistErrors(t *testing.T) {
 		{
 			name: "target directory",
 			run: func() error {
-				return (&Generator{}).validateTargetDir(invalidPath)
+				return ExportedNewTestGenerator(nil, nil, nil, nil, nil, nil, nil, nil).validateTargetDir(invalidPath)
 			},
 			wantErr: "failed to stat target directory",
 		},
@@ -309,11 +309,10 @@ func TestValidatePrivateKeyMatchesCertificate_UnsupportedPublicKey(t *testing.T)
 func TestWriteKeystore_MkdirFailure(t *testing.T) {
 	t.Parallel()
 
-	gen := &Generator{
-		mkdirAllFn: func(string, os.FileMode) error {
-			return errors.New("injected keystore directory failure")
-		},
-	}
+	gen := ExportedNewTestGenerator(
+		func(string, os.FileMode) error { return errors.New("injected keystore directory failure") },
+		nil, nil, nil, nil, nil, nil, nil,
+	)
 
 	require.ErrorContains(t, gen.writeKeystore(t.TempDir(), "keystore", nil), "injected keystore directory failure")
 }
@@ -321,14 +320,12 @@ func TestWriteKeystore_MkdirFailure(t *testing.T) {
 func TestGenerateCAChain_RootKeystoreFailure(t *testing.T) {
 	t.Parallel()
 
-	gen := &Generator{
-		getKeyPairFn: func() *cryptoutilSharedCryptoKeygen.KeyPair {
-			return nil
-		},
-		mkdirAllFn: func(string, os.FileMode) error {
+	gen := ExportedNewTestGenerator(
+		func(string, os.FileMode) error {
 			return errors.New("injected root keystore directory failure")
 		},
-		createCAFn: func(
+		nil,
+		func(
 			_ *cryptoutilSharedCryptoCertificate.Subject,
 			_ any,
 			_ string,
@@ -338,7 +335,10 @@ func TestGenerateCAChain_RootKeystoreFailure(t *testing.T) {
 		) (*cryptoutilSharedCryptoCertificate.Subject, error) {
 			return &cryptoutilSharedCryptoCertificate.Subject{}, nil
 		},
-	}
+		nil,
+		func() *cryptoutilSharedCryptoKeygen.KeyPair { return nil },
+		nil, nil, nil,
+	)
 
 	_, err := gen.generateCAChain(t.TempDir(), "root", "test")
 	require.ErrorContains(t, err, "root CA keystore")

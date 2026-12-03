@@ -74,20 +74,22 @@ func TestCertificateChainEncodingErrors(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			gen := &Generator{
-				mkdirAllFn: func(string, os.FileMode) error { return nil },
-				writeFileFn: func(string, []byte, os.FileMode) error {
-					return nil
-				},
-				encodePKCS12Fn: func(any, *x509.Certificate, []*x509.Certificate) ([]byte, error) {
+			gen := ExportedNewTestGenerator(
+				func(string, os.FileMode) error { return nil },
+				func(string, []byte, os.FileMode) error { return nil },
+				nil,
+				nil,
+				nil,
+				func(any, *x509.Certificate, []*x509.Certificate) ([]byte, error) {
 					return []byte("pkcs12"), nil
 				},
-				encodeTrustPKCS12Fn: func([]*x509.Certificate) ([]byte, error) {
+				func([]*x509.Certificate) ([]byte, error) {
 					return []byte("truststore"), nil
 				},
-				encodeCertChainFn: func([]*x509.Certificate) ([]byte, error) {
-					return nil, errors.New("injected certificate chain encoding failure")
-				},
+				nil,
+			)
+			gen.encodeCertChainFn = func([]*x509.Certificate) ([]byte, error) {
+				return nil, errors.New("injected certificate chain encoding failure")
 			}
 
 			err := tc.run(gen, t.TempDir())
@@ -106,39 +108,35 @@ func TestGeneratePSIDCerts_AdminCACertificateEncodingError(t *testing.T) {
 	adminIssuingName := "private-https-mutual-issuing-ca-" + psID + "-" + adminSuffix
 	adminIssuingEncodes := 0
 
-	gen := &Generator{
-		getKeyPairFn: func() *cryptoutilSharedCryptoKeygen.KeyPair {
-			return nil
-		},
-		mkdirAllFn: func(string, os.FileMode) error { return nil },
-		writeFileFn: func(string, []byte, os.FileMode) error {
-			return nil
-		},
-		createCAFn: func(_ *cryptoutilSharedCryptoCertificate.Subject, _ any, name string, _ *cryptoutilSharedCryptoKeygen.KeyPair, _ time.Duration, _ int) (*cryptoutilSharedCryptoCertificate.Subject, error) {
+	gen := ExportedNewTestGenerator(
+		func(string, os.FileMode) error { return nil },
+		func(string, []byte, os.FileMode) error { return nil },
+		func(_ *cryptoutilSharedCryptoCertificate.Subject, _ any, name string, _ *cryptoutilSharedCryptoKeygen.KeyPair, _ time.Duration, _ int) (*cryptoutilSharedCryptoCertificate.Subject, error) {
 			return certificateSubjectForTest(fixture, name), nil
 		},
-		createLeafFn: func(_ *cryptoutilSharedCryptoCertificate.Subject, _ *cryptoutilSharedCryptoKeygen.KeyPair, name string, _ time.Duration, _ []string, _ []net.IP, _ []string, _ x509.KeyUsage, _ []x509.ExtKeyUsage) (*cryptoutilSharedCryptoCertificate.Subject, error) {
+		func(_ *cryptoutilSharedCryptoCertificate.Subject, _ *cryptoutilSharedCryptoKeygen.KeyPair, name string, _ time.Duration, _ []string, _ []net.IP, _ []string, _ x509.KeyUsage, _ []x509.ExtKeyUsage) (*cryptoutilSharedCryptoCertificate.Subject, error) {
 			return certificateSubjectForTest(fixture, name), nil
 		},
-		encodePKCS12Fn: func(any, *x509.Certificate, []*x509.Certificate) ([]byte, error) {
+		func() *cryptoutilSharedCryptoKeygen.KeyPair { return nil },
+		func(any, *x509.Certificate, []*x509.Certificate) ([]byte, error) {
 			return []byte("pkcs12"), nil
 		},
-		encodeTrustPKCS12Fn: func([]*x509.Certificate) ([]byte, error) {
+		func([]*x509.Certificate) ([]byte, error) {
 			return []byte("truststore"), nil
 		},
-		getRealmsForPSIDFn: func(string) ([]string, error) {
+		func(string) ([]string, error) {
 			return []string{"test-realm"}, nil
 		},
-		encodeCertChainFn: func(certs []*x509.Certificate) ([]byte, error) {
-			if certs[0].Subject.CommonName == adminIssuingName {
-				adminIssuingEncodes++
-				if adminIssuingEncodes == 3 {
-					return nil, errors.New("injected admin CA PEM encoding failure")
-				}
+	)
+	gen.encodeCertChainFn = func(certs []*x509.Certificate) ([]byte, error) {
+		if certs[0].Subject.CommonName == adminIssuingName {
+			adminIssuingEncodes++
+			if adminIssuingEncodes == 3 {
+				return nil, errors.New("injected admin CA PEM encoding failure")
 			}
+		}
 
-			return cryptoutilSharedCryptoAsn1.PEMEncodeCertChain(certs)
-		},
+		return cryptoutilSharedCryptoAsn1.PEMEncodeCertChain(certs)
 	}
 	shared := &sharedCAs{
 		globalServerIssuing:   certificateSubjectForTest(fixture, "global-server"),

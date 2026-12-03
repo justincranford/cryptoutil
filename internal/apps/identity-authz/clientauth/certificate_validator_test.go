@@ -5,8 +5,6 @@
 package clientauth_test
 
 import (
-	ecdsa "crypto/ecdsa"
-	"crypto/elliptic"
 	crand "crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -26,9 +24,9 @@ import (
 func TestCACertificateValidator_ValidCertificate(t *testing.T) {
 	t.Parallel()
 
-	// Create CA and client certificates.
-	caCert, caKey := createTestCA(t)
-	clientCert := createTestClientCert(t, caCert, caKey)
+	fixtures := cryptoutilIdentityClientAuth.ExportedTestCertificateValidatorFixtures()
+	caCert := fixtures.TrustedCA
+	clientCert := fixtures.ValidClientCert
 
 	// Create validator with CA trust.
 	caPool := x509.NewCertPool()
@@ -46,9 +44,9 @@ func TestCACertificateValidator_ValidCertificate(t *testing.T) {
 func TestCACertificateValidator_ExpiredCertificate(t *testing.T) {
 	t.Parallel()
 
-	// Create CA and expired client certificate.
-	caCert, caKey := createTestCA(t)
-	clientCert := createExpiredClientCert(t, caCert, caKey)
+	fixtures := cryptoutilIdentityClientAuth.ExportedTestCertificateValidatorFixtures()
+	caCert := fixtures.TrustedCA
+	clientCert := fixtures.ExpiredClientCert
 
 	// Create validator with CA trust.
 	caPool := x509.NewCertPool()
@@ -66,12 +64,9 @@ func TestCACertificateValidator_ExpiredCertificate(t *testing.T) {
 func TestCACertificateValidator_UntrustedCA(t *testing.T) {
 	t.Parallel()
 
-	// Create two separate CAs.
-	trustedCA, _ := createTestCA(t)
-	untrustedCA, untrustedKey := createTestCA(t)
-
-	// Create client cert signed by untrusted CA.
-	clientCert := createTestClientCert(t, untrustedCA, untrustedKey)
+	fixtures := cryptoutilIdentityClientAuth.ExportedTestCertificateValidatorFixtures()
+	trustedCA := fixtures.TrustedCA
+	clientCert := fixtures.UntrustedCert
 
 	// Create validator with only trusted CA.
 	caPool := x509.NewCertPool()
@@ -93,87 +88,6 @@ func TestCACertificateValidator_NilCertificate(t *testing.T) {
 
 	err := validator.ValidateCertificate(nil, nil)
 	require.Error(t, err, "Nil certificate should fail validation")
-}
-
-// createTestCA creates a test Certificate Authority.
-func createTestCA(t *testing.T) (*x509.Certificate, *ecdsa.PrivateKey) {
-	t.Helper()
-
-	key, err := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
-	require.NoError(t, err, "CA key generation should succeed")
-
-	template := &x509.Certificate{
-		SerialNumber: big.NewInt(1),
-		Subject: pkix.Name{
-			CommonName: "Test CA",
-		},
-		NotBefore:             time.Now().UTC().Add(-1 * time.Hour),
-		NotAfter:              time.Now().UTC().Add(cryptoutilSharedMagic.HoursPerDay * time.Hour),
-		KeyUsage:              x509.KeyUsageCertSign,
-		BasicConstraintsValid: true,
-		IsCA:                  true,
-	}
-
-	certDER, err := x509.CreateCertificate(crand.Reader, template, template, &key.PublicKey, key)
-	require.NoError(t, err, "CA certificate creation should succeed")
-
-	cert, err := x509.ParseCertificate(certDER)
-	require.NoError(t, err, "CA certificate parsing should succeed")
-
-	return cert, key
-}
-
-// createTestClientCert creates a test client certificate.
-func createTestClientCert(t *testing.T, caCert *x509.Certificate, caKey *ecdsa.PrivateKey) *x509.Certificate {
-	t.Helper()
-
-	key, err := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
-	require.NoError(t, err, "Client key generation should succeed")
-
-	template := &x509.Certificate{
-		SerialNumber: big.NewInt(2),
-		Subject: pkix.Name{
-			CommonName: cryptoutilSharedMagic.TestClientName,
-		},
-		NotBefore: time.Now().UTC().Add(-1 * time.Hour),
-		NotAfter:  time.Now().UTC().Add(cryptoutilSharedMagic.HoursPerDay * time.Hour),
-		KeyUsage:  x509.KeyUsageDigitalSignature,
-	}
-
-	certDER, err := x509.CreateCertificate(crand.Reader, template, caCert, &key.PublicKey, caKey)
-	require.NoError(t, err, "Client certificate creation should succeed")
-
-	cert, err := x509.ParseCertificate(certDER)
-	require.NoError(t, err, "Client certificate parsing should succeed")
-
-	return cert
-}
-
-// createExpiredClientCert creates an expired test client certificate.
-func createExpiredClientCert(t *testing.T, caCert *x509.Certificate, caKey *ecdsa.PrivateKey) *x509.Certificate {
-	t.Helper()
-
-	key, err := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
-	require.NoError(t, err, "Client key generation should succeed")
-
-	template := &x509.Certificate{
-		SerialNumber: big.NewInt(3),
-		Subject: pkix.Name{
-			CommonName: testExpiredClient,
-		},
-		NotBefore:   time.Now().UTC().Add(-cryptoutilSharedMagic.HMACSHA384KeySize * time.Hour),
-		NotAfter:    time.Now().UTC().Add(-cryptoutilSharedMagic.HoursPerDay * time.Hour), // Expired.
-		KeyUsage:    x509.KeyUsageDigitalSignature,
-		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
-	}
-
-	certDER, err := x509.CreateCertificate(crand.Reader, template, caCert, &key.PublicKey, caKey)
-	require.NoError(t, err, "Expired certificate creation should succeed")
-
-	cert, err := x509.ParseCertificate(certDER)
-	require.NoError(t, err, "Expired certificate parsing should succeed")
-
-	return cert
 }
 
 // TestCACertificateValidator_IsRevoked_Deprecated tests the deprecated IsRevoked method.

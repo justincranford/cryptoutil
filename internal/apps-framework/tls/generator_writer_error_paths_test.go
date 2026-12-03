@@ -23,20 +23,20 @@ func TestWriterFunctions_UnsupportedPrivateKey(t *testing.T) {
 			PrivateKey:       struct{}{},
 		},
 	}
-	gen := &Generator{
-		mkdirAllFn: func(string, os.FileMode) error {
-			return nil
-		},
-		writeFileFn: func(string, []byte, os.FileMode) error {
-			return nil
-		},
-		encodePKCS12Fn: func(any, *x509.Certificate, []*x509.Certificate) ([]byte, error) {
+	gen := ExportedNewTestGenerator(
+		func(string, os.FileMode) error { return nil },
+		func(string, []byte, os.FileMode) error { return nil },
+		nil,
+		nil,
+		nil,
+		func(any, *x509.Certificate, []*x509.Certificate) ([]byte, error) {
 			return []byte("pkcs12"), nil
 		},
-		encodeTrustPKCS12Fn: func([]*x509.Certificate) ([]byte, error) {
+		func([]*x509.Certificate) ([]byte, error) {
 			return []byte("truststore"), nil
 		},
-	}
+		nil,
+	)
 
 	tests := []struct {
 		name      string
@@ -67,11 +67,10 @@ func TestWriterFunctions_UnsupportedPrivateKey(t *testing.T) {
 func TestWriteTruststore_MkdirFailure(t *testing.T) {
 	t.Parallel()
 
-	gen := &Generator{
-		mkdirAllFn: func(string, os.FileMode) error {
-			return errors.New("injected directory failure")
-		},
-	}
+	gen := ExportedNewTestGenerator(
+		func(string, os.FileMode) error { return errors.New("injected directory failure") },
+		nil, nil, nil, nil, nil, nil, nil,
+	)
 
 	err := gen.writeTruststore(t.TempDir(), "truststore", nil)
 
@@ -245,12 +244,5 @@ func TestGenerate_OutputFileIsNotRegular(t *testing.T) {
 }
 
 func newPublishInfrastructureFailureGenerator() *Generator {
-	return &Generator{
-		mkdirAllFn:         os.MkdirAll,
-		mkdirTempFn:        os.MkdirTemp,
-		writeFileFn:        os.WriteFile,
-		renameFn:           os.Rename,
-		removeAllFn:        os.RemoveAll,
-		secureStagingDirFn: securePrivateStagingDirectory,
-	}
+	return ExportedNewTestGenerator(os.MkdirAll, os.WriteFile, nil, nil, nil, nil, nil, nil)
 }

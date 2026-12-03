@@ -19,64 +19,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// createTestCertificatePair creates a CA certificate and a client certificate for testing.
-// Optionally adds CRL Distribution Points (CRL-DP) and OCSP server URLs to the client certificate.
+// createTestCertificatePair returns per-test copies of the package-shared fixtures.
 func createTestCertificatePair(t *testing.T, includeCRLDistributionPoints, includeOCSP bool) (*x509.Certificate, *x509.Certificate, *rsa.PrivateKey) {
 	t.Helper()
 
-	// Create CA certificate.
-	caPrivKey := testRSA2048PrivateKey1
-
-	caTemplate := &x509.Certificate{
-		SerialNumber: big.NewInt(1),
-		Subject: pkix.Name{
-			CommonName:   "Test CA",
-			Organization: []string{testTestOrg},
-		},
-		NotBefore:             time.Now().UTC().Add(-1 * time.Hour),
-		NotAfter:              time.Now().UTC().Add(cryptoutilSharedMagic.HoursPerDay * time.Hour),
-		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
-		BasicConstraintsValid: true,
-		IsCA:                  true,
+	options := testCertificatePairOptions{
+		includeCRLDistributionPoints: includeCRLDistributionPoints,
+		includeOCSP:                  includeOCSP,
 	}
 
-	caCertDER, err := x509.CreateCertificate(crand.Reader, caTemplate, caTemplate, &caPrivKey.PublicKey, caPrivKey)
-	require.NoError(t, err)
-
-	caCert, err := x509.ParseCertificate(caCertDER)
-	require.NoError(t, err)
-
-	// Create client certificate.
-	clientPrivKey := testRSA2048PrivateKey2
-
-	clientTemplate := &x509.Certificate{
-		SerialNumber: big.NewInt(cryptoutilSharedMagic.AnswerToLifeUniverseEverything),
-		Subject: pkix.Name{
-			CommonName:   cryptoutilSharedMagic.TestClientName,
-			Organization: []string{testTestOrg},
-		},
-		NotBefore:             time.Now().UTC().Add(-1 * time.Hour),
-		NotAfter:              time.Now().UTC().Add(cryptoutilSharedMagic.HoursPerDay * time.Hour),
-		KeyUsage:              x509.KeyUsageDigitalSignature,
-		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
-		BasicConstraintsValid: true,
+	fixture, ok := testCertificateFixturesForTest.revocationPairs[options]
+	if !ok {
+		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "shared test certificate pair was not initialized for options %+v", options)
 	}
 
-	if includeCRLDistributionPoints {
-		clientTemplate.CRLDistributionPoints = []string{"http://127.0.0.1:9999/test.crl"}
-	}
-
-	if includeOCSP {
-		clientTemplate.OCSPServer = []string{testHTTP1270019998Ocsp}
-	}
-
-	clientCertDER, err := x509.CreateCertificate(crand.Reader, clientTemplate, caCert, &clientPrivKey.PublicKey, caPrivKey)
-	require.NoError(t, err)
-
-	clientCert, err := x509.ParseCertificate(clientCertDER)
-	require.NoError(t, err)
-
-	return caCert, clientCert, caPrivKey
+	return copyTestCertificate(fixture.caCert), copyTestCertificate(fixture.clientCert), fixture.caPrivateKey
 }
 
 // createTestCRL creates a test CRL for testing.
