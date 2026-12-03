@@ -22,7 +22,7 @@ func TestHandleEnrollTOTP_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -43,7 +43,7 @@ func TestHandleEnrollTOTP_MissingUserID(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -73,7 +73,7 @@ func TestHandleEnrollTOTP_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -103,7 +103,7 @@ func TestHandleEnrollTOTP_MissingIssuer(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -134,7 +134,7 @@ func TestHandleEnrollTOTP_MissingAccountName(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -167,7 +167,7 @@ func TestHandleVerifyTOTP_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -188,7 +188,7 @@ func TestHandleVerifyTOTP_MissingUserID(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -217,7 +217,7 @@ func TestHandleVerifyTOTP_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -246,7 +246,7 @@ func TestHandleVerifyTOTP_MissingCode(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -278,7 +278,7 @@ func TestHandleCheckMFAStepUp_MissingUserIDQueryParam(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -298,7 +298,7 @@ func TestHandleCheckMFAStepUp_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 

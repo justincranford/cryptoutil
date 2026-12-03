@@ -16,12 +16,10 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	cryptoutilIdentityClientAuth "cryptoutil/internal/apps/identity-authz/clientauth"
 	cryptoutilIdentityConfig "cryptoutil/internal/apps/identity/config"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityIssuer "cryptoutil/internal/apps/identity/issuer"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
-	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -52,7 +50,7 @@ func TestClientSecretRotation_EndToEnd(t *testing.T) {
 		},
 	}
 	tokenSvc := cryptoutilIdentityIssuer.NewTokenService(nil, nil, nil, appCfg.Tokens)
-	service := NewService(appCfg, repoFactory, tokenSvc)
+	service := newTestServiceWithFastPasswordHashing(t, appCfg, repoFactory, tokenSvc)
 
 	app := fiber.New()
 	service.RegisterRoutes(app)
@@ -61,7 +59,7 @@ func TestClientSecretRotation_EndToEnd(t *testing.T) {
 	// Client.Create() will use the provided hash to create ClientSecretVersion.
 	// Create test client with known secret.
 	originalSecret := "original-secret-" + googleUuid.Must(googleUuid.NewV7()).String()
-	hashedSecret, err := cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic(originalSecret)
+	hashedSecret, err := fastClientSecretHash(originalSecret)
 	require.NoError(t, err)
 
 	client := &cryptoutilIdentityDomain.Client{
@@ -81,7 +79,7 @@ func TestClientSecretRotation_EndToEnd(t *testing.T) {
 	require.NoError(t, err)
 
 	// Verify original secret works before rotation.
-	match, err := cryptoutilIdentityClientAuth.CompareSecret(createdClient.ClientSecret, originalSecret)
+	match, err := fastClientSecretVerify(createdClient.ClientSecret, originalSecret)
 	require.NoError(t, err)
 	require.True(t, match)
 
@@ -122,12 +120,12 @@ func TestClientSecretRotation_EndToEnd(t *testing.T) {
 	require.NoError(t, err)
 
 	// Verify old secret NO LONGER works.
-	match, err = cryptoutilIdentityClientAuth.CompareSecret(updatedClient.ClientSecret, originalSecret)
+	match, err = fastClientSecretVerify(updatedClient.ClientSecret, originalSecret)
 	require.NoError(t, err)
 	require.False(t, match, "Old secret should not work after rotation")
 
 	// Verify new secret DOES work.
-	match, err = cryptoutilIdentityClientAuth.CompareSecret(updatedClient.ClientSecret, newSecret)
+	match, err = fastClientSecretVerify(updatedClient.ClientSecret, newSecret)
 	require.NoError(t, err)
 	require.True(t, match, "New secret should work after rotation")
 }
@@ -159,7 +157,7 @@ func TestClientSecretRotation_InvalidClientID(t *testing.T) {
 		},
 	}
 	tokenSvc := cryptoutilIdentityIssuer.NewTokenService(nil, nil, nil, appCfg.Tokens)
-	service := NewService(appCfg, repoFactory, tokenSvc)
+	service := newTestServiceWithFastPasswordHashing(t, appCfg, repoFactory, tokenSvc)
 
 	app := fiber.New()
 	service.RegisterRoutes(app)
@@ -216,14 +214,14 @@ func TestClientSecretRotation_ClientNotFound(t *testing.T) {
 		},
 	}
 	tokenSvc := cryptoutilIdentityIssuer.NewTokenService(nil, nil, nil, appCfg.Tokens)
-	service := NewService(appCfg, repoFactory, tokenSvc)
+	service := newTestServiceWithFastPasswordHashing(t, appCfg, repoFactory, tokenSvc)
 
 	app := fiber.New()
 	service.RegisterRoutes(app)
 
 	// Create auth client for authentication.
 	authSecret := "auth-secret-" + googleUuid.Must(googleUuid.NewV7()).String()
-	authHashed, err := cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic(authSecret)
+	authHashed, err := fastClientSecretHash(authSecret)
 	require.NoError(t, err)
 
 	authClient := &cryptoutilIdentityDomain.Client{

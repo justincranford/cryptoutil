@@ -6,14 +6,15 @@ package apis
 
 import (
 	"encoding/base64"
+	"errors"
 	"testing"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
-	cryptoutilIdentityClientAuth "cryptoutil/internal/apps/identity-authz/clientauth"
-
 	testify "github.com/stretchr/testify/require"
 )
+
+const testClientSecretHashPrefix = "test$"
 
 func TestGenerateClientSecret(t *testing.T) {
 	t.Parallel()
@@ -30,7 +31,7 @@ func TestGenerateClientSecret(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			plaintext, hashed, err := GenerateClientSecret()
+			plaintext, hashed, err := generateClientSecret(fastClientSecretHash)
 
 			testify.NoError(t, err)
 			testify.NotEmpty(t, plaintext)
@@ -42,12 +43,12 @@ func TestGenerateClientSecret(t *testing.T) {
 			testify.Len(t, decoded, clientSecretLength)
 
 			// Verify the hashed secret can validate the plaintext.
-			valid, err := cryptoutilIdentityClientAuth.CompareSecret(hashed, plaintext)
+			valid, err := fastClientSecretVerify(hashed, plaintext)
 			testify.NoError(t, err)
 			testify.True(t, valid)
 
 			// Verify wrong plaintext fails validation.
-			wrongValid, err := cryptoutilIdentityClientAuth.CompareSecret(hashed, "wrong_secret")
+			wrongValid, err := fastClientSecretVerify(hashed, "wrong_secret")
 			testify.NoError(t, err)
 			testify.False(t, wrongValid)
 		})
@@ -61,7 +62,7 @@ func TestGenerateClientSecretUniqueness(t *testing.T) {
 	secrets := make(map[string]bool)
 
 	for i := 0; i < cryptoutilSharedMagic.JoseJADefaultMaxMaterials; i++ {
-		plaintext, hashed, err := GenerateClientSecret()
+		plaintext, hashed, err := generateClientSecret(fastClientSecretHash)
 		testify.NoError(t, err)
 
 		// Verify plaintext is unique.
@@ -72,4 +73,30 @@ func TestGenerateClientSecretUniqueness(t *testing.T) {
 		testify.False(t, secrets[hashed], "duplicate hashed secret generated")
 		secrets[hashed] = true
 	}
+}
+
+func fastClientSecretHash(secret string) (string, error) {
+	return fastClientSecretHashValue(secret), nil
+}
+
+func fastClientSecretVerify(storedHash, secret string) (bool, error) {
+	if len(storedHash) < len(testClientSecretHashPrefix) || storedHash[:len(testClientSecretHashPrefix)] != testClientSecretHashPrefix {
+		return false, errors.New("invalid test hash")
+	}
+
+	return storedHash == fastClientSecretHashValue(secret), nil
+}
+
+func fastClientSecretHashValue(secret string) string {
+	return testClientSecretHashPrefix + base64.RawStdEncoding.EncodeToString([]byte(secret))
+}
+
+func TestGenerateClientSecret_RejectNilHashFunction(t *testing.T) {
+	t.Parallel()
+
+	plaintext, hashed, err := generateClientSecret(nil)
+
+	testify.Empty(t, plaintext)
+	testify.Empty(t, hashed)
+	testify.ErrorContains(t, err, "hash function is nil")
 }

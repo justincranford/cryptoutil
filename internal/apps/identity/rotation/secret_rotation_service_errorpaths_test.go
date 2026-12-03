@@ -39,7 +39,7 @@ func TestRotateClientSecret_GenerateSecretError(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	service.generateSecretFn = func(_ int) (string, error) {
 		return "", fmt.Errorf("simulated generate failure")
 	}
@@ -56,7 +56,7 @@ func TestRotateClientSecret_HashSecretError(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	service.hashSecretFn = func(_ string) (string, error) {
 		return "", fmt.Errorf("simulated hash failure")
 	}
@@ -73,7 +73,7 @@ func TestRotateClientSecret_DBQueryError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 
@@ -92,7 +92,7 @@ func TestRotateClientSecret_EventCreateError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 
@@ -111,7 +111,7 @@ func TestGetActiveSecretVersion_DBError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 
@@ -129,7 +129,7 @@ func TestValidateSecretDuringGracePeriod_DBError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 
@@ -147,7 +147,7 @@ func TestGetActiveSecretVersions_DBError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 
@@ -165,7 +165,7 @@ func TestRevokeSecretVersion_DBQueryError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 
@@ -183,7 +183,7 @@ func TestRevokeSecretVersion_EventCreateError(t *testing.T) {
 	t.Parallel()
 
 	db, sqlDB := setupTestDBWithTables(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	ctx := context.Background()
 	clientID := googleUuid.Must(googleUuid.NewV7())

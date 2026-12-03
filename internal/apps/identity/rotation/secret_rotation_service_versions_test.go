@@ -23,7 +23,7 @@ func TestRevokeSecretVersion_NotFound(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	ctx := context.Background()
 
 	clientID := googleUuid.Must(googleUuid.NewV7())
@@ -93,7 +93,7 @@ func TestGetActiveSecretVersions(t *testing.T) {
 			t.Parallel()
 
 			db := setupTestDB(t)
-			service := NewSecretRotationService(db)
+			service := newTestSecretRotationService(db)
 			ctx := context.Background()
 
 			clientID := googleUuid.Must(googleUuid.NewV7())
@@ -231,7 +231,7 @@ func TestSecretRotationService_GetActiveSecretVersions(t *testing.T) {
 
 	ctx := context.Background()
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 
 	// Create test client.
 	clientID, err := googleUuid.NewV7()

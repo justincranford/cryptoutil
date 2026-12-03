@@ -51,7 +51,7 @@ func TestPBKDF2Hasher_HashLowEntropyNonDeterministic(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			hasher := NewPBKDF2Hasher()
+			hasher := newFastPBKDF2Hasher()
 			hashed, err := hasher.HashLowEntropyNonDeterministic(tc.plaintext)
 
 			if tc.wantErr {
@@ -71,7 +71,7 @@ func TestPBKDF2Hasher_HashLowEntropyNonDeterministic(t *testing.T) {
 func TestPBKDF2Hasher_CompareSecret(t *testing.T) {
 	t.Parallel()
 
-	hasher := NewPBKDF2Hasher()
+	hasher := newFastPBKDF2Hasher()
 	plaintext := testMySecretPassword123
 	hashed, err := hasher.HashLowEntropyNonDeterministic(plaintext)
 	require.NoError(t, err)
@@ -171,7 +171,7 @@ func TestMigrateClientSecrets(t *testing.T) {
 			mockRepo := &mockClientRepository{clients: make([]*cryptoutilIdentityDomain.Client, len(tc.clients))}
 			copy(mockRepo.clients, tc.clients)
 
-			hasher := NewPBKDF2Hasher()
+			hasher := newFastPBKDF2Hasher()
 
 			migrated, err := MigrateClientSecrets(ctx, mockRepo, hasher)
 
@@ -192,7 +192,7 @@ func TestSecretBasedAuthenticator_AuthenticatePost(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	hasher := NewPBKDF2Hasher()
+	hasher := newFastPBKDF2Hasher()
 	hashedSecret, err := hasher.HashLowEntropyNonDeterministic(testCorrectSecret)
 	require.NoError(t, err)
 
@@ -225,7 +225,7 @@ func TestSecretBasedAuthenticator_Authenticate(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	hasher := NewPBKDF2Hasher()
+	hasher := newFastPBKDF2Hasher()
 	hashedSecret, err := hasher.HashLowEntropyNonDeterministic(testCorrectSecret)
 	require.NoError(t, err)
 
@@ -301,7 +301,7 @@ func TestSecretBasedAuthenticator_AuthenticateBasic(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	hasher := NewPBKDF2Hasher()
+	hasher := newFastPBKDF2Hasher()
 	hashedSecret, err := hasher.HashLowEntropyNonDeterministic(testCorrectSecret)
 	require.NoError(t, err)
 

@@ -14,7 +14,18 @@ import (
 // HashLowEntropyNonDeterministic hashes a client secret using PBKDF2-HMAC-SHA256 (FIPS 140-3 approved).
 // Returns a versioned PBKDF2 hash string.
 func HashLowEntropyNonDeterministic(secret string) (string, error) {
-	hash, err := cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic(secret)
+	return hashLowEntropyNonDeterministicWithFn(secret, cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic)
+}
+
+func hashLowEntropyNonDeterministicWithFn(
+	secret string,
+	hashFn func(string) (string, error),
+) (string, error) {
+	if hashFn == nil {
+		return "", fmt.Errorf("secret hash function is nil")
+	}
+
+	hash, err := hashFn(secret)
 	if err != nil {
 		return "", fmt.Errorf("failed to hash secret: %w", err)
 	}
@@ -25,7 +36,18 @@ func HashLowEntropyNonDeterministic(secret string) (string, error) {
 // CompareSecret compares a hashed secret with a plain secret using constant-time comparison.
 // hashed format: versioned PBKDF2 format.
 func CompareSecret(hashed, plain string) (bool, error) {
-	match, err := cryptoutilSharedCryptoDigests.VerifySecret(hashed, plain)
+	return compareSecretWithFn(hashed, plain, cryptoutilSharedCryptoDigests.VerifySecret)
+}
+
+func compareSecretWithFn(
+	hashed, plain string,
+	verifyFn func(string, string) (bool, error),
+) (bool, error) {
+	if verifyFn == nil {
+		return false, fmt.Errorf("secret verify function is nil")
+	}
+
+	match, err := verifyFn(hashed, plain)
 	if err != nil {
 		return false, fmt.Errorf("failed to verify secret: %w", err)
 	}

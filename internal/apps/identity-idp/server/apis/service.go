@@ -26,12 +26,13 @@ var templatesFS embed.FS
 
 // Service provides OIDC identity provider functionality.
 type Service struct {
-	config        *cryptoutilIdentityConfig.Config
-	repoFactory   *cryptoutilIdentityRepository.RepositoryFactory
-	tokenSvc      *cryptoutilIdentityIssuer.TokenService
-	authProfiles  *cryptoutilIdentityAuth.ProfileRegistry
-	templates     *template.Template
-	ipRateLimiter *cryptoutilIdentityUserAuth.PerIPRateLimiter
+	config                 *cryptoutilIdentityConfig.Config
+	repoFactory            *cryptoutilIdentityRepository.RepositoryFactory
+	tokenSvc               *cryptoutilIdentityIssuer.TokenService
+	authProfiles           *cryptoutilIdentityAuth.ProfileRegistry
+	templates              *template.Template
+	ipRateLimiter          *cryptoutilIdentityUserAuth.PerIPRateLimiter
+	generateClientSecretFn func() (string, string, error)
 }
 
 // NewService creates a new identity provider service.
@@ -44,11 +45,12 @@ func NewService(
 	templates := template.Must(template.ParseFS(templatesFS, "templates/*.html"))
 
 	return &Service{
-		config:       config,
-		repoFactory:  repoFactory,
-		tokenSvc:     tokenSvc,
-		authProfiles: cryptoutilIdentityAuth.NewProfileRegistry(),
-		templates:    templates,
+		config:                 config,
+		repoFactory:            repoFactory,
+		tokenSvc:               tokenSvc,
+		authProfiles:           cryptoutilIdentityAuth.NewProfileRegistry(),
+		templates:              templates,
+		generateClientSecretFn: GenerateClientSecret,
 	}
 }
 
@@ -118,7 +120,7 @@ func (s *Service) RotateClientSecret(ctx context.Context, clientID string, rotat
 	}
 
 	// 2. Generate new secret.
-	newPlaintext, newHashed, err := GenerateClientSecret()
+	newPlaintext, newHashed, err := s.generateClientSecretFn()
 	if err != nil {
 		return "", fmt.Errorf("failed to generate new secret: %w", err)
 	}

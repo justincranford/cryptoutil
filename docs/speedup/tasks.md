@@ -1,0 +1,65 @@
+# Test Speedup — Tasks
+
+**Status**: Phase 2 complete; all other phases pending.
+
+**Created**: 2026-12-03
+**Last Updated**: 2026-12-03
+
+## Phase 1: Measurement Baseline and Environment (E1/E2)
+
+- [ ] Re-run the 14 E1 stall packages in isolation with `-json`. Accept when each is <1s, or record the cause.
+- [ ] Record a per-test active-time baseline in `test-output/speedup/baseline.json`.
+- [ ] Verify whether `shared/container` error-path tests start Docker (run with Docker stopped).
+
+## Phase 2: PBKDF2 Hash Seam Sweep (C1)
+
+- [x] Add hash/verify fields to the `mfa` TOTP, recovery-code and email-OTP services. Accept when the `mfa` package is <5s (verified at <1s).
+- [x] Add a hasher seam to `clientauth`, `identity/rotation`, authz client rotation and idp `client_secret`.
+- [x] Inject password hash/verify functions into IDP username/password authentication.
+- [x] Switch authz `apis` tests to the fast hasher. Accept when the package is <10s (verified at <10s).
+- [x] Keep one production-hasher wiring test per service.
+
+## Phase 3: Crypto Fixture Sweep (C3/C2)
+
+- [ ] Use `ExportedNewTestGenerator` for structural and error tests in `apps-framework/tls`. Accept when the package is <10s.
+- [ ] Generate CA/leaf material once per package for clientauth CRL/OCSP tests.
+- [ ] Share TestMain RSA keys in `businesslogic`, `clientauth`, `issuer` and `jwkservice`.
+- [ ] Probability-gate 3072/4096 key sizes and limit `TestRSAKeyGenerationProperties` to 2048 bits.
+
+## Phase 4: Filesystem and Process Seams (I1/I2/I3)
+
+- [ ] Convert 74 cicd_lint test files from `os.Chdir` to `CheckInDir`/`fstest.MapFS` tables.
+- [ ] Keep one real-repository integration test per aggregator (`lint_fitness`, `lint_go`, `lint_deployments`).
+- [ ] Add a `goListFn` seam to `circular_deps` and `outdated_deps`. Accept when `circular_deps` is <5s.
+- [ ] Replace stdio/env globals in tests with `internalMain` injection.
+
+## Phase 5: Time and Server Fixes (T1–T4)
+
+- [ ] Inject delay and an `afterFn` into `checkSidecarHealthWithRetry`; add an exporter factory seam. Accept when telemetry is <5s.
+- [ ] Add clock seams for rate limit, cleanup, rotation and device-polling tests.
+- [ ] Replace the 77 `time.Sleep` calls with channel/WaitGroup sequencing.
+- [ ] Inject an HTTP client into the OCSP no-server test.
+- [ ] Convert handler/middleware tests to Fiber `app.Test`; use a TestMain-shared server for lifecycle tests.
+- [ ] Load the OpenAPI spec once per package in `builder`.
+
+## Phase 6: Database Fixes (D1/D2)
+
+- [ ] Rewrite the `application` provisioning tests as a seam table. Accept when Docker is not used and the package is <5s.
+- [ ] Move schema-sharding tests to `//go:build e2e`.
+- [ ] Replace per-test `setupTestDB` in `identity/repository/orm` with a TestMain-shared DB.
+- [ ] Sweep the 113 `NewInMemorySQLiteDB(t)` call sites, keeping only closed/corrupt-DB cases.
+
+## Phase 7: Magic-Constant Semantic Sweep (S3)
+
+- [ ] Replace all misuses listed in REPORT.md §4 S3 with semantic constants.
+
+## Phase 8: Regression Fitness Linters (X)
+
+- [ ] Add the six new linters from REPORT.md §4 X.
+- [ ] Add `StartPostgres(`/`provisionDatabase(` to `no_postgres_in_non_e2e` and narrow its allowlist.
+- [ ] Shrink the `lint_gotest_test_sleep` exemptions.
+
+## Phase 9: Final Re-measure Against Budget
+
+- [ ] Run the full suite with `-json` on Linux CI and Windows; compare with the baseline in `test-output/speedup/`.
+- [ ] Confirm the acceptance criteria in plan.md.

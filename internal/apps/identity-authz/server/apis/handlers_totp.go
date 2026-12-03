@@ -15,7 +15,6 @@ import (
 	googleUuid "github.com/google/uuid"
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
-	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 )
 
 // EnrollTOTPRequest represents request to enroll in TOTP MFA.
@@ -124,10 +123,7 @@ func (s *Service) handleEnrollTOTP(c *fiber.Ctx) error {
 	}
 
 	// Enroll in TOTP.
-	db := s.repoFactory.DB()
-	service := cryptoutilIdentityMfa.NewTOTPService(db)
-
-	totpSecret, qrURI, backupCodes, err := service.EnrollTOTP(c.Context(), userID, req.Issuer, req.AccountName)
+	totpSecret, qrURI, backupCodes, err := s.totpService.EnrollTOTP(c.Context(), userID, req.Issuer, req.AccountName)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			cryptoutilSharedMagic.StringError: cryptoutilSharedMagic.ErrorServerError,
@@ -178,10 +174,7 @@ func (s *Service) handleVerifyTOTP(c *fiber.Ctx) error {
 	}
 
 	// Verify TOTP code.
-	db := s.repoFactory.DB()
-	service := cryptoutilIdentityMfa.NewTOTPService(db)
-
-	err = service.VerifyTOTP(c.Context(), userID, req.Code)
+	err = s.totpService.VerifyTOTP(c.Context(), userID, req.Code)
 	if err != nil {
 		// Check for specific errors.
 		if errors.Is(err, cryptoutilIdentityAppErr.ErrTOTPSecretNotFound) {
@@ -229,10 +222,7 @@ func (s *Service) handleCheckMFAStepUp(c *fiber.Ctx) error {
 	}
 
 	// Check MFA step-up requirement.
-	db := s.repoFactory.DB()
-	service := cryptoutilIdentityMfa.NewTOTPService(db)
-
-	required, err := service.RequiresMFAStepUp(c.Context(), userID)
+	required, err := s.totpService.RequiresMFAStepUp(c.Context(), userID)
 	if err != nil {
 		if errors.Is(err, cryptoutilIdentityAppErr.ErrTOTPSecretNotFound) {
 			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -300,10 +290,7 @@ func (s *Service) handleGenerateTOTPBackupCodes(c *fiber.Ctx) error {
 	}
 
 	// Generate backup codes.
-	db := s.repoFactory.DB()
-	service := cryptoutilIdentityMfa.NewTOTPService(db)
-
-	codes, err := service.GenerateBackupCodes(c.Context(), userID)
+	codes, err := s.totpService.GenerateBackupCodes(c.Context(), userID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			cryptoutilSharedMagic.StringError: cryptoutilSharedMagic.ErrorServerError,
@@ -352,10 +339,7 @@ func (s *Service) handleVerifyTOTPBackupCode(c *fiber.Ctx) error {
 	}
 
 	// Verify backup code.
-	db := s.repoFactory.DB()
-	service := cryptoutilIdentityMfa.NewTOTPService(db)
-
-	err = service.VerifyBackupCode(c.Context(), userID, req.Code)
+	err = s.totpService.VerifyBackupCode(c.Context(), userID, req.Code)
 	if err != nil {
 		// Check for specific errors.
 		if errors.Is(err, cryptoutilIdentityAppErr.ErrBackupCodeNotFound) {

@@ -37,7 +37,7 @@ func TestRotateClientSecret_FirstRotation(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	ctx := context.Background()
 
 	clientID := googleUuid.Must(googleUuid.NewV7())
@@ -63,7 +63,7 @@ func TestRotateClientSecret_SubsequentRotation(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	ctx := context.Background()
 
 	clientID := googleUuid.Must(googleUuid.NewV7())
@@ -109,7 +109,7 @@ func TestGetActiveSecretVersion(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	ctx := context.Background()
 
 	clientID := googleUuid.Must(googleUuid.NewV7())
@@ -140,7 +140,7 @@ func TestValidateSecretDuringGracePeriod(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	ctx := context.Background()
 
 	clientID := googleUuid.Must(googleUuid.NewV7())
@@ -195,7 +195,7 @@ func TestRevokeSecretVersion(t *testing.T) {
 	t.Parallel()
 
 	db := setupTestDB(t)
-	service := NewSecretRotationService(db)
+	service := newTestSecretRotationService(db)
 	ctx := context.Background()
 
 	clientID := googleUuid.Must(googleUuid.NewV7())

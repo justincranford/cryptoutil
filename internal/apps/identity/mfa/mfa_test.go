@@ -10,7 +10,6 @@ import (
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityEmail "cryptoutil/internal/apps/identity/email"
-	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -68,7 +67,7 @@ func TestEmailOTPService_SendOTP_CreateError(t *testing.T) {
 		createError: errors.New("database connection failed"),
 	}
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -87,7 +86,7 @@ func TestEmailOTPService_SendOTP_EmailSendError(t *testing.T) {
 	failEmail := &failingEmailService{
 		sendError: errors.New("SMTP server unavailable"),
 	}
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, failEmail)
+	service := newTestEmailOTPService(t, repo, failEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -104,7 +103,7 @@ func TestEmailOTPService_VerifyOTP_NotFound(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New() // User with no OTP.
@@ -120,7 +119,7 @@ func TestEmailOTPService_VerifyOTP_UpdateError(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -147,7 +146,7 @@ func TestEmailOTPService_VerifyOTP_UpdateError(t *testing.T) {
 	}
 
 	// Create service with wrapper repo.
-	serviceWithFailRepo := cryptoutilIdentityMfa.NewEmailOTPService(wrapperRepo, mockEmail)
+	serviceWithFailRepo := newTestEmailOTPService(t, wrapperRepo, mockEmail)
 
 	// Verify OTP (should fail on update).
 	err = serviceWithFailRepo.VerifyOTP(ctx, userID, otpCode)
@@ -183,7 +182,7 @@ func TestRecoveryCodeService_Verify_AllCodesUsed(t *testing.T) {
 	t.Parallel()
 
 	repo := newMockRecoveryCodeRepository()
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -210,7 +209,7 @@ func TestRecoveryCodeService_Verify_AllCodesExpired(t *testing.T) {
 	t.Parallel()
 
 	repo := newMockRecoveryCodeRepository()
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	ctx := context.Background()
 	userID := googleUuid.New()

@@ -22,7 +22,7 @@ func TestHandleSendEmailOTP_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -43,7 +43,7 @@ func TestHandleSendEmailOTP_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -98,7 +98,7 @@ func TestHandleSendEmailOTP_UserLookupAndDelivery(t *testing.T) {
 				require.NoError(t, repoFactory.UserRepository().Create(t.Context(), user))
 			}
 
-			service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+			service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 			app := fiber.New(fiber.Config{DisableStartupMessage: true})
 			service.RegisterRoutes(app)
 
@@ -135,7 +135,7 @@ func TestHandleVerifyEmailOTP_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -156,7 +156,7 @@ func TestHandleVerifyEmailOTP_MissingUserIDHeader(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -185,7 +185,7 @@ func TestHandleVerifyEmailOTP_InvalidUserIDHeader(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -214,7 +214,7 @@ func TestHandleVerifyEmailOTP_InvalidOTP(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 

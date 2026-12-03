@@ -13,11 +13,9 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	cryptoutilIdentityAuthz "cryptoutil/internal/apps/identity-authz/server/apis"
 	cryptoutilIdentityConfig "cryptoutil/internal/apps/identity/config"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
-	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -59,12 +57,17 @@ func newClientRotationErrorTestFixture(t *testing.T) (*cryptoutilIdentityReposit
 		RefreshTokenLifetime: cryptoutilSharedMagic.IMDefaultSessionAbsoluteMax,
 		IDTokenLifetime:      cryptoutilSharedMagic.IMDefaultSessionTimeout,
 	}
-	service := cryptoutilIdentityAuthz.NewService(&cryptoutilIdentityConfig.Config{Tokens: tokenConfig}, repoFactory, nil)
+	service := newTestServiceWithFastPasswordHashing(
+		t,
+		&cryptoutilIdentityConfig.Config{Tokens: tokenConfig},
+		repoFactory,
+		nil,
+	)
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	service.RegisterRoutes(app)
 
 	originalSecret := "rotation-test-secret-" + googleUuid.Must(googleUuid.NewV7()).String()
-	hashedSecret, err := cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic(originalSecret)
+	hashedSecret, err := fastClientSecretHash(originalSecret)
 	require.NoError(t, err)
 
 	client := &cryptoutilIdentityDomain.Client{

@@ -37,7 +37,7 @@ func TestNewPBKDF2Hasher(t *testing.T) {
 func TestPBKDF2Hasher_HashLowEntropyNonDeterministic(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 
 	tests := []struct {
 		name      string
@@ -89,7 +89,7 @@ func TestPBKDF2Hasher_HashLowEntropyNonDeterministic(t *testing.T) {
 				testify.Len(t, parts, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries, "Hash should have 5 parts: empty$$"+cryptoutilSharedMagic.PBKDF2DefaultHashName+"$iterations$salt$hash")
 				testify.Equal(t, "", parts[0], "First part should be empty (leading $)")
 				testify.Equal(t, cryptoutilSharedMagic.PBKDF2DefaultHashName, parts[1], "Second part should be 'pbkdf2-sha256'")
-				testify.Equal(t, "100000", parts[2], "Iterations should be 100000")
+				testify.Equal(t, "1", parts[2], "Fast test hasher should use one iteration")
 
 				// Verify salt is base64-encoded 16 bytes (128 bits).
 				saltBytes, err := base64.RawStdEncoding.DecodeString(parts[3])
@@ -112,7 +112,7 @@ func TestPBKDF2Hasher_HashLowEntropyNonDeterministic(t *testing.T) {
 func TestPBKDF2Hasher_HashUniqueness(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 	password := "SamePassword123"
 
 	// Generate two hashes for the same password.
@@ -139,7 +139,7 @@ func TestPBKDF2Hasher_HashUniqueness(t *testing.T) {
 func TestPBKDF2Hasher_CompareSecret(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 
 	// Generate hash for test password.
 	password := "CorrectPassword123"
@@ -247,7 +247,7 @@ func TestPBKDF2Hasher_CompareSecret(t *testing.T) {
 func TestPBKDF2Hasher_CompareSecret_ConstantTime(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 
 	// Generate hash for test password.
 	password := "SecretPassword123"
@@ -309,7 +309,7 @@ func TestPBKDF2Hasher_FIPS140_3Compliance(t *testing.T) {
 func TestPBKDF2Hasher_SaltRandomness(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 
 	// Generate 100 hashes and collect salts.
 	salts := make(map[string]bool)
@@ -336,7 +336,7 @@ func TestPBKDF2Hasher_SaltRandomness(t *testing.T) {
 func TestPBKDF2Hasher_EdgeCases(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 
 	tests := []struct {
 		name      string
@@ -392,7 +392,7 @@ func TestPBKDF2Hasher_EdgeCases(t *testing.T) {
 func TestPBKDF2Hasher_CompareSecret_VectorTests(t *testing.T) {
 	t.Parallel()
 
-	hasher := cryptoutilIdentityClientAuth.NewPBKDF2Hasher()
+	hasher := cryptoutilIdentityClientAuth.ExportedNewFastPBKDF2Hasher()
 
 	// Generate known test vector: hash password "TestVector123" with known salt.
 	password := "TestVector123"

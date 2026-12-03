@@ -28,7 +28,6 @@ import (
 	"gorm.io/gorm"
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 )
 
 const (
@@ -44,12 +43,33 @@ const (
 
 // TOTPService provides TOTP MFA operations.
 type TOTPService struct {
-	db *gorm.DB
+	db               *gorm.DB
+	hashPasswordFn   func(string) (string, error)
+	verifyPasswordFn func(string, string) (bool, bool, error)
 }
 
 // NewTOTPService creates a new TOTP service.
 func NewTOTPService(db *gorm.DB) *TOTPService {
-	return &TOTPService{db: db}
+	hashing := defaultPasswordHashingFunctions()
+
+	return &TOTPService{
+		db:               db,
+		hashPasswordFn:   hashing.Hash,
+		verifyPasswordFn: hashing.Verify,
+	}
+}
+
+// NewTOTPServiceWithPasswordHashing creates a TOTP service with injected password hashing functions.
+func NewTOTPServiceWithPasswordHashing(db *gorm.DB, hashing PasswordHashingFunctions) (*TOTPService, error) {
+	if err := hashing.validate(); err != nil {
+		return nil, err
+	}
+
+	return &TOTPService{
+		db:               db,
+		hashPasswordFn:   hashing.Hash,
+		verifyPasswordFn: hashing.Verify,
+	}, nil
 }
 
 // EnrollTOTP enrolls a user in TOTP MFA.
@@ -182,7 +202,7 @@ func (s *TOTPService) GenerateBackupCodes(ctx context.Context, userID googleUuid
 		plaintextCodes[i] = plaintext
 
 		// Hash code with SHA-256.
-		hashed, err := cryptoutilSharedCryptoPassword.HashPassword(plaintext)
+		hashed, err := s.hashPasswordFn(plaintext)
 		if err != nil {
 			return nil, fmt.Errorf("failed to hash backup code: %w", err)
 		}
@@ -212,7 +232,7 @@ func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID googleUuid.UU
 	}
 
 	for i := range backupCodes {
-		match, _, err := cryptoutilSharedCryptoPassword.VerifyPassword(code, backupCodes[i].CodeHash)
+		match, _, err := s.verifyPasswordFn(code, backupCodes[i].CodeHash)
 		if err == nil && match {
 			now := time.Now().UTC()
 			backupCodes[i].Used = true

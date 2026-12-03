@@ -3,6 +3,7 @@ package apis
 
 import (
 	"context"
+	"reflect"
 	"testing"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -41,4 +42,9 @@ func TestNewService(t *testing.T) {
 	require.NotNil(t, service.tokenSvc)
 	require.NotNil(t, service.authProfiles)
 	require.NotNil(t, service.templates)
+	require.Equal(
+		t,
+		reflect.ValueOf(GenerateClientSecret).Pointer(),
+		reflect.ValueOf(service.generateClientSecretFn).Pointer(),
+	)
 }

@@ -15,6 +15,7 @@ import (
 	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
 	cryptoutilIdentityRotation "cryptoutil/internal/apps/identity/rotation"
+	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 )
 
 // TokenService defines the token operations required by the authorization API.
@@ -27,13 +28,15 @@ type TokenService interface {
 
 // Service provides OAuth 2.1 authorization server functionality.
 type Service struct {
-	config          *cryptoutilIdentityConfig.Config
-	repoFactory     *cryptoutilIdentityRepository.RepositoryFactory
-	tokenSvc        TokenService
-	clientAuth      *cryptoutilIdentityClientAuth.Registry
-	authReqStore    AuthorizationRequestStore
-	emailOTPService *cryptoutilIdentityMfa.EmailOTPService
-	totpService     *cryptoutilIdentityMfa.TOTPService
+	config              *cryptoutilIdentityConfig.Config
+	repoFactory         *cryptoutilIdentityRepository.RepositoryFactory
+	tokenSvc            TokenService
+	clientAuth          *cryptoutilIdentityClientAuth.Registry
+	authReqStore        AuthorizationRequestStore
+	emailOTPService     *cryptoutilIdentityMfa.EmailOTPService
+	totpService         *cryptoutilIdentityMfa.TOTPService
+	recoveryCodeService *cryptoutilIdentityMfa.RecoveryCodeService
+	hashClientSecretFn  func(string) (string, error)
 }
 
 // NewService creates a new authorization server service.
@@ -56,15 +59,18 @@ func NewService(
 
 	// Create TOTP service.
 	totpService := cryptoutilIdentityMfa.NewTOTPService(repoFactory.DB())
+	recoveryCodeService := cryptoutilIdentityMfa.NewRecoveryCodeService(repoFactory.RecoveryCodeRepository())
 
 	return &Service{
-		config:          config,
-		repoFactory:     repoFactory,
-		tokenSvc:        tokenSvc,
-		clientAuth:      cryptoutilIdentityClientAuth.NewRegistry(repoFactory, config, rotationService),
-		authReqStore:    NewInMemoryAuthorizationRequestStore(),
-		emailOTPService: emailOTPService,
-		totpService:     totpService,
+		config:              config,
+		repoFactory:         repoFactory,
+		tokenSvc:            tokenSvc,
+		clientAuth:          cryptoutilIdentityClientAuth.NewRegistry(repoFactory, config, rotationService),
+		authReqStore:        NewInMemoryAuthorizationRequestStore(),
+		emailOTPService:     emailOTPService,
+		totpService:         totpService,
+		recoveryCodeService: recoveryCodeService,
+		hashClientSecretFn:  cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic,
 	}
 }
 

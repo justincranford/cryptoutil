@@ -19,7 +19,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	cryptoutilIdentityAuthz "cryptoutil/internal/apps/identity-authz/server/apis"
 	cryptoutilIdentityConfig "cryptoutil/internal/apps/identity/config"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
@@ -57,7 +56,7 @@ func newTOTPIntegrationTestApp(t *testing.T) (*gorm.DB, *fiber.App) {
 	t.Helper()
 
 	config, repoFactory := createTOTPIntegrationTestDependencies(t)
-	service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	require.NotNil(t, service, "AuthZ service should not be nil")
 
 	app := fiber.New()

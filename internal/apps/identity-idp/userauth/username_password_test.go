@@ -119,7 +119,7 @@ func TestUsernamePasswordAuthenticator_NewAuthenticator(t *testing.T) {
 	challengeStore := cryptoutilIdentityIdpUserauth.NewInMemoryChallengeStore()
 	userStore := newMockUserStore()
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 	require.NotNil(t, auth, "NewUsernamePasswordAuthenticator should return non-nil authenticator")
 }
 
@@ -131,7 +131,7 @@ func TestUsernamePasswordAuthenticator_Method(t *testing.T) {
 	challengeStore := cryptoutilIdentityIdpUserauth.NewInMemoryChallengeStore()
 	userStore := newMockUserStore()
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 	require.Equal(t, cryptoutilSharedMagic.AuthMethodUsernamePassword, auth.Method(), "Method should return correct identifier")
 }
 
@@ -184,7 +184,7 @@ func TestUsernamePasswordAuthenticator_HashPassword(t *testing.T) {
 			credStore := newMockPasswordCredentialStore()
 			challengeStore := cryptoutilIdentityIdpUserauth.NewInMemoryChallengeStore()
 			userStore := newMockUserStore()
-			auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+			auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 			hash, err := auth.HashPassword(tc.password)
 			if tc.wantErr {
@@ -236,7 +236,7 @@ func TestUsernamePasswordAuthenticator_ValidatePassword(t *testing.T) {
 			credStore := newMockPasswordCredentialStore()
 			challengeStore := cryptoutilIdentityIdpUserauth.NewInMemoryChallengeStore()
 			userStore := newMockUserStore()
-			auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+			auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 			err := auth.ValidatePassword(tc.password)
 			if tc.wantErr {
@@ -269,7 +269,7 @@ func TestUsernamePasswordAuthenticator_InitiateAuth(t *testing.T) {
 	}
 	userStore.AddUser(testUser)
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	challenge, err := auth.InitiateAuth(ctx, userID.String())
 	require.NoError(t, err, "InitiateAuth should succeed")
@@ -286,7 +286,7 @@ func TestUsernamePasswordAuthenticator_InitiateAuthUserNotFound(t *testing.T) {
 	credStore := newMockPasswordCredentialStore()
 	challengeStore := cryptoutilIdentityIdpUserauth.NewInMemoryChallengeStore()
 	userStore := newMockUserStore()
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	nonExistentID, err := googleUuid.NewV7()
 	require.NoError(t, err, "NewV7 should succeed")
@@ -316,7 +316,7 @@ func TestUsernamePasswordAuthenticator_InitiateAuthDisabledUser(t *testing.T) {
 	}
 	userStore.AddUser(disabledUser)
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	challenge, err := auth.InitiateAuth(ctx, userID.String())
 	require.Error(t, err, "InitiateAuth should fail for disabled user")
@@ -343,7 +343,7 @@ func TestUsernamePasswordAuthenticator_InitiateAuthLockedUser(t *testing.T) {
 	}
 	userStore.AddUser(lockedUser)
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	challenge, err := auth.InitiateAuth(ctx, userID.String())
 	require.Error(t, err, "InitiateAuth should fail for locked user")

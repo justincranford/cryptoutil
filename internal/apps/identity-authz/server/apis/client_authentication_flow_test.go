@@ -225,8 +225,6 @@ func createClientAuthFlowTestClient(
 	clientUUID, err := googleUuid.NewV7()
 	require.NoError(t, err, "Failed to generate client UUID")
 
-	// Generate proper PBKDF2 hash for "test-secret" using cryptoutilCrypto.HashSecretPBKDF2
-	// Format: $pbkdf2-sha256$iterations$base64(salt)$base64(hash)
 	hashedSecret, err := cryptoutilSharedCryptoHash.HashSecretPBKDF2(testTestSecret)
 	require.NoError(t, err, "Failed to hash client secret")
 

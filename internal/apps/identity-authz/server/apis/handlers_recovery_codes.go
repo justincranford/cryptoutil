@@ -11,7 +11,6 @@ import (
 	googleUuid "github.com/google/uuid"
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
-	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -88,9 +87,7 @@ func (s *Service) handleGenerateRecoveryCodes(c *fiber.Ctx) error {
 	}
 
 	// Generate recovery codes.
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(s.repoFactory.RecoveryCodeRepository())
-
-	codes, err := service.GenerateForUser(c.Context(), userID, cryptoutilSharedMagic.DefaultRecoveryCodeCount)
+	codes, err := s.recoveryCodeService.GenerateForUser(c.Context(), userID, cryptoutilSharedMagic.DefaultRecoveryCodeCount)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			cryptoutilSharedMagic.StringError: cryptoutilSharedMagic.ErrorServerError,
@@ -127,9 +124,7 @@ func (s *Service) handleGetRecoveryCodeCount(c *fiber.Ctx) error {
 	}
 
 	// Get remaining count.
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(s.repoFactory.RecoveryCodeRepository())
-
-	remaining, err := service.GetRemainingCount(c.Context(), userID)
+	remaining, err := s.recoveryCodeService.GetRemainingCount(c.Context(), userID)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			cryptoutilSharedMagic.StringError: cryptoutilSharedMagic.ErrorServerError,
@@ -188,9 +183,7 @@ func (s *Service) handleRegenerateRecoveryCodes(c *fiber.Ctx) error {
 	}
 
 	// Regenerate recovery codes.
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(s.repoFactory.RecoveryCodeRepository())
-
-	codes, err := service.RegenerateForUser(c.Context(), userID, cryptoutilSharedMagic.DefaultRecoveryCodeCount)
+	codes, err := s.recoveryCodeService.RegenerateForUser(c.Context(), userID, cryptoutilSharedMagic.DefaultRecoveryCodeCount)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			cryptoutilSharedMagic.StringError: cryptoutilSharedMagic.ErrorServerError,
@@ -246,9 +239,7 @@ func (s *Service) handleVerifyRecoveryCode(c *fiber.Ctx) error {
 	}
 
 	// Verify recovery code.
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(s.repoFactory.RecoveryCodeRepository())
-
-	err = service.Verify(c.Context(), userID, req.Code)
+	err = s.recoveryCodeService.Verify(c.Context(), userID, req.Code)
 	if err != nil {
 		if errors.Is(err, cryptoutilIdentityAppErr.ErrRecoveryCodeNotFound) {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{

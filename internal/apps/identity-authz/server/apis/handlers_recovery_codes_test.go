@@ -24,7 +24,7 @@ func TestHandleGenerateRecoveryCodes_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -45,7 +45,7 @@ func TestHandleGenerateRecoveryCodes_MissingUserID(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -73,7 +73,7 @@ func TestHandleGenerateRecoveryCodes_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -116,7 +116,7 @@ func TestRecoveryCodeHandlers_UnknownUsers(t *testing.T) {
 				require.NoError(t, repoFactory.Close())
 			})
 
-			service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+			service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 			app := fiber.New(fiber.Config{DisableStartupMessage: true})
 			service.RegisterRoutes(app)
 
@@ -185,7 +185,7 @@ func TestRecoveryCodeHandlers_StorageFailures(t *testing.T) {
 			}
 			require.NoError(t, repoFactory.UserRepository().Create(t.Context(), user))
 
-			service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+			service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 			app := fiber.New(fiber.Config{DisableStartupMessage: true})
 			service.RegisterRoutes(app)
 
@@ -250,7 +250,7 @@ func TestRecoveryCodeHandlers_UserRepositoryFailures(t *testing.T) {
 
 			require.NoError(t, repoFactory.DB().Migrator().DropTable(&cryptoutilIdentityDomain.User{}))
 
-			service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+			service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 			app := fiber.New(fiber.Config{DisableStartupMessage: true})
 			service.RegisterRoutes(app)
 
@@ -282,7 +282,7 @@ func TestHandleGetRecoveryCodeCount_MissingUserIDQueryParam(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -302,7 +302,7 @@ func TestHandleGetRecoveryCodeCount_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -324,7 +324,7 @@ func TestHandleRegenerateRecoveryCodes_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -345,7 +345,7 @@ func TestHandleRegenerateRecoveryCodes_MissingUserID(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -373,7 +373,7 @@ func TestHandleRegenerateRecoveryCodes_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -403,7 +403,7 @@ func TestHandleVerifyRecoveryCode_InvalidBody(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -424,7 +424,7 @@ func TestHandleVerifyRecoveryCode_MissingCode(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -452,7 +452,7 @@ func TestHandleVerifyRecoveryCode_MissingUserID(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 
@@ -481,7 +481,7 @@ func TestHandleVerifyRecoveryCode_InvalidUserIDFormat(t *testing.T) {
 	config := createTokenTestConfig(t)
 	repoFactory := createTokenTestRepoFactory(t)
 
-	svc := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	svc := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New()
 	svc.RegisterRoutes(app)
 

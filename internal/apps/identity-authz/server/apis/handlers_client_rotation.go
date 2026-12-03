@@ -14,7 +14,6 @@ import (
 	fiber "github.com/gofiber/fiber/v2"
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
-	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -74,7 +73,7 @@ func (s *Service) handleClientSecretRotation(c *fiber.Ctx) error {
 	newSecretPlaintext := base64.URLEncoding.EncodeToString(secretBytes)
 
 	// Hash the new secret using PBKDF2-HMAC-SHA256 (FIPS-approved).
-	hashedSecret, err := cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic(newSecretPlaintext)
+	hashedSecret, err := s.hashClientSecretFn(newSecretPlaintext)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			cryptoutilSharedMagic.StringError: cryptoutilSharedMagic.ErrorServerError,

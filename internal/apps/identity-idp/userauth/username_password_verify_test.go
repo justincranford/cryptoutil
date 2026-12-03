@@ -15,7 +15,6 @@ import (
 
 	cryptoutilIdentityIdpUserauth "cryptoutil/internal/apps/identity-idp/userauth"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 )
 
 func TestUsernamePasswordAuthenticator_VerifyAuth(t *testing.T) {
@@ -37,11 +36,11 @@ func TestUsernamePasswordAuthenticator_VerifyAuth(t *testing.T) {
 	}
 	userStore.AddUser(testUser)
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash password with PBKDF2 (FIPS-compliant).
 	password := "SecurePassword123!"
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword(password)
+	hash, err := fastHashPassword(password)
 	require.NoError(t, err, "HashPassword should succeed")
 
 	err = credStore.StoreCredential(ctx, userID.String(), []byte(hash))
@@ -77,10 +76,10 @@ func TestUsernamePasswordAuthenticator_VerifyAuthWrongPassword(t *testing.T) {
 	}
 	userStore.AddUser(testUser)
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash password with PBKDF2 (FIPS-compliant).
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword(testCorrectPassword)
+	hash, err := fastHashPassword(testCorrectPassword)
 	require.NoError(t, err, "HashPassword should succeed")
 
 	err = credStore.StoreCredential(ctx, userID.String(), []byte(hash))
@@ -116,7 +115,7 @@ func TestUsernamePasswordAuthenticator_VerifyAuthEmptyPassword(t *testing.T) {
 	}
 	userStore.AddUser(testUser)
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash and store password.
 	hash, err := auth.HashPassword(testValidPassword123)
@@ -139,7 +138,7 @@ func TestUsernamePasswordAuthenticator_VerifyAuthEmptyPassword(t *testing.T) {
 func TestUsernamePasswordAuthenticator_VerifyAuthErrorPaths(t *testing.T) {
 	t.Parallel()
 
-	validHash, err := cryptoutilSharedCryptoPassword.HashPassword(testOldPassword)
+	validHash, err := fastHashPassword(testOldPassword)
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -206,7 +205,7 @@ func TestUsernamePasswordAuthenticator_VerifyAuthErrorPaths(t *testing.T) {
 
 			require.NoError(t, credentialStore.StoreCredential(ctx, userID.String(), credentialHash))
 
-			authenticator := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credentialStore, challengeStore, userStore, nil, false)
+			authenticator := newTestUsernamePasswordAuthenticator(t, credentialStore, challengeStore, userStore)
 			user, err := authenticator.VerifyAuth(ctx, challengeID, testOldPassword)
 			require.Error(t, err)
 			require.Nil(t, user)
@@ -226,11 +225,11 @@ func TestUsernamePasswordAuthenticator_UpdatePassword(t *testing.T) {
 	userID, err := googleUuid.NewV7()
 	require.NoError(t, err, "NewV7 should succeed")
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash and store initial password using PBKDF2 (FIPS-compliant).
 	oldPassword := testOldPassword
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword(oldPassword)
+	hash, err := fastHashPassword(oldPassword)
 	require.NoError(t, err, "HashPassword should succeed")
 
 	err = credStore.StoreCredential(ctx, userID.String(), []byte(hash))
@@ -248,9 +247,9 @@ func TestUsernamePasswordAuthenticator_UpdatePasswordSamePassword(t *testing.T) 
 	ctx := context.Background()
 	credStore := newMockPasswordCredentialStore()
 	userID := googleUuid.Must(googleUuid.NewV7())
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, nil, nil, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, nil, nil)
 
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword(testOldPassword)
+	hash, err := fastHashPassword(testOldPassword)
 	require.NoError(t, err)
 	require.NoError(t, credStore.StoreCredential(ctx, userID.String(), []byte(hash)))
 
@@ -274,10 +273,10 @@ func TestUsernamePasswordAuthenticator_UpdatePasswordWrongOld(t *testing.T) {
 	userID, err := googleUuid.NewV7()
 	require.NoError(t, err, "NewV7 should succeed")
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash and store initial password using PBKDF2 (FIPS-compliant).
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword("CorrectOldPassword123!")
+	hash, err := fastHashPassword("CorrectOldPassword123!")
 	require.NoError(t, err, "HashPassword should succeed")
 
 	err = credStore.StoreCredential(ctx, userID.String(), []byte(hash))
@@ -301,11 +300,11 @@ func TestUsernamePasswordAuthenticator_UpdatePasswordInvalidNew(t *testing.T) {
 	userID, err := googleUuid.NewV7()
 	require.NoError(t, err, "NewV7 should succeed")
 
-	auth := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credStore, challengeStore, userStore, nil, false)
+	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash and store initial password using PBKDF2 (FIPS-compliant).
 	oldPassword := testOldPassword
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword(oldPassword)
+	hash, err := fastHashPassword(oldPassword)
 	require.NoError(t, err, "HashPassword should succeed")
 
 	err = credStore.StoreCredential(ctx, userID.String(), []byte(hash))
@@ -343,7 +342,7 @@ func TestUsernamePasswordAuthenticator_UpdatePasswordErrorPaths(t *testing.T) {
 
 			storedHash := tc.credential
 			if storedHash == nil {
-				hash, err := cryptoutilSharedCryptoPassword.HashPassword(testOldPassword)
+				hash, err := fastHashPassword(testOldPassword)
 				require.NoError(t, err)
 
 				storedHash = []byte(hash)
@@ -356,7 +355,7 @@ func TestUsernamePasswordAuthenticator_UpdatePasswordErrorPaths(t *testing.T) {
 			credentialStore.getErr = tc.credentialGet
 			credentialStore.updateErr = tc.credentialPut
 
-			authenticator := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credentialStore, challengeStore, userStore, nil, false)
+			authenticator := newTestUsernamePasswordAuthenticator(t, credentialStore, challengeStore, userStore)
 			err := authenticator.UpdatePassword(ctx, userID.String(), testOldPassword, testNewPassword)
 			require.Error(t, err)
 		})

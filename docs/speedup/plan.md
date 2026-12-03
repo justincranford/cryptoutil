@@ -1,0 +1,82 @@
+# Test Speedup — Plan
+
+**Status**: Phase 2 complete; remaining phases pending.
+
+**Created**: 2026-12-03
+**Last Updated**: 2026-12-03
+
+## Problem
+
+Unit test runtime is far over budget. The diagnosis is in [REPORT.md](REPORT.md):
+
+- 597 tests take ≥1s of active time, 3,502s in total.
+- 23 packages take over 15s.
+- Package wall times vary up to 3.7× between runs on the Windows host.
+
+## Approach
+
+Fix one category at a time with a repo-wide sweep, not package by package:
+
+1. Prefer seams: hashers, clocks, sleeps, fs.FS, subprocesses, stdio, env and DB/container factories.
+2. Use parameterized happy/sad tables.
+3. Sequence async tests deterministically, not with sleeps.
+4. Lock each category in with a fitness linter.
+
+## Budget
+
+- Linux CI is the platform of record: <15s per package, <180s for the full unit suite.
+- Unit tests: <1s active time each.
+- Windows timings are informational only, measured per test from `go test -json`.
+
+## Phases
+
+### Phase 1: Measurement Baseline and Environment (E1/E2)
+
+Re-run the E1 stall packages in isolation. Record a baseline of per-test active time from `-json`, with evidence under `test-output/speedup/`.
+
+### Phase 2: PBKDF2 Hash Seam Sweep (C1)
+
+Inject hash/verify functions into MFA, clientauth, secret rotation, authz client rotation, and IDP username/password and client-secret paths. Tests use fast hashers; production wiring remains covered.
+
+### Phase 3: Crypto Fixture Sweep (C3/C2)
+
+- Use the TLS stub generator for structural tests.
+- Share CA/leaf material and RSA keys from TestMain.
+- Probability-gate 3072/4096-bit keys.
+
+### Phase 4: Filesystem and Process Seams (I1/I2/I3)
+
+- Use `fs.FS`/`fstest.MapFS` tables and remove `os.Chdir`.
+- Add a `goListFn` seam.
+- Use `internalMain` stdio/env injection.
+
+### Phase 5: Time and Server Fixes (T1–T4)
+
+- Add retry/delay and clock seams.
+- Sequence async tests with channels instead of sleeps.
+- Use Fiber `app.Test`, TestMain-shared servers and a cached OpenAPI spec.
+
+### Phase 6: Database Fixes (D1/D2)
+
+- Use the `provisionDatabaseInternal` stubs.
+- Move PostgreSQL-specific sharding tests behind the `e2e` tag.
+- Share a TestMain SQLite DB per package.
+
+### Phase 7: Magic-Constant Semantic Sweep (S3)
+
+Replace misused constants with semantic constants.
+
+### Phase 8: Regression Fitness Linters (X)
+
+Add the new linters and tighten the existing ones as listed in REPORT.md §4 X.
+
+### Phase 9: Final Re-measure Against Budget
+
+Run the full suite with `-json` on Linux CI and Windows, and compare against the Phase 1 baseline.
+
+## Acceptance Criteria
+
+- Every package <15s on Linux CI; full unit suite <180s.
+- No unit test ≥1s active time without an `integration`/`e2e` tag or a documented exception.
+- Coverage and mutation thresholds are unchanged.
+- The new linters pass on the repository.

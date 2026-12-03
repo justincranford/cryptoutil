@@ -7,6 +7,7 @@ package userauth
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"fmt"
 	"time"
 
@@ -53,6 +54,8 @@ type UsernamePasswordAuthenticator struct {
 	requireHardware  bool                   // Whether to require hardware authentication.
 	lockoutThreshold int                    // Failed login attempts before lockout.
 	lockoutDuration  time.Duration          // Duration of account lockout.
+	hashPasswordFn   func(string) (string, error)
+	verifyPasswordFn func(string, string) (bool, bool, error)
 }
 
 // NewUsernamePasswordAuthenticator creates a new username/password authenticator.
@@ -71,6 +74,32 @@ func NewUsernamePasswordAuthenticator(
 		requireHardware:  requireHardware,
 		lockoutThreshold: cryptoutilSharedMagic.MaxOTPAttempts,
 		lockoutDuration:  cryptoutilSharedMagic.DefaultOTPLockout,
+		hashPasswordFn:   cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic,
+		verifyPasswordFn: cryptoutilSharedCryptoPassword.VerifyPassword,
+	}
+}
+
+// NewUsernamePasswordAuthenticatorWithPasswordHashing creates an authenticator with injected hash functions.
+func NewUsernamePasswordAuthenticatorWithPasswordHashing(
+	credentialStore PasswordCredentialStore,
+	challengeStore ChallengeStore,
+	userStore UserStore,
+	hsm HardwareSecurityModule,
+	requireHardware bool,
+	hashPasswordFn func(string) (string, error),
+	verifyPasswordFn func(string, string) (bool, bool, error),
+) (*UsernamePasswordAuthenticator, error) {
+	switch {
+	case hashPasswordFn == nil:
+		return nil, errors.New("password hash function is nil")
+	case verifyPasswordFn == nil:
+		return nil, errors.New("password verify function is nil")
+	default:
+		authenticator := NewUsernamePasswordAuthenticator(credentialStore, challengeStore, userStore, hsm, requireHardware)
+		authenticator.hashPasswordFn = hashPasswordFn
+		authenticator.verifyPasswordFn = verifyPasswordFn
+
+		return authenticator, nil
 	}
 }
 
@@ -166,7 +195,7 @@ func (u *UsernamePasswordAuthenticator) VerifyAuth(ctx context.Context, challeng
 	}
 
 	// Verify password.
-	match, _, err := cryptoutilSharedCryptoPassword.VerifyPassword(password, string(passwordHash))
+	match, _, err := u.verifyPasswordFn(password, string(passwordHash))
 	if err != nil || !match {
 		// Note: Failed attempt tracking would be implemented here if User model had those fields.
 		// For now, just return error.
@@ -201,7 +230,7 @@ func (u *UsernamePasswordAuthenticator) HashPassword(password string) ([]byte, e
 		return nil, fmt.Errorf("password too long (maximum %d characters)", cryptoutilSharedMagic.MaxPasswordLength)
 	}
 
-	hash, err := cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic(password)
+	hash, err := u.hashPasswordFn(password)
 	if err != nil {
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
@@ -237,7 +266,7 @@ func (u *UsernamePasswordAuthenticator) UpdatePassword(ctx context.Context, user
 	}
 
 	// Verify old password (supports legacy and PBKDF2 hashes).
-	match, _, err := cryptoutilSharedCryptoPassword.VerifyPassword(oldPassword, string(currentHash))
+	match, _, err := u.verifyPasswordFn(oldPassword, string(currentHash))
 	if err != nil {
 		return fmt.Errorf("password verification failed: %w", err)
 	}
@@ -251,7 +280,7 @@ func (u *UsernamePasswordAuthenticator) UpdatePassword(ctx context.Context, user
 	}
 
 	// Hash new password (always uses PBKDF2).
-	newHashStr, err := cryptoutilSharedCryptoPassword.HashPassword(newPassword)
+	newHashStr, err := u.hashPasswordFn(newPassword)
 	if err != nil {
 		return fmt.Errorf("failed to hash password: %w", err)
 	}

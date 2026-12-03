@@ -16,13 +16,15 @@ import (
 
 // PostAuthenticator implements form-encoded POST authentication for OAuth 2.1 clients.
 type PostAuthenticator struct {
-	clientRepo cryptoutilIdentityRepository.ClientRepository
+	clientRepo     cryptoutilIdentityRepository.ClientRepository
+	verifySecretFn func(string, string) (bool, error)
 }
 
 // NewPostAuthenticator creates a new PostAuthenticator.
 func NewPostAuthenticator(clientRepo cryptoutilIdentityRepository.ClientRepository) *PostAuthenticator {
 	return &PostAuthenticator{
-		clientRepo: clientRepo,
+		clientRepo:     clientRepo,
+		verifySecretFn: cryptoutilSharedCryptoDigests.VerifySecret,
 	}
 }
 
@@ -49,7 +51,7 @@ func (p *PostAuthenticator) Authenticate(ctx context.Context, clientID, credenti
 	// Validate client secret using PBKDF2-HMAC-SHA256 hash comparison.
 	// Use cryptoutilCrypto.VerifySecret (format: pbkdf2$iter$salt$hash) instead of
 	// clientauth.CompareSecret (format: salt:hash).
-	match, err := cryptoutilSharedCryptoDigests.VerifySecret(client.ClientSecret, clientSecret)
+	match, err := p.verifySecretFn(client.ClientSecret, clientSecret)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compare client secret: %w", err)
 	}

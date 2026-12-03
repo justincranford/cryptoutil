@@ -1,0 +1,35 @@
+# Test Speedup — Lessons
+
+**Status**: Phase 2 complete; remaining phases pending.
+
+**Created**: 2026-12-03
+**Last Updated**: 2026-12-03
+
+## Diagnosis Lessons
+
+- Package wall time on Windows is unreliable: the same packages varied 3.7× between runs. Use per-test active time from `go test -json`.
+- Active time = `Elapsed` minus pause/cont intervals. Pass-event timestamps of parallel tests are late and inflate totals.
+- Many trivial tests finishing in the same window indicates a machine-wide stall, not slow test logic.
+- Seams often exist already but tests bypass them; check for existing seams before adding new ones.
+
+## Phase 1: Measurement Baseline and Environment (E1/E2)
+
+## Phase 2: PBKDF2 Hash Seam Sweep (C1)
+
+- Reuse injected services from API handlers; constructing a default service inside each request bypasses test hash seams.
+- Keep production hashing covered by explicit wiring tests while using fast test hashers for behavior tests.
+- Preserve per-hash salt uniqueness in test hashers when tests share a database with unique hash constraints.
+
+## Phase 3: Crypto Fixture Sweep (C3/C2)
+
+## Phase 4: Filesystem and Process Seams (I1/I2/I3)
+
+## Phase 5: Time and Server Fixes (T1–T4)
+
+## Phase 6: Database Fixes (D1/D2)
+
+## Phase 7: Magic-Constant Semantic Sweep (S3)
+
+## Phase 8: Regression Fitness Linters (X)
+
+## Phase 9: Final Re-measure Against Budget

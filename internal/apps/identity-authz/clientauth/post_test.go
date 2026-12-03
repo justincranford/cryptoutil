@@ -13,7 +13,6 @@ import (
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
-	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -32,8 +31,7 @@ func TestPostAuthenticator_Authenticate(t *testing.T) {
 	testClientSecret := "test-client-secret"
 	testClientIDUUID := googleUuid.New()
 
-	// Hash the client secret for storage using PBKDF2 (format: pbkdf2$iter$salt$hash).
-	hashedSecret, err := cryptoutilSharedCryptoHash.HashSecretPBKDF2(testClientSecret)
+	hashedSecret, err := fastSecretHashForTest(testClientSecret)
 	require.NoError(t, err)
 
 	repo := &mockClientRepo{
@@ -57,6 +55,7 @@ func TestPostAuthenticator_Authenticate(t *testing.T) {
 	}
 
 	auth := NewPostAuthenticator(repo)
+	auth.verifySecretFn = fastSecretVerifyForTest
 
 	tests := []struct {
 		name        string

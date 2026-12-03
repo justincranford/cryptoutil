@@ -18,13 +18,15 @@ import (
 
 // BasicAuthenticator implements HTTP Basic authentication for OAuth 2.1 clients.
 type BasicAuthenticator struct {
-	clientRepo cryptoutilIdentityRepository.ClientRepository
+	clientRepo     cryptoutilIdentityRepository.ClientRepository
+	verifySecretFn func(string, string) (bool, error)
 }
 
 // NewBasicAuthenticator creates a new BasicAuthenticator.
 func NewBasicAuthenticator(clientRepo cryptoutilIdentityRepository.ClientRepository) *BasicAuthenticator {
 	return &BasicAuthenticator{
-		clientRepo: clientRepo,
+		clientRepo:     clientRepo,
+		verifySecretFn: cryptoutilSharedCryptoDigests.VerifySecret,
 	}
 }
 
@@ -52,7 +54,7 @@ func (b *BasicAuthenticator) Authenticate(ctx context.Context, clientID, credent
 	// Validate client secret using PBKDF2-HMAC-SHA256 hash comparison.
 	// Use cryptoutilCrypto.VerifySecret (format: pbkdf2$iter$salt$hash) instead of
 	// clientauth.CompareSecret (format: salt:hash).
-	match, err := cryptoutilSharedCryptoDigests.VerifySecret(client.ClientSecret, clientSecret)
+	match, err := b.verifySecretFn(client.ClientSecret, clientSecret)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compare client secret: %w", err)
 	}

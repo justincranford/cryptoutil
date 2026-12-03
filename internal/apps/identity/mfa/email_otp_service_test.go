@@ -9,7 +9,6 @@ import (
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityEmail "cryptoutil/internal/apps/identity/email"
-	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -55,7 +54,7 @@ func TestEmailOTPService_SendOTP(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -90,7 +89,7 @@ func TestEmailOTPService_VerifyOTP_Success(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -121,7 +120,7 @@ func TestEmailOTPService_VerifyOTP_InvalidCode(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -142,7 +141,7 @@ func TestEmailOTPService_VerifyOTP_AlreadyUsed(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -172,7 +171,7 @@ func TestEmailOTPService_VerifyOTP_Expired(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()
@@ -206,7 +205,7 @@ func TestEmailOTPService_RateLimit(t *testing.T) {
 
 	repo := newMockEmailOTPRepository()
 	mockEmail := cryptoutilIdentityEmail.NewMockEmailService()
-	service := cryptoutilIdentityMfa.NewEmailOTPService(repo, mockEmail)
+	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
 	userID := googleUuid.New()

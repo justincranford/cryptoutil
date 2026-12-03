@@ -22,6 +22,14 @@ const (
 // The plaintext secret should be shown to the user ONCE and then discarded.
 // The hashed secret should be stored in the database.
 func GenerateClientSecret() (string, string, error) {
+	return generateClientSecret(cryptoutilIdentityClientAuth.HashLowEntropyNonDeterministic)
+}
+
+func generateClientSecret(hashSecretFn func(string) (string, error)) (string, string, error) {
+	if hashSecretFn == nil {
+		return "", "", fmt.Errorf("client secret hash function is nil")
+	}
+
 	// Generate 32 bytes of cryptographic randomness (256 bits).
 	secretBytes := make([]byte, clientSecretLength)
 	if _, err := crand.Read(secretBytes); err != nil {
@@ -32,7 +40,7 @@ func GenerateClientSecret() (string, string, error) {
 	plaintextSecret := base64.StdEncoding.EncodeToString(secretBytes)
 
 	// Hash the secret using PBKDF2-HMAC-SHA256 (FIPS 140-3 approved).
-	hashedSecret, err := cryptoutilIdentityClientAuth.HashLowEntropyNonDeterministic(plaintextSecret)
+	hashedSecret, err := hashSecretFn(plaintextSecret)
 	if err != nil {
 		return "", "", fmt.Errorf("failed to hash client secret: %w", err)
 	}

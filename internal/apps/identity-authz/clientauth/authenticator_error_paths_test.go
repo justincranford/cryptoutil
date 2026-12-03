@@ -13,7 +13,6 @@ import (
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
-	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -59,7 +58,7 @@ func TestBasicAndPostAuthenticators_RepositoryAndCredentialErrors(t *testing.T) 
 	t.Parallel()
 
 	repositoryErr := errors.New("repository unavailable")
-	validStoredSecret, err := cryptoutilSharedCryptoHash.HashSecretPBKDF2("provided-secret")
+	validStoredSecret, err := fastSecretHashForTest("provided-secret")
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -135,7 +134,9 @@ func TestBasicAndPostAuthenticators_RepositoryAndCredentialErrors(t *testing.T) 
 			}
 
 			basic := NewBasicAuthenticator(repository)
+			basic.verifySecretFn = fastSecretVerifyForTest
 			post := NewPostAuthenticator(repository)
+			post.verifySecretFn = fastSecretVerifyForTest
 
 			secret := tc.secret
 			if secret == "" {

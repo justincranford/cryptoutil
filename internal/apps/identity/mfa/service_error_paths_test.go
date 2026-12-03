@@ -12,7 +12,6 @@ import (
 
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 )
 
 const testLookupFailureCaseName = "lookup failure"
@@ -143,7 +142,7 @@ func TestEmailOTPService_ErrorPaths(t *testing.T) {
 			run: func(t *testing.T, service *cryptoutilIdentityMfa.EmailOTPService, repo *errorEmailOTPRepository, userID googleUuid.UUID) {
 				t.Helper()
 
-				hash, err := cryptoutilSharedCryptoPassword.HashPassword("123456")
+				hash, err := testPasswordHashingFunctions().Hash("123456")
 				require.NoError(t, err)
 
 				repo.otp.CodeHash = hash
@@ -157,7 +156,7 @@ func TestEmailOTPService_ErrorPaths(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			service := cryptoutilIdentityMfa.NewEmailOTPService(tc.repo, errorEmailService{err: tc.emailErr})
+			service := newTestEmailOTPService(t, tc.repo, errorEmailService{err: tc.emailErr})
 			tc.run(t, service, tc.repo, googleUuid.Must(googleUuid.NewV7()))
 		})
 	}
@@ -196,7 +195,7 @@ func TestRecoveryCodeService_ErrorPaths(t *testing.T) {
 			run: func(t *testing.T, service *cryptoutilIdentityMfa.RecoveryCodeService, userID googleUuid.UUID) {
 				t.Helper()
 
-				hash, err := cryptoutilSharedCryptoPassword.HashPassword("recovery-code")
+				hash, err := testPasswordHashingFunctions().Hash("recovery-code")
 				require.NoError(t, err)
 
 				serviceRepo := &errorRecoveryCodeRepository{
@@ -207,7 +206,7 @@ func TestRecoveryCodeService_ErrorPaths(t *testing.T) {
 						ExpiresAt: time.Now().UTC().Add(time.Hour),
 					}},
 				}
-				recoveryService := cryptoutilIdentityMfa.NewRecoveryCodeService(serviceRepo)
+				recoveryService := newTestRecoveryCodeService(t, serviceRepo)
 				require.ErrorContains(t, recoveryService.Verify(context.Background(), userID, "recovery-code"), "failed to mark recovery code as used")
 			},
 		},
@@ -239,7 +238,7 @@ func TestRecoveryCodeService_ErrorPaths(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			service := cryptoutilIdentityMfa.NewRecoveryCodeService(tc.repo)
+			service := newTestRecoveryCodeService(t, tc.repo)
 			tc.run(t, service, googleUuid.Must(googleUuid.NewV7()))
 		})
 	}

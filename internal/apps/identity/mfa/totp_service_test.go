@@ -4,10 +4,14 @@ package mfa
 import (
 	"context"
 	"encoding/base32"
+	"encoding/base64"
+	"errors"
 	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
+	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -33,7 +37,48 @@ func createTOTPTestService(t *testing.T) (*TOTPService, *gorm.DB) {
 
 	require.NoError(t, db.AutoMigrate(&TOTPSecret{}, &BackupCode{}))
 
-	return NewTOTPService(db), db
+	service := NewTOTPService(db)
+	service.hashPasswordFn = fastHashPassword
+	service.verifyPasswordFn = fastVerifyPassword
+
+	return service, db
+}
+
+func fastHashPassword(password string) (string, error) {
+	return "test$" + base64.RawStdEncoding.EncodeToString([]byte(password)), nil
+}
+
+func fastVerifyPassword(password, storedHash string) (bool, bool, error) {
+	if len(storedHash) < len("test$") || storedHash[:len("test$")] != "test$" {
+		return false, false, errors.New("invalid test hash")
+	}
+
+	return storedHash == "test$"+base64.RawStdEncoding.EncodeToString([]byte(password)), false, nil
+}
+
+func TestMFAServices_ProductionPasswordHashingWiring(t *testing.T) {
+	t.Parallel()
+
+	hashFn := reflect.ValueOf(cryptoutilSharedCryptoPassword.HashPassword).Pointer()
+	verifyFn := reflect.ValueOf(cryptoutilSharedCryptoPassword.VerifyPassword).Pointer()
+	services := []struct {
+		name   string
+		hash   func(string) (string, error)
+		verify func(string, string) (bool, bool, error)
+	}{
+		{name: "TOTP", hash: NewTOTPService(nil).hashPasswordFn, verify: NewTOTPService(nil).verifyPasswordFn},
+		{name: "recovery code", hash: NewRecoveryCodeService(nil).hashPasswordFn, verify: NewRecoveryCodeService(nil).verifyPasswordFn},
+		{name: "email OTP", hash: NewEmailOTPService(nil, nil).hashPasswordFn, verify: NewEmailOTPService(nil, nil).verifyPasswordFn},
+	}
+
+	for _, service := range services {
+		t.Run(service.name, func(t *testing.T) {
+			t.Parallel()
+
+			require.Equal(t, hashFn, reflect.ValueOf(service.hash).Pointer())
+			require.Equal(t, verifyFn, reflect.ValueOf(service.verify).Pointer())
+		})
+	}
 }
 
 func TestTOTPService_GenerateTOTP(t *testing.T) {

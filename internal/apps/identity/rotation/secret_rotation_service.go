@@ -30,6 +30,7 @@ type SecretRotationService struct {
 	db               *gorm.DB
 	generateSecretFn func(int) (string, error)
 	hashSecretFn     func(string) (string, error)
+	verifySecretFn   func(string, string) (bool, error)
 }
 
 // NewSecretRotationService creates a new secret rotation service.
@@ -38,6 +39,27 @@ func NewSecretRotationService(db *gorm.DB) *SecretRotationService {
 		db:               db,
 		generateSecretFn: generateRandomSecret,
 		hashSecretFn:     cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic,
+		verifySecretFn:   cryptoutilSharedCryptoDigests.VerifySecret,
+	}
+}
+
+// NewSecretRotationServiceWithHashing creates a rotation service with injected hash and verify functions.
+func NewSecretRotationServiceWithHashing(
+	db *gorm.DB,
+	hashSecretFn func(string) (string, error),
+	verifySecretFn func(string, string) (bool, error),
+) (*SecretRotationService, error) {
+	switch {
+	case hashSecretFn == nil:
+		return nil, errors.New("secret hash function is nil")
+	case verifySecretFn == nil:
+		return nil, errors.New("secret verify function is nil")
+	default:
+		service := NewSecretRotationService(db)
+		service.hashSecretFn = hashSecretFn
+		service.verifySecretFn = verifySecretFn
+
+		return service, nil
 	}
 }
 
@@ -192,7 +214,8 @@ func (s *SecretRotationService) ValidateSecretDuringGracePeriod(
 
 	for i := range activeVersions {
 		if activeVersions[i].IsValid(now) {
-			if compareSecret(secretPlaintext, activeVersions[i].SecretHash) {
+			match, verifyErr := s.verifySecretFn(activeVersions[i].SecretHash, secretPlaintext)
+			if verifyErr == nil && match {
 				return true, activeVersions[i].Version, nil
 			}
 		}
@@ -282,11 +305,4 @@ func generateRandomSecret(length int) (string, error) {
 	}
 
 	return base64.URLEncoding.EncodeToString(bytes), nil
-}
-
-// compareSecret compares a plaintext secret against a stored hash using PBKDF2.
-func compareSecret(plaintext, hash string) bool {
-	match, err := cryptoutilSharedCryptoDigests.VerifySecret(hash, plaintext)
-
-	return err == nil && match
 }

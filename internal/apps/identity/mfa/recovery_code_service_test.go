@@ -13,9 +13,7 @@ import (
 	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
-	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 	cryptoutilIdentityORM "cryptoutil/internal/apps/identity/repository/orm"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -36,7 +34,7 @@ func TestRecoveryCodeService_GenerateForUser(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 	count := cryptoutilSharedMagic.JoseJADefaultMaxMaterials
@@ -71,7 +69,7 @@ func TestRecoveryCodeService_Verify_Success(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 
@@ -106,7 +104,7 @@ func TestRecoveryCodeService_Verify_InvalidCode(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 
@@ -124,7 +122,7 @@ func TestRecoveryCodeService_Verify_AlreadyUsed(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 
@@ -146,13 +144,13 @@ func TestRecoveryCodeService_Verify_Expired(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 
 	// Create expired code manually using PBKDF2 hash (FIPS-compliant).
 	plaintext := "TEST-CODE-XXXX-XXXX"
-	hash, err := cryptoutilSharedCryptoPassword.HashPassword(plaintext)
+	hash, err := testPasswordHashingFunctions().Hash(plaintext)
 	require.NoError(t, err)
 
 	expiredCode := &cryptoutilIdentityDomain.RecoveryCode{
@@ -178,7 +176,7 @@ func TestRecoveryCodeService_RegenerateForUser(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 
@@ -208,7 +206,7 @@ func TestRecoveryCodeService_GetRemainingCount(t *testing.T) {
 
 	db := createTestDB(t)
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
-	service := cryptoutilIdentityMfa.NewRecoveryCodeService(repo)
+	service := newTestRecoveryCodeService(t, repo)
 
 	userID := googleUuid.New()
 

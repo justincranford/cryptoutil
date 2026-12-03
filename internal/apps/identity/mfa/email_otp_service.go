@@ -11,7 +11,6 @@ import (
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityEmail "cryptoutil/internal/apps/identity/email"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -19,9 +18,11 @@ import (
 
 // EmailOTPService handles email-based OTP generation and verification.
 type EmailOTPService struct {
-	emailOTPRepo EmailOTPRepository
-	emailService cryptoutilIdentityEmail.EmailService
-	rateLimiter  *cryptoutilFrameworkServiceRatelimit.RateLimiter
+	emailOTPRepo     EmailOTPRepository
+	emailService     cryptoutilIdentityEmail.EmailService
+	rateLimiter      *cryptoutilFrameworkServiceRatelimit.RateLimiter
+	hashPasswordFn   func(string) (string, error)
+	verifyPasswordFn func(string, string) (bool, bool, error)
 }
 
 // EmailOTPRepository defines minimal repository interface needed by EmailOTPService.
@@ -36,14 +37,35 @@ func NewEmailOTPService(
 	emailOTPRepo EmailOTPRepository,
 	emailService cryptoutilIdentityEmail.EmailService,
 ) *EmailOTPService {
+	hashing := defaultPasswordHashingFunctions()
+
 	return &EmailOTPService{
-		emailOTPRepo: emailOTPRepo,
-		emailService: emailService,
+		emailOTPRepo:     emailOTPRepo,
+		emailService:     emailService,
+		hashPasswordFn:   hashing.Hash,
+		verifyPasswordFn: hashing.Verify,
 		rateLimiter: cryptoutilFrameworkServiceRatelimit.NewRateLimiter(
 			cryptoutilSharedMagic.DefaultEmailOTPRateLimit,
 			cryptoutilSharedMagic.DefaultEmailOTPRateLimitWindow,
 		),
 	}
+}
+
+// NewEmailOTPServiceWithPasswordHashing creates an email OTP service with injected hashing functions.
+func NewEmailOTPServiceWithPasswordHashing(
+	emailOTPRepo EmailOTPRepository,
+	emailService cryptoutilIdentityEmail.EmailService,
+	hashing PasswordHashingFunctions,
+) (*EmailOTPService, error) {
+	if err := hashing.validate(); err != nil {
+		return nil, err
+	}
+
+	service := NewEmailOTPService(emailOTPRepo, emailService)
+	service.hashPasswordFn = hashing.Hash
+	service.verifyPasswordFn = hashing.Verify
+
+	return service, nil
 }
 
 // SendOTP generates and sends an OTP to the user's email.
@@ -60,7 +82,7 @@ func (s *EmailOTPService) SendOTP(ctx context.Context, userID googleUuid.UUID, e
 	}
 
 	// Hash OTP with PBKDF2 (FIPS-compliant).
-	hashedOTP, err := cryptoutilSharedCryptoPassword.HashPassword(plainOTP)
+	hashedOTP, err := s.hashPasswordFn(plainOTP)
 	if err != nil {
 		return fmt.Errorf("failed to hash OTP: %w", err)
 	}
@@ -109,7 +131,7 @@ func (s *EmailOTPService) VerifyOTP(ctx context.Context, userID googleUuid.UUID,
 	}
 
 	// Verify OTP code (PBKDF2-HMAC-SHA256, FIPS-compliant).
-	match, _, err := cryptoutilSharedCryptoPassword.VerifyPassword(code, otp.CodeHash)
+	match, _, err := s.verifyPasswordFn(code, otp.CodeHash)
 	if err != nil {
 		return fmt.Errorf("%w: verification failed", cryptoutilIdentityAppErr.ErrInvalidOTP)
 	}

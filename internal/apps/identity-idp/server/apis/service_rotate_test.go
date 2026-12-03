@@ -53,7 +53,7 @@ func TestService_RotateClientSecret_Success(t *testing.T) {
 
 	// Create IDP service.
 	config := &cryptoutilIdentityConfig.Config{}
-	service := cryptoutilIdentityIdp.NewService(config, repoFactory, nil)
+	service := cryptoutilIdentityIdp.ExportedNewServiceWithFastClientSecretHash(config, repoFactory, nil)
 
 	// Rotate client secret.
 	newSecret, err := service.RotateClientSecret(ctx, "test-rotate-client", "test-user", "rotation test")

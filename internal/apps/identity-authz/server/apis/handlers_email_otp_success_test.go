@@ -15,7 +15,6 @@ import (
 
 	cryptoutilIdentityAuthz "cryptoutil/internal/apps/identity-authz/server/apis"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -54,7 +53,7 @@ func TestHandleSendEmailOTP_UserLookupAndSuccess(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+			service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 			app := fiber.New(fiber.Config{DisableStartupMessage: true})
 			service.RegisterRoutes(app)
 
@@ -89,7 +88,7 @@ func TestHandleVerifyEmailOTP_ValidCode(t *testing.T) {
 	require.NoError(t, err)
 
 	code := "123456"
-	codeHash, err := cryptoutilSharedCryptoPassword.HashPassword(code)
+	codeHash, err := fastPasswordHashingFunctions().Hash(code)
 	require.NoError(t, err)
 
 	now := time.Now().UTC()
@@ -105,7 +104,7 @@ func TestHandleVerifyEmailOTP_ValidCode(t *testing.T) {
 	requestBody, err := json.Marshal(cryptoutilIdentityAuthz.VerifyEmailOTPRequest{Code: code})
 	require.NoError(t, err)
 
-	service := cryptoutilIdentityAuthz.NewService(config, repoFactory, nil)
+	service := newTestServiceWithFastPasswordHashing(t, config, repoFactory, nil)
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	service.RegisterRoutes(app)
 

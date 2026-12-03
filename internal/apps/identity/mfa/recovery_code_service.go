@@ -10,7 +10,6 @@ import (
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
-	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -26,12 +25,33 @@ type RecoveryCodeRepository interface {
 
 // RecoveryCodeService manages recovery code operations.
 type RecoveryCodeService struct {
-	repo RecoveryCodeRepository
+	repo             RecoveryCodeRepository
+	hashPasswordFn   func(string) (string, error)
+	verifyPasswordFn func(string, string) (bool, bool, error)
 }
 
 // NewRecoveryCodeService creates a new recovery code service.
 func NewRecoveryCodeService(repo RecoveryCodeRepository) *RecoveryCodeService {
-	return &RecoveryCodeService{repo: repo}
+	hashing := defaultPasswordHashingFunctions()
+
+	return &RecoveryCodeService{
+		repo:             repo,
+		hashPasswordFn:   hashing.Hash,
+		verifyPasswordFn: hashing.Verify,
+	}
+}
+
+// NewRecoveryCodeServiceWithPasswordHashing creates a recovery-code service with injected hashing functions.
+func NewRecoveryCodeServiceWithPasswordHashing(repo RecoveryCodeRepository, hashing PasswordHashingFunctions) (*RecoveryCodeService, error) {
+	if err := hashing.validate(); err != nil {
+		return nil, err
+	}
+
+	return &RecoveryCodeService{
+		repo:             repo,
+		hashPasswordFn:   hashing.Hash,
+		verifyPasswordFn: hashing.Verify,
+	}, nil
 }
 
 // GenerateForUser generates a new batch of recovery codes for a user.
@@ -49,7 +69,7 @@ func (s *RecoveryCodeService) GenerateForUser(ctx context.Context, userID google
 
 	for i, plaintext := range plaintextCodes {
 		// Hash code with PBKDF2 (FIPS-compliant).
-		hash, err := cryptoutilSharedCryptoPassword.HashPassword(plaintext)
+		hash, err := s.hashPasswordFn(plaintext)
 		if err != nil {
 			return nil, fmt.Errorf("failed to hash recovery code: %w", err)
 		}
@@ -88,7 +108,7 @@ func (s *RecoveryCodeService) Verify(ctx context.Context, userID googleUuid.UUID
 		}
 
 		// Compare plaintext with hash (PBKDF2-HMAC-SHA256, FIPS-compliant).
-		match, _, err := cryptoutilSharedCryptoPassword.VerifyPassword(plaintext, code.CodeHash)
+		match, _, err := s.verifyPasswordFn(plaintext, code.CodeHash)
 		if err == nil && match {
 			// Code matches - mark as used.
 			code.MarkAsUsed()
