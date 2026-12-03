@@ -18,6 +18,10 @@ argument-hint: "[Go command or redacted error]"
 Go reports `ok` for the expected packages, then exits nonzero with `unlinkat`, a sharing violation, or another error deleting a generated test executable or its temporary build directory.
 This is different from a failed assertion, build error, or package timeout.
 
+If endpoint protection quarantines a test executable or reports a threat, treat that as a separate security alert, not a cleanup failure.
+Do not restore or execute the quarantined file or disable protection; investigate through the device owner's security process.
+`-work` does not prevent detection or make a quarantined executable runnable.
+
 | Environment | What to check |
 |-------------|---------------|
 | Windows | A test child process, endpoint scanner, or indexer can open an executable without permitting deletion. Trace opens and deletes for the failed artifact. |
@@ -37,6 +41,7 @@ Start with `go test -count=1 math` as a standard-library control, then try the a
    Don't use `-work` as an unattended default without a cleanup plan. It does not prevent scanning or cloud submission.
 2. **Use an isolated environment.** Run inside a VM or container with a matching Go version and keep generated executables on its own filesystem rather than a host bind mount.
    A Linux run can unblock portable checks, but does not validate Windows- or macOS-specific behavior; use the target OS for platform-specific tests.
+   If tests need to write repository-local caches, use a disposable writable checkout rather than a read-only source mount.
 3. **Compile and run one package's test binary separately.** Use `go test -c -o <output-file> <package>` with a unique, owned output file. Give the output an `.exe` extension on Windows.
    Run the binary from the package's source directory and pass flags such as `-test.v` directly. Quote dotted flags in PowerShell, for example `'-test.v'`.
    This separates launching the binary from Go's cleanup; delete the output when it is no longer in use. It is not a replacement for a multi-package or coverage run.
