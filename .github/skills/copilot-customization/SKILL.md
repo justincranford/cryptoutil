@@ -17,7 +17,7 @@ Use when creating, updating, or deleting repository customization artifacts unde
 - Decide the operation up front: create, update, or delete
 - Run `go run ./cmd/cicd-lint lint-docs` after changing documentation or customization files
 - Instruction files live in `.github/instructions/`
-- Update the relevant catalog surfaces in the same change: `.github/skills/README.md`, `.github/copilot-instructions.md`, and `docs/ENG-HANDBOOK.md` when the artifact should be discoverable there
+- Update the relevant catalogs in the same change: `.github/skills/README.md` and `.github/copilot-instructions.md`
 - Maintain Copilot agent `tools:` allowlists here when VS Code, Copilot, extensions, or MCP servers change tool availability
 
 ## Agent Scaffold Rules
@@ -43,7 +43,7 @@ Use when creating, updating, or deleting repository customization artifacts unde
 - `name` is lowercase-hyphenated and at most 64 characters; `description` is at most 1024 characters
 - Optional frontmatter fields are `argument-hint`, `user-invocable`, and `disable-model-invocation`; do not use `metadata`
 - The skill MUST contain a `## Key Rules` section
-- Add or remove the skill in `.github/skills/README.md`, `.github/copilot-instructions.md`, and `docs/ENG-HANDBOOK.md`
+- Add or remove the skill in `.github/skills/README.md` and `.github/copilot-instructions.md`
 
 ## Agent Tool Maintenance Rules
 

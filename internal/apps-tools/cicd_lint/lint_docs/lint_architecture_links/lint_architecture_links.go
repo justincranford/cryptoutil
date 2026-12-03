@@ -1,10 +1,9 @@
 // Copyright (c) 2025-2026 Justin Cranford.
-// Package lint_architecture_links validates that all ENG-HANDBOOK.md section anchors
-// referenced in instruction files resolve to real headings in
-// docs/ENG-HANDBOOK.md. Prevents broken cross-references that lead to dead links.
+// Package lint_architecture_links validates links between the handbook and customization files.
 package lint_architecture_links
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -20,8 +19,8 @@ import (
 // Includes underscores because GitHub's anchor algorithm preserves them (e.g., format_go).
 var architectureAnchorRegex = regexp.MustCompile(`ENG-HANDBOOK\.md#([a-z0-9_][a-z0-9_-]*)`)
 
-// headingRegex matches H1–H4 markdown headings.
-var headingRegex = regexp.MustCompile(`^(#{1,4}) (.+)`)
+// headingRegex matches H1–H6 markdown headings.
+var headingRegex = regexp.MustCompile(`^(#{1,6}) (.+)`)
 
 // targetRelDirs lists directories (relative to project root) containing files to validate.
 var targetRelDirs = []string{
@@ -32,7 +31,10 @@ var targetRelDirs = []string{
 
 // Check runs the lint-architecture-links check, automatically finding the project root.
 func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
-	return checkWithFS(logger, os.Getwd, filepath.WalkDir, os.ReadFile)
+	return errors.Join(
+		checkWithFS(logger, os.Getwd, filepath.WalkDir, os.ReadFile),
+		checkHandbookCustomizationLinks(logger, os.Getwd, os.Stat, os.ReadFile),
+	)
 }
 
 // checkWithFS runs the check using injected filesystem operations for testability.
@@ -136,6 +138,7 @@ func checkDir(
 // The anchor format follows GitHub's heading-to-anchor conversion algorithm.
 func extractAnchors(content string) map[string]struct{} {
 	anchors := make(map[string]struct{})
+	counts := make(map[string]int)
 
 	for _, line := range strings.Split(content, "\n") {
 		matches := headingRegex.FindStringSubmatch(line)
@@ -145,6 +148,13 @@ func extractAnchors(content string) map[string]struct{} {
 
 		anchor := headingToAnchor(matches[2])
 		if anchor != "" {
+			count := counts[anchor]
+
+			counts[anchor]++
+			if count > 0 {
+				anchor = fmt.Sprintf("%s-%d", anchor, count)
+			}
+
 			anchors[anchor] = struct{}{}
 		}
 	}

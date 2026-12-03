@@ -204,8 +204,9 @@ jobs:
             category_name[1] = "internal/apps-tools"
             category_name[2] = "internal/shared"
             category_name[3] = "internal/apps-framework"
-            # Previous baseline: 351 total / 164 tools / 30 shared / 44 framework.
-            # Inventory before the intentional tools package deletion: 359 / 170 / 31 / 45.
+            # Before removal of six propagation packages: 358 total / 169 tools / 31 shared / 45 framework.
+            # Earlier baseline: 351 total / 164 tools / 30 shared / 44 framework.
+            # Earlier reported inventory before a separate tools package deletion: 359 total / 170 tools / 31 shared / 45 framework.
             category_expected[1] = 163
             category_expected[2] = 31
             category_expected[3] = 45

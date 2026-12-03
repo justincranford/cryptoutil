@@ -423,7 +423,7 @@ See [Section 11.1 Maximum Quality Strategy](#111-maximum-quality-strategy---mand
 
 #### 2.3.2 Autonomous Execution Principles
 
-See the [beast-mode agent](.github/agents/beast-mode.agent.md) for the full autonomous execution contract:
+See the [beast-mode agent](../.github/agents/beast-mode.agent.md) for the full autonomous execution contract:
 
 - Continuous work until ALL tasks complete or user clicks STOP
 - Zero permission requests, zero status updates between tasks
@@ -4231,7 +4231,7 @@ See [03-01.coding.instructions.md](../.github/instructions/03-01.coding.instruct
 | `validate_all.go` | `WalkDir` callback returns nil on error to continue walking |
 | `jwk_util.go` | Intentional type-check: `err != nil` means wrong key type, returns nil to signal "not this type" |
 
-The 7 `validate_*.go` exclusions are inherent to the [Validator Error Aggregation Pattern](#135-validator-error-aggregation-pattern). These validators accumulate errors in `result.Errors` rather than returning them, which nilerr correctly flags as "err is not nil but function returns nil." The exclusions are architectural, not workarounds.
+The 7 `validate_*.go` exclusions are inherent to the [Validator Error Aggregation Pattern](#134-validator-error-aggregation-pattern). These validators accumulate errors in `result.Errors` rather than returning them, which nilerr correctly flags as "err is not nil but function returns nil." The exclusions are architectural, not workarounds.
 
 #### 11.3.2 Linter Exclusion Patterns
 
@@ -4653,7 +4653,7 @@ Unit/integration tests use Auto TLS (no secrets needed). See [Section 6.11](#611
 
 ##### Cross-Reference Documentation
 
-- Security architecture: [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md#secret-management---mandatory)
+- Security architecture: [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md#secret-management---mandatory-eng-handbook-section-133)
 - Hash service patterns: [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md#hash-service-architecture)
 - Deployment structure: [Section 4.4.6 Deployments](#446-deployments)
 
@@ -4985,7 +4985,7 @@ Detection heuristic: `svc.Image == "" && svc.Build == nil && len(svc.Ports) > 0`
 
 - Secrets coordination strategy: [12.3.3 Secrets Coordination Strategy](#1233-secrets-coordination-strategy)
 - Docker Compose deployment patterns: [12.3.1 Docker Compose Deployment](#1231-docker-compose-deployment)
-- Secret management instructions: [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md#secret-management---mandatory)
+- Secret management instructions: [02-05.security.instructions.md](../.github/instructions/02-05.security.instructions.md#secret-management---mandatory-eng-handbook-section-133)
 
 #### 13.1.5 Config File Naming Strategy
 
@@ -5268,11 +5268,7 @@ When changing headings, update affected links and verify the remaining documenta
 
 See [03-01.coding.instructions.md](../.github/instructions/03-01.coding.instructions.md) for the authoritative guidance.
 
-**Execution Model**: Sequential execution of all 8 validators. Each validator produces a `ValidationResult` containing: valid/invalid status, error list, and execution duration. The orchestrator (`ValidateAll`) collects all results and produces a summary with pass/fail counts and total duration.
-
-**Rationale**: Sequential execution (not parallel) ensures deterministic output ordering and simplifies debugging. Aggregated errors (not fail-fast) show ALL problems in one run, reducing fix-test-fix cycles.
-
-**Exit Code**: `validate-all` returns exit code 0 if all validators pass, exit code 1 if any validator fails. CI/CD workflows use this to block merges on validation failures.
+For the deployment pipeline's execution model, see [Section 13.1.11](#13111-validation-pipeline-architecture).
 
 #### 12.3.6 Canonical Docker Compose Service Command Pattern
 
@@ -5832,13 +5828,7 @@ Verification checklist before replying with blockers:
 
 #### 14.12.1 Tool Preference Order
 
-Use the least expensive tool that satisfies the requirement:
-
 See [06-03.tool-efficiency.instructions.md](../.github/instructions/06-03.tool-efficiency.instructions.md) for the authoritative guidance.
-
-**Never** use `semantic_search` to find a function name, constant, import path, or error string —
-these are all expressible as regex. `semantic_search` scans the entire workspace; `grep_search`
-returns targeted matches in milliseconds.
 
 #### 14.12.2 Instruction File Efficiency
 
@@ -5851,12 +5841,6 @@ sections, and workflow steps MUST remain in full — agent isolation requires se
 #### 14.12.3 CI/CD Output Collapsing
 
 See [tool-efficiency instructions](../.github/instructions/06-03.tool-efficiency.instructions.md) for CI output grouping.
-
-**Mandatory quiet flags**:
-- `golangci-lint run --quiet` — suppresses per-file passing output
-- `go test` in CI — omit `-v`; failures still print without it
-- `docker build --progress=quiet` — suppresses layer-by-layer build output
-- `go run ./cmd/cicd-lint <cmd> -q` — summary-only mode (one line per linter: PASS/FAIL with count)
 
 #### 14.12.4 cicd-lint Quiet Mode
 

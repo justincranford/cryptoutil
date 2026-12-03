@@ -1660,7 +1660,7 @@ do not establish a coverage pass.
   `39356665316` and E2E run
   `39356665264` passed.
 
-## Phase 6: Knowledge Propagation
+## Phase 6: Knowledge Management
 
 **Phase Objective**: Apply all lessons learned to permanent project artifacts. Update
 ENG-HANDBOOK.md, agents, skills, instructions, and active docs. Remove stale pki-ca references

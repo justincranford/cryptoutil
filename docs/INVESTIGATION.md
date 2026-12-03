@@ -515,7 +515,7 @@ shared/pool, and cicd_lint packages.
 | Code quality / lint | `6e2f0b803`, `9ca3b4713`, `0deb07b9c`, `fdea1c606`, `1f4fe0a70`, `03b2a0e05` | ~30 |
 | Tooling / deps | `b7ec8b2f9`, `a521316104`, `82bd0debb` | ~10 |
 | New linter | `b239b33ce` | 3 |
-| Docs / knowledge propagation | `b841e4d18` | 3 |
+| Docs / knowledge management | `b841e4d18` | 3 |
 
 **Total**: 29 commits, estimated 150+ files changed across the session.
 

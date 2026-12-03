@@ -234,7 +234,7 @@ from framework-v22 tasks.md documentation.
 ### Session G — Framework-V22 Phases 4–11 Implementation (2026-05-11 15:26–16:39)
 
 **Work**: Completed framework-v22 Phases 4-11: mutation testing evidence, testmain-e2e linter,
-literal-use violations fix, Phase 10 TestMain inventory, Phase 11 knowledge propagation.
+literal-use violations fix, Phase 10 TestMain inventory, Phase 11 knowledge management.
 
 **What would have been done differently with new contract**: This was a high-volume multi-phase
 session primarily executing mechanical migrations. The First-Edit Hypothesis Rule would add minimal

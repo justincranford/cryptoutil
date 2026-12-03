@@ -12,7 +12,7 @@
 3. [Phase 3](#phase-3-delete-pki-ca-service-artifacts): The standalone pki-ca service artifacts are absent and normal/tagged builds pass.
 4. [Phase 4](#phase-4-delete-pki-product-and-update-registry): The canonical registry, runtime registry, and fitness validation reflect 3 products and 7 PS-IDs.
 5. [Phase 5](#phase-5-quality-gates): COMPLETE. Normal/tagged builds, the shuffled suite, repository validators, and pinned package coverage thresholds pass. All 12 required hosted workflows passed on code commit `53d4d2be`; Race run `39373113751` passed all six jobs, covering all 368 integration-tagged packages exactly once. The persistent legacy-schema follower upgrade and secret-backed PostgreSQL role fix are runtime- and workflow-validated. Recommendation 28 is closed as a historical incident disposition: volume contents and provenance remain unknown, with no remaining v25 implementation or testing action.
-6. [Phase 6](#phase-6-knowledge-propagation): README and handbook topology documentation are reconciled, lessons are recorded, and documentation validation passes.
+6. [Phase 6](#phase-6-knowledge-management): README and handbook topology documentation are reconciled, lessons are recorded, and documentation validation passes.
 
 ---
 
@@ -213,7 +213,7 @@ Keep the pinned package inventory and thresholds unchanged; rerun the coverage g
 
 ---
 
-## Phase 6: Knowledge Propagation
+## Phase 6: Knowledge Management
 
 ### What Worked
 

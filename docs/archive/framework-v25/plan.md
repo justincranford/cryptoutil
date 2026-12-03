@@ -403,7 +403,7 @@ golangci-lint, unit/integration tests, coverage, cicd-lint suite.
 what didn't, root causes, patterns. Evaluate artifacts for contradictions/omissions; create fix
 tasks immediately.
 
-### Phase 6: Knowledge Propagation (0.5d) [Status: COMPLETE — local-code commit/push verified]
+### Phase 6: Knowledge Management (0.5d) [Status: COMPLETE — local-code commit/push verified]
 
 **Objective**: Apply lessons learned across all permanent artifacts. Review lessons.md from all
 prior phases. Update ENG-HANDBOOK.md, agents, skills, instructions, code, tests, workflows,

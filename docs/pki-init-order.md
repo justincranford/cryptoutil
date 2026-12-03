@@ -190,7 +190,7 @@ Phase 7: Deployment Templates for PG TLS
 Phase 8: Deployment Linting
 Phase 9: Deployment Verification — PG TLS
 Phase 10: Private App Admin mTLS Trust
-Phase 11: Knowledge Propagation
+Phase 11: Knowledge Management
 ```
 
 **Why Phase 0 generates Cat 9 infra + Cat 14**:
@@ -236,7 +236,7 @@ Phase 7: Public PS-ID App Server TLS
 Phase 8: Deployment Templates for OTel/Grafana/App TLS
 Phase 9: Deployment Linting
 Phase 10: Deployment Verification — Full Telemetry Stack
-Phase 11: Knowledge Propagation
+Phase 11: Knowledge Management
 ```
 
 **Why OTel server TLS (Phase 1) before app→OTel client mTLS (Phase 2)**:

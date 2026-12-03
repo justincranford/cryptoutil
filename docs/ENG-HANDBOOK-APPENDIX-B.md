@@ -7,7 +7,7 @@
 
 See [02-02.versions.instructions.md](../.github/instructions/02-02.versions.instructions.md) for the authoritative guidance.
 
-**Languages**: Go 1.27.3 (services), Python 3.14+ (utilities), Node v24.22.0+ (CLI tools)
+**Languages**: Go (services), Python (utilities), Node (CLI tools)
 **Databases**: PostgreSQL 18, SQLite (modernc.org/sqlite, CGO-free)
 **Frameworks**: Fiber (HTTP), GORM (ORM), oapi-codegen (OpenAPI)
 **Container Base**: Alpine Linux latest (all Dockerfiles, unpinned for security patches)

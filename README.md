@@ -469,7 +469,7 @@ Before every commit, run:
 # Deployment and config structure validation (after deployments/ or configs/ changes)
 go run ./cmd/cicd-lint lint-deployments
 
-# Documentation propagation check (after ENG-HANDBOOK.md or instruction file changes)
+# Documentation link and encoding checks (after handbook or instruction changes)
 go run ./cmd/cicd-lint lint-docs
 ```
 
