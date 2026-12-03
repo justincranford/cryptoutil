@@ -4,6 +4,7 @@ package deploymentgen
 
 import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -57,6 +58,37 @@ func TestCanonicalChartArtifactsRejectSymlink(t *testing.T) {
 	}
 	_, err := canonicalChartArtifacts(source)
 	require.ErrorContains(t, err, "must be a regular file")
+}
+
+func TestCanonicalChartArtifactsRejectReadError(t *testing.T) {
+	t.Parallel()
+
+	const sourcePath = canonicalChartSourceRoot + "/cryptoutil-infra/Chart.yaml"
+
+	injected := errors.New("injected source read error")
+	source := failingChartArtifactFS{
+		FS:   fstest.MapFS{sourcePath: {Data: []byte("name: cryptoutil-infra\n")}},
+		path: sourcePath,
+		err:  injected,
+	}
+
+	_, err := canonicalChartArtifacts(source)
+	require.ErrorIs(t, err, injected)
+	require.ErrorContains(t, err, "read canonical chart source")
+}
+
+type failingChartArtifactFS struct {
+	fs.FS
+	path string
+	err  error
+}
+
+func (filesystem failingChartArtifactFS) Open(name string) (fs.File, error) {
+	if name == filesystem.path {
+		return nil, filesystem.err
+	}
+
+	return filesystem.FS.Open(name)
 }
 
 func TestValidateCanonicalChartMirror(t *testing.T) {

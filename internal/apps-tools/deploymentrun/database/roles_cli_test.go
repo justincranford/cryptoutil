@@ -23,6 +23,14 @@ func ordinaryRoleFixture() RoleProvisionInput {
 	return input
 }
 
+func TestRoleProvisionInputRejectsInvalidDatabase(t *testing.T) {
+	t.Parallel()
+
+	input := ordinaryRoleFixture()
+	input.Database.Backend = "unsupported"
+	require.ErrorContains(t, input.Validate(), "protected PostgreSQL role inputs rejected")
+}
+
 func TestSupportedOrdinaryRoleCommandRejectsForgedAndUnprotectedInputs(t *testing.T) {
 	t.Parallel()
 
