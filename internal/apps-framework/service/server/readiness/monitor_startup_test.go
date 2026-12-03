@@ -25,6 +25,7 @@ func TestMonitorWaitReadyRetainsFailClosedStartup(t *testing.T) {
 			t.Parallel()
 
 			var healthy atomic.Bool
+
 			monitor, err := New(Config{
 				Period: time.Millisecond,
 				Jitter: func(period time.Duration) time.Duration { return period },
@@ -40,14 +41,18 @@ func TestMonitorWaitReadyRetainsFailClosedStartup(t *testing.T) {
 				}},
 			})
 			require.NoError(t, err)
+
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
+
 			require.NoError(t, monitor.Start(ctx))
 			defer func() { require.NoError(t, monitor.Stop(context.Background())) }()
+
 			require.ErrorIs(t, monitor.WaitInitial(ctx), ErrInitialChecksFailed)
 			require.False(t, monitor.Snapshot().Ready)
 
 			healthy.Store(tc.recover)
+
 			waitCtx, waitCancel := context.WithTimeout(ctx, time.Second)
 			if !tc.recover {
 				waitCancel()
@@ -74,9 +79,12 @@ func TestMonitorWaitReadyValidatesContextAndDeadline(t *testing.T) {
 		Run: func(context.Context) error { return nil },
 	}}})
 	require.NoError(t, err)
+
 	nilContext := func() context.Context { return nil }
 	require.ErrorContains(t, monitor.WaitReady(nilContext()), "context cannot be nil")
+
 	ctx, cancel := context.WithTimeout(t.Context(), time.Millisecond)
 	defer cancel()
+
 	require.ErrorIs(t, monitor.WaitReady(ctx), context.DeadlineExceeded)
 }

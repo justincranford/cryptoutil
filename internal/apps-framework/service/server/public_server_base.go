@@ -207,6 +207,7 @@ func (s *PublicServerBase) Shutdown(_ context.Context) error {
 
 	if s.shutdown {
 		s.mu.Unlock()
+
 		return fmt.Errorf("public server already shutdown")
 	}
 

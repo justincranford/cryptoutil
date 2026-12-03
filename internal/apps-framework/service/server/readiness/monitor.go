@@ -190,6 +190,7 @@ func (m *Monitor) WaitReady(ctx context.Context) error {
 
 	ticker := time.NewTicker(m.config.Period)
 	defer ticker.Stop()
+
 	initialDone := m.initialDone
 
 	for {

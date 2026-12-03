@@ -32,6 +32,7 @@ func TestSkeletonTemplateServer_Lifecycle(t *testing.T) {
 	// A background observation may transiently fail closed under concurrent load.
 	ctx, cancel := context.WithTimeout(t.Context(), cryptoutilSharedMagic.TestTimeout)
 	defer cancel()
+
 	readyzRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/admin/api/v1/readyz", testAdminBaseURL), nil)
 	require.NoError(t, err)
 	readyzResp, err := cryptoutilAppsFrameworkServiceTestHelpTls.DoReadinessRequest(testAdminHTTPClient, readyzRequest)
@@ -101,6 +102,7 @@ func TestSkeletonTemplateServer_HealthEndpoints(t *testing.T) {
 
 			ctx, cancel := context.WithTimeout(t.Context(), cryptoutilSharedMagic.TestTimeout)
 			defer cancel()
+
 			req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, tc.url, nil)
 			require.NoError(t, reqErr)
 

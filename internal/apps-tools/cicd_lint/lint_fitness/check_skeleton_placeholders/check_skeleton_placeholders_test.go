@@ -15,8 +15,10 @@ import (
 )
 
 const (
-	goSkeletonFuncContent = "package myservice\n\nfunc NewSkeletonService() {}\n"
-	goSkeletonTypeContent = "package myservice\n\ntype SkeletonServer struct{}\n"
+	goSkeletonFuncContent   = "package myservice\n\nfunc NewSkeletonService() {}\n"
+	goSkeletonTypeContent   = "package myservice\n\ntype SkeletonServer struct{}\n"
+	excludedSkeletonFile    = "skeleton.go"
+	excludedSkeletonContent = "package somelib\n\ntype SkeletonServer struct{}\n"
 )
 
 // Note: This test file is in internal/apps/cicd/ which is excluded from lint-skeleton scans.
@@ -211,38 +213,38 @@ func TestFindViolations_ExcludedPaths(t *testing.T) {
 		{
 			name:    "vendor dir excluded",
 			subDir:  filepath.Join(cryptoutilSharedMagic.CICDExcludeDirVendor, "somelib"),
-			file:    "skeleton.go",
-			content: "package somelib\n\ntype SkeletonServer struct{}\n",
+			file:    excludedSkeletonFile,
+			content: excludedSkeletonContent,
 		},
 		{
 			name:    "git dir excluded",
 			subDir:  filepath.Join("nested", cryptoutilSharedMagic.CICDExcludeDirGit, "somelib"),
-			file:    "skeleton.go",
-			content: "package somelib\n\ntype SkeletonServer struct{}\n",
+			file:    excludedSkeletonFile,
+			content: excludedSkeletonContent,
 		},
 		{
 			name:    "test-output dir excluded",
 			subDir:  filepath.Join("nested", cryptoutilSharedMagic.CICDExcludeDirTestOutput, "somelib"),
-			file:    "skeleton.go",
-			content: "package somelib\n\ntype SkeletonServer struct{}\n",
+			file:    excludedSkeletonFile,
+			content: excludedSkeletonContent,
 		},
 		{
 			name:    "Python virtual environment excluded",
 			subDir:  filepath.Join("nested", cryptoutilSharedMagic.CICDExcludeDirVenv, "somelib"),
-			file:    "skeleton.go",
-			content: "package somelib\n\ntype SkeletonServer struct{}\n",
+			file:    excludedSkeletonFile,
+			content: excludedSkeletonContent,
 		},
 		{
 			name:    "Node.js dependencies excluded",
 			subDir:  filepath.Join("nested", cryptoutilSharedMagic.CICDExcludeDirNodeModules, "somelib"),
-			file:    "skeleton.go",
-			content: "package somelib\n\ntype SkeletonServer struct{}\n",
+			file:    excludedSkeletonFile,
+			content: excludedSkeletonContent,
 		},
 		{
 			name:    "workflow reports excluded",
 			subDir:  filepath.Join("nested", cryptoutilSharedMagic.CICDExcludeDirWorkflowReports, "somelib"),
-			file:    "skeleton.go",
-			content: "package somelib\n\ntype SkeletonServer struct{}\n",
+			file:    excludedSkeletonFile,
+			content: excludedSkeletonContent,
 		},
 		{
 			name:    "internal/shared/magic dir excluded",

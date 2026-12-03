@@ -100,6 +100,7 @@ func TestAuthzServer_PublicHealth(t *testing.T) {
 			} else {
 				resp, err = client.Do(req)
 			}
+
 			require.NoError(t, err)
 
 			require.Equal(t, tt.wantCode, resp.StatusCode)

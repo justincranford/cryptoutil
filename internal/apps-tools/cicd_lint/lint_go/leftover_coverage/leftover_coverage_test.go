@@ -13,6 +13,8 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
+const testGapsFilename = "handler_gaps_test.go"
+
 func TestCheck_NoViolations(t *testing.T) {
 	t.Parallel()
 
@@ -85,7 +87,7 @@ func TestCheckInDir_BannedNames(t *testing.T) {
 		{name: "coverage suffix", filename: "handler_coverage_test.go"},
 		{name: "coverage2 suffix", filename: "handler_coverage2_test.go"},
 		{name: "comprehensive suffix", filename: "handler_comprehensive_test.go"},
-		{name: "gaps suffix", filename: "handler_gaps_test.go"},
+		{name: "gaps suffix", filename: testGapsFilename},
 		{name: "coverage_gaps suffix", filename: "handler_coverage_gaps_test.go"},
 		{name: "highcov suffix", filename: "handler_highcov_test.go"},
 		{name: "extra suffix", filename: "handler_extra_test.go"},
@@ -138,7 +140,7 @@ func TestCheckInDir_RepositoryScanExcludedDirectories(t *testing.T) {
 			excludedFilename := "generated_coverage_test.go"
 			writeFile(t, excludedNestedDir, excludedFilename, "")
 
-			realFilename := "handler_gaps_test.go"
+			realFilename := testGapsFilename
 
 			if tc.includeRealViolation {
 				realDir := filepath.Join(dir, "src", "handler")

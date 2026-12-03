@@ -17,6 +17,8 @@ func newTestLogger() *cryptoutilCmdCicdCommon.Logger {
 	return cryptoutilCmdCicdCommon.NewLogger("test")
 }
 
+const testServiceName = "im"
+
 func mkServiceWithServer(t *testing.T, root, product, service string) {
 	t.Helper()
 
@@ -29,9 +31,9 @@ func mkServiceWithServer(t *testing.T, root, product, service string) {
 func TestCheckInDir_ServiceWithHealthEndpoints_Passes(t *testing.T) {
 	t.Parallel()
 	tmp := t.TempDir()
-	mkServiceWithServer(t, tmp, cryptoutilSharedMagic.SMProductName, "im")
+	mkServiceWithServer(t, tmp, cryptoutilSharedMagic.SMProductName, testServiceName)
 	// Write a file containing both required health patterns.
-	serverFile := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, "im", cryptoutilSharedMagic.CMD_SERVER, "server.go")
+	serverFile := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, testServiceName, cryptoutilSharedMagic.CMD_SERVER, "server.go")
 	require.NoError(t, os.WriteFile(serverFile, []byte(`package server
 // registers livez and readyz endpoints
 func (s *Server) Start() { }
@@ -44,9 +46,9 @@ func (s *Server) Start() { }
 func TestCheckInDir_ServiceMissingHealthEndpoints_Fails(t *testing.T) {
 	t.Parallel()
 	tmp := t.TempDir()
-	mkServiceWithServer(t, tmp, cryptoutilSharedMagic.SMProductName, "im")
+	mkServiceWithServer(t, tmp, cryptoutilSharedMagic.SMProductName, testServiceName)
 	// server.go has no health endpoint references.
-	serverFile := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, "im", cryptoutilSharedMagic.CMD_SERVER, "server.go")
+	serverFile := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, testServiceName, cryptoutilSharedMagic.CMD_SERVER, "server.go")
 	require.NoError(t, os.WriteFile(serverFile, []byte(`package server
 func (s *Server) Start() { }
 `), cryptoutilSharedMagic.CacheFilePermissions))
@@ -135,13 +137,13 @@ func TestCheckInDir_ProductDirectoryReadError(t *testing.T) {
 func TestCheckServiceHealth_PatternsFoundInSubdir(t *testing.T) {
 	t.Parallel()
 	tmp := t.TempDir()
-	svcDir := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, "im")
+	svcDir := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, testServiceName)
 	require.NoError(t, os.MkdirAll(svcDir, cryptoutilSharedMagic.DirPermissions))
 	// Pattern in a non-server.go file (still in service dir).
 	require.NoError(t, os.WriteFile(filepath.Join(svcDir, "routes.go"),
 		[]byte("package sm\n// sets up livez and readyz\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	svc := serviceID{product: cryptoutilSharedMagic.SMProductName, service: "im"}
+	svc := serviceID{product: cryptoutilSharedMagic.SMProductName, service: testServiceName}
 	violations, err := checkServiceHealth(svc, filepath.Join(tmp, "internal", "apps"), os.ReadFile)
 	require.NoError(t, err)
 	require.Empty(t, violations)
@@ -151,7 +153,7 @@ func TestCheckServiceHealth_SkipsNestedCheckout(t *testing.T) {
 	t.Parallel()
 
 	tmp := t.TempDir()
-	svcDir := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, "im")
+	svcDir := filepath.Join(tmp, "internal", "apps", cryptoutilSharedMagic.SMProductName, testServiceName)
 	require.NoError(t, os.MkdirAll(svcDir, cryptoutilSharedMagic.DirPermissions))
 	require.NoError(t, os.WriteFile(filepath.Join(svcDir, "server.go"),
 		[]byte("package sm\n// registers livez\n"), cryptoutilSharedMagic.CacheFilePermissions))
@@ -163,7 +165,7 @@ func TestCheckServiceHealth_SkipsNestedCheckout(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(nestedCheckout, "routes.go"),
 		[]byte("package foreign\n// registers readyz\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	svc := serviceID{product: cryptoutilSharedMagic.SMProductName, service: "im"}
+	svc := serviceID{product: cryptoutilSharedMagic.SMProductName, service: testServiceName}
 	violations, err := checkServiceHealth(svc, filepath.Join(tmp, "internal", "apps"), os.ReadFile)
 	require.NoError(t, err)
 	require.Len(t, violations, 1)
@@ -228,7 +230,7 @@ func TestCheckServiceHealth_ReadFileError(t *testing.T) {
 	t.Parallel()
 
 	tmp := t.TempDir()
-	mkServiceWithServer(t, tmp, cryptoutilSharedMagic.SMProductName, "im")
+	mkServiceWithServer(t, tmp, cryptoutilSharedMagic.SMProductName, testServiceName)
 
 	err := CheckInDir(newTestLogger(), tmp, os.ReadDir, func(_ string) ([]byte, error) {
 		return nil, fmt.Errorf("injected read error")
