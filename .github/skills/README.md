@@ -33,6 +33,7 @@ Copilot auto-load it when your request matches the skill description.
 | `test-table-driven` | testing | Generate table-driven Go tests (t.Parallel, UUIDv7 data, subtests) | [SKILL.md](test-table-driven/SKILL.md) |
 | `test-fuzz-gen` | testing | Generate `_fuzz_test.go` (15s fuzz time, corpus examples, build tags) | [SKILL.md](test-fuzz-gen/SKILL.md) |
 | `test-benchmark-gen` | testing | Generate `_bench_test.go` (mandatory for crypto, reset timer pattern) | [SKILL.md](test-benchmark-gen/SKILL.md) |
+| `go-test-cleanup` | testing | Diagnose and work around Go test artifact cleanup failures across operating systems | [SKILL.md](go-test-cleanup/SKILL.md) |
 | `coverage-analysis` | testing | Analyze coverprofile output, categorize uncovered lines, suggest tests | [SKILL.md](coverage-analysis/SKILL.md) |
 | `fips-audit` | security | Detect FIPS 140-3 violations and provide fix guidance | [SKILL.md](fips-audit/SKILL.md) |
 | `openapi-codegen` | api | Generate three oapi-codegen configs (server/model/client) + OpenAPI spec skeleton | [SKILL.md](openapi-codegen/SKILL.md) |

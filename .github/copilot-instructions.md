@@ -37,6 +37,7 @@ See [.github/skills/README.md](.github/skills/README.md) for the full catalogue.
 | `/test-table-driven` | Writing or reviewing Go tests |
 | `/test-fuzz-gen` | Adding fuzz coverage for parsers or crypto inputs |
 | `/test-benchmark-gen` | Adding performance benchmarks (mandatory for crypto) |
+| `/go-test-cleanup` | Diagnosing Go test cleanup failures after tests pass |
 | `/coverage-analysis` | Identifying coverage gaps after `go test -coverprofile` |
 | `/migration-create` | Adding database schema changes |
 | `/fips-audit` | Auditing Go code for FIPS 140-3 compliance |

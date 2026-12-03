@@ -1,0 +1,52 @@
+---
+name: go-test-cleanup
+description: "Diagnose Go test cleanup failures such as unlinkat, sharing violations, and locked test executables after tests pass. Use on Windows, Linux, or macOS."
+argument-hint: "[Go command or redacted error]"
+---
+
+# Troubleshoot Go test cleanup failures
+
+## Key Rules
+
+- Separate test results from the `go test` exit status. An `ok` line followed by a cleanup error does not make the command successful.
+- Prefer workarounds that leave endpoint protection enabled. Never change host-wide or managed security settings without approval.
+- Preserve the configured Go cache and temporary-directory settings. Clean only artifacts owned by the specific run.
+- Redact absolute paths, host details, security product names, and raw diagnostic logs before sharing findings publicly.
+
+## Symptoms and causes
+
+Go reports `ok` for the expected packages, then exits nonzero with `unlinkat`, a sharing violation, or another error deleting a generated test executable or its temporary build directory.
+This is different from a failed assertion, build error, or package timeout.
+
+| Environment | What to check |
+|-------------|---------------|
+| Windows | A test child process, endpoint scanner, or indexer can open an executable without permitting deletion. Trace opens and deletes for the failed artifact. |
+| Linux or macOS | An open file generally does not block unlinking on a local filesystem. Check parent-directory permissions, read-only mounts, and network filesystems. |
+| Any OS | If the directory is not empty, check for a process still writing into it. |
+
+Local scanning and automatic cloud analysis of unfamiliar executables may be separate features. An exclusion for one does not prove the other honors it.
+Matching security log timestamps show activity, but do not prove which process blocked deletion.
+
+Start with `go test -count=1 math` as a standard-library control, then try the affected package.
+`-count=1` bypasses Go's test-result cache but can still produce a binary the scanner has already seen. A passing repeat is not enough to rule out scanning of new binaries.
+
+## Workarounds, in preferred order
+
+1. **Keep the work directory.** Add `-work` to the failing command, for example `go test -work -count=1 math`. Go prints `WORK=...` and keeps that directory.
+   Record the exit status, then delete only that run's printed directory once any handles are released.
+   Don't use `-work` as an unattended default without a cleanup plan. It does not prevent scanning or cloud submission.
+2. **Use an isolated environment.** Run inside a VM or container with a matching Go version and keep generated executables on its own filesystem rather than a host bind mount.
+   A Linux run can unblock portable checks, but does not validate Windows- or macOS-specific behavior; use the target OS for platform-specific tests.
+3. **Compile and run one package's test binary separately.** Use `go test -c -o <output-file> <package>` with a unique, owned output file. Give the output an `.exe` extension on Windows.
+   Run the binary from the package's source directory and pass flags such as `-test.v` directly. Quote dotted flags in PowerShell, for example `'-test.v'`.
+   This separates launching the binary from Go's cleanup; delete the output when it is no longer in use. It is not a replacement for a multi-package or coverage run.
+4. **Adjust endpoint protection only for a confirmed scanner conflict.** If the device owner or administrator approves, scope an exception to generated test artifacts only.
+   If a separate cloud analysis or automatic submission feature still handles the binaries, ask the administrator to configure a scoped exception for it too.
+   If it has no scoped exception, disable only that feature if policy permits.
+   Leave real-time protection enabled, do not exclude an entire drive or repository, and restore temporary settings after verification.
+
+## Verify the outcome
+
+- Rerun the same package set and test flags. Confirm all expected test results and exit status `0`; do not suppress a cleanup error or treat a successful retry as a permanent fix.
+- If an exclusion or setting changed, verify that normal cleanup works with newly built executables and without `-work`. If using `-work`, verify the retained artifacts are eventually removed.
+- Report whether the cause was confirmed or only suspected, which OS was tested, and whether the change fixed cleanup or only worked around it.
