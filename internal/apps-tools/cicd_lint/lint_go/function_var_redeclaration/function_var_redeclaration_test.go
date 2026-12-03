@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -13,6 +14,20 @@ import (
 	lintGoFunctionVarRedeclaration "cryptoutil/internal/apps-tools/cicd_lint/lint_go/function_var_redeclaration"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
+
+func TestCheckInDir_MarkerInspectionFailure(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	info, err := os.Stat(root)
+	require.NoError(t, err)
+
+	walk := func(_ string, visit filepath.WalkFunc) error {
+		return visit(filepath.Join(root, strings.Repeat("x", 300)), info, nil)
+	}
+	err = lintGoFunctionVarRedeclaration.CheckInDir(newLogger(t), root, walk)
+	require.ErrorContains(t, err, "inspect repository scan boundary")
+}
 
 // newLogger creates a test logger for the test.
 func newLogger(t *testing.T) *cryptoutilCmdCicdCommon.Logger {

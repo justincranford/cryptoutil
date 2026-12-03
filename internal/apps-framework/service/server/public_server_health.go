@@ -68,6 +68,10 @@ func (s *PublicServerBase) CheckResponsive(ctx context.Context) error {
 
 	client := &http.Client{Transport: transport}
 
+	return checkPublicHealthResponse(ctx, probeURL, client.Do)
+}
+
+func checkPublicHealthResponse(ctx context.Context, probeURL string, do func(*http.Request) (*http.Response, error)) error {
 	var lastErr error
 
 	for {
@@ -80,7 +84,7 @@ func (s *PublicServerBase) CheckResponsive(ctx context.Context) error {
 			return fmt.Errorf("create local public health request: %w", err)
 		}
 
-		response, requestErr := client.Do(request)
+		response, requestErr := do(request)
 		if requestErr == nil {
 			if _, err := io.Copy(io.Discard, response.Body); err != nil {
 				lastErr = fmt.Errorf("read local public health response: %w", err)

@@ -16,7 +16,6 @@ import (
 )
 
 const (
-	testLifecyclePhysicalMaterial  = "nonproduction fixture"
 	testLifecycleOutsideOwnerError = "outside owner"
 )
 

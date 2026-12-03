@@ -5,12 +5,36 @@
 package deploymentgen
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/require"
 )
+
+func protectLifecycleTestPath(t *testing.T, name string, extraAccess string) {
+	t.Helper()
+
+	require.Empty(t, extraAccess)
+	info, err := os.Stat(name)
+	require.NoError(t, err)
+	mode := os.FileMode(0o600)
+	if info.IsDir() {
+		mode = lifecyclePrivateDirectoryMode
+	}
+
+	require.NoError(t, os.Chmod(name, mode))
+}
+
+func TestLifecyclePhysicalRejectsUnknownOwner(t *testing.T) {
+	t.Parallel()
+
+	info, err := fs.Stat(fstest.MapFS{"file": {Mode: 0o600}}, "file")
+	require.NoError(t, err)
+	require.ErrorContains(t, validatePhysicalLifecycleHandle(nil, info, false), "owned by the current process user")
+}
 
 func TestLifecyclePhysicalUnixPermissionAndLinkBoundaries(t *testing.T) {
 	t.Parallel()

@@ -20,6 +20,21 @@ import (
 
 const testGoContentInvalid = "package main\n\nfunc main() {\n\tthis is not valid go code\n}\n"
 
+func TestFix_RepositoryBoundaryFailure(t *testing.T) {
+	t.Parallel()
+
+	injectedErr := errors.New("marker inspection failed")
+	processed, modified, fixed, err := fixWithScan(
+		cryptoutilCmdCicdCommon.NewLogger(t.Name()), t.TempDir(), testGoVersion122,
+		func(string, string) (bool, error) { return false, injectedErr },
+	)
+	require.ErrorIs(t, err, injectedErr)
+	require.ErrorContains(t, err, "inspect repository scan boundary")
+	require.Zero(t, processed)
+	require.Zero(t, modified)
+	require.Zero(t, fixed)
+}
+
 const (
 	testGoVersion122  = "go1.22"
 	testGoVersion1220 = "go1.22.0"

@@ -38,21 +38,29 @@ var blockedCheckovConfigurationKeys = map[string]struct{}{
 }
 
 func canonicalRepositoryRoot(root string) (string, error) {
+	return canonicalRepositoryRootWithFilesystem(root, filepath.Abs, filepath.EvalSymlinks, os.Stat)
+}
+
+func canonicalRepositoryRootWithFilesystem(root string,
+	absolute func(string) (string, error),
+	evaluate func(string) (string, error),
+	stat func(string) (os.FileInfo, error),
+) (string, error) {
 	if root == "" {
 		root = cryptoutilSharedMagic.CurrentDirectory
 	}
 
-	absoluteRoot, err := filepath.Abs(root)
+	absoluteRoot, err := absolute(root)
 	if err != nil {
 		return "", fmt.Errorf("resolve Checkov repository root: %w", err)
 	}
 
-	canonicalRoot, err := filepath.EvalSymlinks(absoluteRoot)
+	canonicalRoot, err := evaluate(absoluteRoot)
 	if err != nil {
 		return "", fmt.Errorf("resolve Checkov repository root symlinks: %w", err)
 	}
 
-	info, err := os.Stat(canonicalRoot)
+	info, err := stat(canonicalRoot)
 	if err != nil {
 		return "", fmt.Errorf("inspect Checkov repository root: %w", err)
 	}
@@ -65,8 +73,15 @@ func canonicalRepositoryRoot(root string) (string, error) {
 }
 
 func resolveCheckovPath(checkovPath string) (string, error) {
+	return resolveCheckovPathWithLookup(checkovPath, exec.LookPath, filepath.Abs)
+}
+
+func resolveCheckovPathWithLookup(checkovPath string,
+	lookup func(string) (string, error),
+	absolute func(string) (string, error),
+) (string, error) {
 	if checkovPath == "" {
-		resolvedPath, err := exec.LookPath("checkov")
+		resolvedPath, err := lookup("checkov")
 		if err != nil {
 			return "", fmt.Errorf("find pinned Checkov executable on PATH: %w", err)
 		}
@@ -75,7 +90,7 @@ func resolveCheckovPath(checkovPath string) (string, error) {
 	}
 
 	if filepath.IsAbs(checkovPath) || strings.ContainsAny(checkovPath, `/\`) {
-		absolutePath, err := filepath.Abs(checkovPath)
+		absolutePath, err := absolute(checkovPath)
 		if err != nil {
 			return "", fmt.Errorf("resolve Checkov executable path: %w", err)
 		}
@@ -83,7 +98,7 @@ func resolveCheckovPath(checkovPath string) (string, error) {
 		return absolutePath, nil
 	}
 
-	resolvedPath, err := exec.LookPath(checkovPath)
+	resolvedPath, err := lookup(checkovPath)
 	if err != nil {
 		return "", fmt.Errorf("find Checkov executable %q on PATH: %w", checkovPath, err)
 	}
@@ -92,7 +107,14 @@ func resolveCheckovPath(checkovPath string) (string, error) {
 }
 
 func verifyPinnedCheckov(ctx context.Context, checkovPath, root string, environment []string) error {
-	versionCommand, err := CommandContext(ctx, checkovPath, cryptoutilSharedMagic.CLIVersionFlag)
+	return verifyPinnedCheckovWithCommand(ctx, checkovPath, root, environment, CommandContext, (*exec.Cmd).CombinedOutput)
+}
+
+func verifyPinnedCheckovWithCommand(ctx context.Context, checkovPath, root string, environment []string,
+	command func(context.Context, string, ...string) (*exec.Cmd, error),
+	output func(*exec.Cmd) ([]byte, error),
+) error {
+	versionCommand, err := command(ctx, checkovPath, cryptoutilSharedMagic.CLIVersionFlag)
 	if err != nil {
 		return err
 	}
@@ -100,7 +122,7 @@ func verifyPinnedCheckov(ctx context.Context, checkovPath, root string, environm
 	versionCommand.Dir = root
 	versionCommand.Env = environment
 
-	versionOutput, err := versionCommand.CombinedOutput()
+	versionOutput, err := output(versionCommand)
 	if err != nil {
 		return fmt.Errorf("check pinned Checkov version: %w; output: %s", err, strings.TrimSpace(string(versionOutput)))
 	}

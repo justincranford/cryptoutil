@@ -248,6 +248,17 @@ func TestCheck_WalkError(t *testing.T) {
 	require.ErrorContains(t, err, "walking test files")
 }
 
+func TestCheck_WalkEntryError(t *testing.T) {
+	t.Parallel()
+
+	walkErr := errors.New("injected entry error")
+	err := checkWithWalkDir(cryptoutilCmdCicdCommon.NewLogger("test"), func(root string, walkFn fs.WalkDirFunc) error {
+		return walkFn(root, nil, walkErr)
+	})
+	require.ErrorIs(t, err, walkErr)
+	require.ErrorContains(t, err, "walking test files")
+}
+
 func TestEnforceBindAddressSafety_FilteredFiles(t *testing.T) {
 	t.Parallel()
 

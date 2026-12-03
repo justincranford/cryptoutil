@@ -209,6 +209,17 @@ func TestFindViolationsInFile_ScannerError(t *testing.T) {
 	require.ErrorContains(t, err, "error reading file")
 }
 
+func TestFindViolationsInDir_FileScanError(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeFile(t, root, "long.go", strings.Repeat("x", 70000)+"\n")
+
+	violations, err := FindViolationsInDir(root)
+	require.Nil(t, violations)
+	require.ErrorContains(t, err, "error reading file")
+}
+
 func TestFindViolationsInDir_NonExistentRoot(t *testing.T) {
 	t.Parallel()
 

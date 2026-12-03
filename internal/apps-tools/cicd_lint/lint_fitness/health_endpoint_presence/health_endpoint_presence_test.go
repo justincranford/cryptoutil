@@ -149,6 +149,24 @@ func TestCheckServiceHealth_PatternsFoundInSubdir(t *testing.T) {
 	require.Empty(t, violations)
 }
 
+func TestCheckServiceHealth_IgnoresNonGoFiles(t *testing.T) {
+	t.Parallel()
+
+	appsDir := t.TempDir()
+	svc := serviceID{product: cryptoutilSharedMagic.SMProductName, service: testServiceName}
+	svcDir := filepath.Join(appsDir, svc.product, svc.service)
+	require.NoError(t, os.MkdirAll(svcDir, cryptoutilSharedMagic.DirPermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(svcDir, "routes.go"),
+		[]byte("package sm\n// livez\n"), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(svcDir, "notes.txt"),
+		[]byte("readyz"), cryptoutilSharedMagic.CacheFilePermissions))
+
+	violations, err := checkServiceHealth(svc, appsDir, os.ReadFile)
+	require.NoError(t, err)
+	require.Len(t, violations, 1)
+	require.Contains(t, violations[0], `"readyz"`)
+}
+
 func TestCheckServiceHealth_SkipsNestedCheckout(t *testing.T) {
 	t.Parallel()
 

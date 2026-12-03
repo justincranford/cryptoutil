@@ -25,6 +25,15 @@ const (
 // fixCopyLoopVar removes unnecessary loop variable copies in Go 1.22+ code.
 // Returns the number of files processed, modified, and issues fixed.
 func Fix(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, goVersion string) (int, int, int, error) {
+	return fixWithScan(logger, rootDir, goVersion, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+}
+
+func fixWithScan(
+	logger *cryptoutilCmdCicdCommon.Logger,
+	rootDir string,
+	goVersion string,
+	shouldSkipDir func(string, string) (bool, error),
+) (int, int, int, error) {
 	// Check Go version.
 	if !IsGoVersionSupported(goVersion) {
 		logger.Log(fmt.Sprintf("Skipping: Go version %s < %s (automatic loop variable scoping)", goVersion, minGoVersion))
@@ -42,7 +51,7 @@ func Fix(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, goVersion strin
 		}
 
 		if info.IsDir() {
-			shouldSkip, skipErr := cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir(rootDir, path)
+			shouldSkip, skipErr := shouldSkipDir(rootDir, path)
 			if skipErr != nil {
 				return fmt.Errorf("inspect repository scan boundary %s: %w", path, skipErr)
 			}

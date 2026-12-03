@@ -82,3 +82,18 @@ func TestFindViolationsWithReader_InvalidRootPath(t *testing.T) {
 	require.Error(t, err)
 	require.ErrorContains(t, err, "walk")
 }
+
+func TestFindViolations_RepositoryBoundaryError(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "internal"), 0o700))
+
+	injected := errors.New("injected boundary error")
+	violations, err := findViolationsWithDependencies(root, os.ReadFile, func(string, string) (bool, error) {
+		return false, injected
+	})
+	require.Nil(t, violations)
+	require.ErrorIs(t, err, injected)
+	require.ErrorContains(t, err, "inspect repository scan boundary")
+}

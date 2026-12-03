@@ -49,6 +49,16 @@ func TestCanonicalChartArtifactsRejectMissingSource(t *testing.T) {
 	require.ErrorContains(t, err, "walk canonical chart source")
 }
 
+func TestCanonicalChartArtifactsRejectSymlink(t *testing.T) {
+	t.Parallel()
+
+	source := fstest.MapFS{
+		canonicalChartSourceRoot + "/cryptoutil-infra/Chart.yaml": {Mode: fs.ModeSymlink, Data: []byte(cryptoutilSharedMagic.CICDExcludeDirTarget)},
+	}
+	_, err := canonicalChartArtifacts(source)
+	require.ErrorContains(t, err, "must be a regular file")
+}
+
 func TestValidateCanonicalChartMirror(t *testing.T) {
 	t.Parallel()
 

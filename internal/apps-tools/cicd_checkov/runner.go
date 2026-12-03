@@ -3,10 +3,8 @@
 package cicd_checkov
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -36,99 +34,17 @@ var blockedCheckovArguments = map[string]struct{}{
 	checkovSupportArgument:      {},
 }
 
-// Runner configures one local Checkov directory-mode invocation.
-type Runner struct {
-	Root        string
-	CheckovPath string
-	Args        []string
-	Environment []string
-	Stdout      io.Writer
-	Stderr      io.Writer
-}
-
-// Run scans the complete repository directory with local-only Checkov settings.
-func (runner Runner) Run(ctx context.Context) (runErr error) {
-	if ctx == nil {
-		return errors.New("checkov runner context must not be nil")
-	}
-
-	args, err := normalizeCheckovArguments(runner.Args)
-	if err != nil {
-		return err
-	}
-
-	root, err := canonicalRepositoryRoot(runner.Root)
-	if err != nil {
-		return err
-	}
-
-	if err := rejectRemoteCheckovConfiguration(root); err != nil {
-		return err
-	}
-
-	checkovPath, err := resolveCheckovPath(runner.CheckovPath)
-	if err != nil {
-		return err
-	}
-
-	homeDirectory, err := os.MkdirTemp("", "cryptoutil-checkov-home-")
-	if err != nil {
-		return fmt.Errorf("create isolated Checkov home directory: %w", err)
-	}
-	defer func() {
-		if cleanupErr := os.RemoveAll(homeDirectory); cleanupErr != nil {
-			runErr = errors.Join(runErr, fmt.Errorf("remove isolated Checkov home directory: %w", cleanupErr))
-		}
-	}()
-
-	sourceEnvironment := runner.Environment
-	if sourceEnvironment == nil {
-		sourceEnvironment = os.Environ()
-	}
-
-	environment := LocalCheckovEnvironment(sourceEnvironment, homeDirectory)
-	if err := verifyPinnedCheckov(ctx, checkovPath, root, environment); err != nil {
-		return err
-	}
-
-	nestedGitRoots, err := DiscoverNestedGitRoots(root, args)
-	if err != nil {
-		return err
-	}
-
-	args, err = appendLocalOnlyArguments(args, root, nestedGitRoots)
-	if err != nil {
-		return err
-	}
-
-	command, err := pinnedCommandContext(ctx, checkovPath, args...)
-	if err != nil {
-		return err
-	}
-
-	command.Dir = root
-	command.Env = environment
-
-	command.Stdout = runner.Stdout
-	if command.Stdout == nil {
-		command.Stdout = os.Stdout
-	}
-
-	command.Stderr = runner.Stderr
-	if command.Stderr == nil {
-		command.Stderr = os.Stderr
-	}
-
-	if err := command.Run(); err != nil {
-		return fmt.Errorf("run local Checkov scan: %w", err)
-	}
-
-	return nil
-}
-
 // DiscoverNestedGitRoots returns nested directories containing a .git marker.
 // Checkov skip-path arguments are honored before descending into excluded directories.
 func DiscoverNestedGitRoots(root string, checkovArguments []string) ([]string, error) {
+	return discoverNestedGitRoots(root, checkovArguments, filepath.WalkDir, filepath.Rel, cryptoutilSharedRepositoryScan.ShouldSkipDir)
+}
+
+func discoverNestedGitRoots(root string, checkovArguments []string,
+	walkDir func(string, fs.WalkDirFunc) error,
+	relative func(string, string) (string, error),
+	shouldSkip func(string, string, func(string) bool) (bool, error),
+) ([]string, error) {
 	root, err := canonicalRepositoryRoot(root)
 	if err != nil {
 		return nil, err
@@ -146,7 +62,7 @@ func DiscoverNestedGitRoots(root string, checkovArguments []string) ([]string, e
 
 	nestedGitRoots := make([]string, 0)
 
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+	err = walkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return fmt.Errorf("discover nested Git checkouts below %s: %w", root, walkErr)
 		}
@@ -155,7 +71,7 @@ func DiscoverNestedGitRoots(root string, checkovArguments []string) ([]string, e
 			return nil
 		}
 
-		relativePath, relErr := filepath.Rel(root, path)
+		relativePath, relErr := relative(root, path)
 		if relErr != nil {
 			return fmt.Errorf("resolve nested Git checkout path below %s: %w", root, relErr)
 		}
@@ -164,7 +80,7 @@ func DiscoverNestedGitRoots(root string, checkovArguments []string) ([]string, e
 			return fs.SkipDir
 		}
 
-		skipDirectory, skipErr := cryptoutilSharedRepositoryScan.ShouldSkipDir(
+		skipDirectory, skipErr := shouldSkip(
 			root,
 			path,
 			func(string) bool { return false },

@@ -142,6 +142,46 @@ func TestHasGitMarkerFS_RejectsMissingFilesystem(t *testing.T) {
 	require.False(t, hasMarker)
 }
 
+func TestFilesystemScanValidation(t *testing.T) {
+	t.Parallel()
+
+	const repo = "repo"
+
+	filesystem := fstest.MapFS{"repo/keep/file.go": {Data: []byte("package keep")}}
+	tests := []struct {
+		name      string
+		root      string
+		candidate string
+		exclude   bool
+		wantSkip  bool
+		wantErr   string
+	}{
+		{name: "root retained", root: repo, candidate: repo, exclude: true},
+		{name: "excluded basename", root: repo, candidate: "repo/keep", exclude: true, wantSkip: true},
+		{name: "invalid candidate", root: repo, candidate: "../outside", wantErr: "invalid filesystem directory path"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			skip, err := ShouldSkipDirFS(filesystem, tc.root, tc.candidate, func(string) bool { return tc.exclude })
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+
+			require.Equal(t, tc.wantSkip, skip)
+		})
+	}
+
+	_, err := HasGitMarkerFS(filesystem, "../outside")
+	require.ErrorContains(t, err, "invalid filesystem directory path")
+	_, err = HasGitMarkerWithLstat(repo, nil)
+	require.ErrorContains(t, err, "missing Lstat")
+}
+
 func TestShouldSkipDir_RootIsRetainedBeforeExclusionsAndMarkerInspection(t *testing.T) {
 	t.Parallel()
 

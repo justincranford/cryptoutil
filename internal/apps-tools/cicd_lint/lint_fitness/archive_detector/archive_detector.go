@@ -7,6 +7,7 @@ package archive_detector
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -50,6 +51,10 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 
 // FindViolationsInDir walks rootDir and returns paths of any banned directories.
 func FindViolationsInDir(rootDir string) ([]string, error) {
+	return findViolationsWithWalk(rootDir, filepath.WalkDir)
+}
+
+func findViolationsWithWalk(rootDir string, walkFn func(string, fs.WalkDirFunc) error) ([]string, error) {
 	var violations []string
 
 	bannedSet := make(map[string]struct{}, len(bannedDirNames))
@@ -57,7 +62,7 @@ func FindViolationsInDir(rootDir string) ([]string, error) {
 		bannedSet[name] = struct{}{}
 	}
 
-	err := filepath.WalkDir(rootDir, func(path string, d os.DirEntry, err error) error {
+	err := walkFn(rootDir, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return fmt.Errorf("failed to walk directory %s: %w", path, err)
 		}

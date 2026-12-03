@@ -2,6 +2,7 @@
 package archive_detector
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -194,6 +195,20 @@ func TestFindViolationsInDir_WalkError_NonExistentRoot_ReturnsError(t *testing.T
 
 	_, err := FindViolationsInDir("/nonexistent/path/that/does/not/exist")
 	require.Error(t, err)
+}
+
+func TestFindViolationsInDir_RepositoryBoundaryError(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	info, err := os.Stat(root)
+	require.NoError(t, err)
+
+	violations, err := findViolationsWithWalk(root, func(_ string, walkFn fs.WalkDirFunc) error {
+		return walkFn(filepath.Join(root, "bad\x00directory"), fs.FileInfoToDirEntry(info), nil)
+	})
+	require.Nil(t, violations)
+	require.ErrorContains(t, err, "inspect repository scan boundary")
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).

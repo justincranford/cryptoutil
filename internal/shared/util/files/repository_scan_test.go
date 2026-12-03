@@ -297,6 +297,51 @@ func TestListRepositoryFilesFromFSWithOptions_PreservesRelativeExclusions(t *tes
 	require.Equal(t, []string{testRepositorySourceFile}, listing.FilesByExtension[testGo])
 }
 
+func TestRepositoryFileListingValidationAndDotfiles(t *testing.T) {
+	t.Parallel()
+
+	const (
+		hiddenPath = "repo/.hiddenfile"
+		keptPath   = "repo/keep/file.go"
+		rootFile   = "root.go"
+	)
+
+	_, err := cryptoutilSharedUtilFiles.ListAllFilesWithOptions(filepath.Join(t.TempDir(), "missing"), nil, nil)
+	require.ErrorContains(t, err, "failed to walk directory")
+	_, err = cryptoutilSharedUtilFiles.ListRepositoryFilesWithOptionsAndLstat(".", nil, nil, nil)
+	require.ErrorContains(t, err, "missing Lstat")
+	_, err = cryptoutilSharedUtilFiles.ListRepositoryGoPackagesWithLstat(filepath.Join(t.TempDir(), "missing"), os.Lstat)
+	require.ErrorContains(t, err, "failed to walk directory")
+	_, err = cryptoutilSharedUtilFiles.ListRepositoryFilesFromFSWithOptions(nil, ".", nil, nil)
+	require.ErrorContains(t, err, "missing filesystem")
+	_, err = cryptoutilSharedUtilFiles.ListRepositoryFilesFromFSWithOptions(fstest.MapFS{}, "../invalid", nil, nil)
+	require.ErrorContains(t, err, "invalid filesystem root")
+	_, err = cryptoutilSharedUtilFiles.ListRepositoryGoPackagesFromFS(nil, ".")
+	require.ErrorContains(t, err, "missing filesystem")
+	_, err = cryptoutilSharedUtilFiles.ListRepositoryFilesFromFSWithOptions(fstest.MapFS{}, "missing", nil, nil)
+	require.ErrorContains(t, err, "failed to walk filesystem directory")
+
+	filesystem := fstest.MapFS{
+		hiddenPath:              {Data: []byte("hidden")},
+		"repo/a/b/skip/file.go": {Data: []byte("skip")},
+		keptPath:                {Data: []byte("keep")},
+		"repo/README":           {Data: []byte("no extension")},
+	}
+	listing, err := cryptoutilSharedUtilFiles.ListRepositoryFilesFromFSWithOptions(filesystem, "repo", []string{"hiddenfile", testGo}, []string{"a/b"})
+	require.NoError(t, err)
+	require.Equal(t, []string{hiddenPath}, listing.FilesByExtension["hiddenfile"])
+	require.Equal(t, []string{keptPath}, listing.FilesByExtension[testGo])
+
+	listing, err = cryptoutilSharedUtilFiles.ListRepositoryFilesFromFSWithOptions(fstest.MapFS{rootFile: {}}, ".", []string{testGo}, nil)
+	require.NoError(t, err)
+	require.Equal(t, []string{rootFile}, listing.FilesByExtension[testGo])
+
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "README"), []byte("no extension"), 0o600))
+	_, err = cryptoutilSharedUtilFiles.ListAllFilesWithOptions(root, []string{testGo}, nil)
+	require.NoError(t, err)
+}
+
 type readDirErrorFS struct {
 	fs.FS
 	errorPath string

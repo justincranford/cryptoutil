@@ -235,6 +235,19 @@ func TestCheckInDir_WalkCallbackError(t *testing.T) {
 	require.Contains(t, err.Error(), "filesystem walk failed")
 }
 
+func TestCheckInDir_RepositoryBoundaryError(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	info, err := os.Stat(root)
+	require.NoError(t, err)
+
+	err = checkInDir(newTestLogger(), root, func(_ string, walkFn filepath.WalkFunc) error {
+		return walkFn(filepath.Join(root, "bad\x00directory"), info, nil)
+	})
+	require.ErrorContains(t, err, "inspect repository scan boundary")
+}
+
 func findProjectRoot() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {

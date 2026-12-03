@@ -90,6 +90,10 @@ func FindViolations(rootDir string) ([]Violation, error) {
 }
 
 func findViolationsWithReader(rootDir string, readFileFn readFileFunc) ([]Violation, error) {
+	return findViolationsWithDependencies(rootDir, readFileFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+}
+
+func findViolationsWithDependencies(rootDir string, readFileFn readFileFunc, shouldSkipDir func(string, string) (bool, error)) ([]Violation, error) {
 	var violations []Violation
 
 	internalDir := filepath.Join(rootDir, "internal")
@@ -104,7 +108,7 @@ func findViolationsWithReader(rootDir string, readFileFn readFileFunc) ([]Violat
 		}
 
 		if d.IsDir() {
-			shouldSkip, skipErr := cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir(internalDir, path)
+			shouldSkip, skipErr := shouldSkipDir(internalDir, path)
 			if skipErr != nil {
 				return fmt.Errorf("inspect repository scan boundary: %w", skipErr)
 			}

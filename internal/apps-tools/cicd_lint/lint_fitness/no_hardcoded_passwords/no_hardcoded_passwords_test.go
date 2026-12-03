@@ -249,6 +249,19 @@ func TestCheck_WalkError(t *testing.T) {
 	require.ErrorContains(t, err, "walking test files")
 }
 
+func TestCheck_RepositoryBoundaryError(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	info, err := os.Stat(root)
+	require.NoError(t, err)
+
+	err = checkWithWalkDirFn(cryptoutilCmdCicdCommon.NewLogger("test"), root, func(_ string, walkFn fs.WalkDirFunc) error {
+		return walkFn(filepath.Join(root, "bad\x00directory"), fs.FileInfoToDirEntry(info), nil)
+	})
+	require.ErrorContains(t, err, "inspect repository scan boundary")
+}
+
 func findProjectRoot() (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
