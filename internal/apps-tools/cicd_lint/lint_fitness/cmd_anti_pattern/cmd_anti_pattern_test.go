@@ -218,31 +218,6 @@ func TestCheckInDir_NonExistentRoot_ReturnsError(t *testing.T) {
 	assert.Contains(t, err.Error(), "failed to check cmd anti-pattern")
 }
 
-// TestCheck_Integration runs the linter against the real workspace.
-func TestCheck_Integration(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	err := lintFitnessCmdAntiPattern.CheckInDir(newTestLogger(), root)
-
-	require.NoError(t, err)
-}
 
 // TestCheck_FromWorkspaceRoot verifies Check() (no rootDir) works from project root.
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_FromWorkspaceRoot(t *testing.T) {
-	root := findProjectRoot(t)
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	err = lintFitnessCmdAntiPattern.Check(newTestLogger())
-	require.NoError(t, err)
-}

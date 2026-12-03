@@ -112,6 +112,7 @@ type CleanupConfig struct {
 	Logger *cryptoutilCmdCicdCommon.Logger
 
 	ghExecFn func(...string) ([]byte, error)
+	ghBinary string
 }
 
 // NewDefaultConfig creates a CleanupConfig with default values.
@@ -123,6 +124,7 @@ func NewDefaultConfig(logger *cryptoutilCmdCicdCommon.Logger) *CleanupConfig {
 		Confirm:     false,
 		Logger:      logger,
 		ghExecFn:    ghExec,
+		ghBinary:    ghBinary,
 	}
 }
 
@@ -131,7 +133,7 @@ func (cfg *CleanupConfig) executeGH(args ...string) ([]byte, error) {
 		return cfg.ghExecFn(args...)
 	}
 
-	return ghExec(args...)
+	return ghExecWithBinary(cfg.ghBinary, args...)
 }
 
 // workflowRun represents a GitHub Actions workflow run.

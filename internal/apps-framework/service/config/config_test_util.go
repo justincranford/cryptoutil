@@ -17,6 +17,10 @@ import (
 
 // RequireNewForTest creates a new ServiceFrameworkServerSettings with test defaults.
 func RequireNewForTest(applicationName string) *ServiceFrameworkServerSettings {
+	return requireNewForTest(applicationName, os.Getenv)
+}
+
+func requireNewForTest(applicationName string, getenv func(string) string) *ServiceFrameworkServerSettings {
 	configFileValue, ok := configFile.Value.([]string)
 	if !ok {
 		panic("configFile.value must be []string")
@@ -187,7 +191,7 @@ func RequireNewForTest(applicationName string) *ServiceFrameworkServerSettings {
 		panic("databaseURL.value must be string")
 	}
 	// Allow environment variable override for testing - check CRYPTOUTIL_DATABASE_URL first
-	if envDatabaseURL := os.Getenv("CRYPTOUTIL_DATABASE_URL"); envDatabaseURL != "" {
+	if envDatabaseURL := getenv("CRYPTOUTIL_DATABASE_URL"); envDatabaseURL != "" {
 		databaseURLValue = envDatabaseURL
 	}
 

@@ -2,10 +2,10 @@
 package circular_deps
 
 import (
-	"fmt"
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -26,83 +26,62 @@ func TestCheck_NoGoMod(t *testing.T) {
 	require.ErrorContains(t, err, "failed to read go.mod")
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_FreshCheckFindsCircularDeps(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
-	require.NoError(t, os.WriteFile("go.mod", []byte("module testmod\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module testmod\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	_ = os.Remove(cryptoutilSharedMagic.CircularDepCacheFileName)
-
-	stubGoListFn := func() ([]byte, error) {
+	stubGoListFn := func(_ context.Context, _ string) ([]byte, error) {
 		return []byte("{\"ImportPath\": \"testmod/a\", \"Imports\": [\"testmod/b\"]}\n{\"ImportPath\": \"testmod/b\", \"Imports\": [\"testmod/a\"]}"), nil
 	}
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test-circular-fresh")
 
-	err = check(logger, stubGoListFn)
+	err := checkInDir(logger, tempDir, filepath.Join(tempDir, cryptoutilSharedMagic.CircularDepCacheFileName), stubGoListFn)
 	require.ErrorContains(t, err, testCircularDependency)
-
-	_ = os.Remove(cryptoutilSharedMagic.CircularDepCacheFileName)
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_Integration(t *testing.T) {
-	projectRoot, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
+	t.Parallel()
 
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(projectRoot))
+	projectDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(projectDir, "go.mod"), []byte("module example.com/circular-deps\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(projectDir, "main.go"), []byte("package main\n\nfunc main() {}\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
-
-	cacheFile := cryptoutilSharedMagic.CircularDepCacheFileName
-	_ = os.Remove(cacheFile)
+	cacheFile := filepath.Join(t.TempDir(), cryptoutilSharedMagic.CircularDepCacheFileName)
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test-circulardeps")
 
 	// First call: cache miss - performs actual check.
-	err = Check(logger)
+	err := checkInDir(logger, projectDir, cacheFile, listGoPackages)
 	require.NoError(t, err, "Project should have no circular dependencies")
 
 	// Second call: cache hit - uses cached result.
-	err = Check(logger)
+	err = checkInDir(logger, projectDir, cacheFile, listGoPackages)
 	require.NoError(t, err, "Cached result should indicate no circular dependencies")
-
-	_ = os.Remove(cacheFile)
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_CacheStates(t *testing.T) {
-	projectRoot, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root (no go.mod)")
-	}
+	t.Parallel()
 
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(projectRoot))
+	projectDir := t.TempDir()
+	goModPath := filepath.Join(projectDir, "go.mod")
+	require.NoError(t, os.WriteFile(goModPath, []byte("module example.com/circular-deps\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
-
-	goModStat, err := os.Stat("go.mod")
+	goModStat, err := os.Stat(goModPath)
 	require.NoError(t, err)
 
 	tests := []struct {
-		name    string
-		cache   cryptoutilSharedMagic.CircularDepCache
-		wantErr string
+		name         string
+		cache        cryptoutilSharedMagic.CircularDepCache
+		wantErr      string
+		wantGoList   int
+		goModChanged bool
 	}{
 		{
-			name: "cached with circular deps",
+			name:       "cached with circular deps",
+			wantGoList: 0,
 			cache: cryptoutilSharedMagic.CircularDepCache{
 				LastCheck:       time.Now().UTC(),
 				GoModModTime:    goModStat.ModTime(),
@@ -112,7 +91,8 @@ func TestCheck_CacheStates(t *testing.T) {
 			wantErr: "circular dependencies detected (cached)",
 		},
 		{
-			name: "expired cache triggers fresh check",
+			name:       "expired cache triggers fresh check",
+			wantGoList: 1,
 			cache: cryptoutilSharedMagic.CircularDepCache{
 				LastCheck:       time.Now().UTC().Add(-cryptoutilSharedMagic.CircularDepCacheValidDuration - time.Hour),
 				GoModModTime:    goModStat.ModTime(),
@@ -121,7 +101,9 @@ func TestCheck_CacheStates(t *testing.T) {
 			},
 		},
 		{
-			name: "go.mod changed triggers fresh check",
+			name:         "go.mod changed triggers fresh check",
+			wantGoList:   1,
+			goModChanged: true,
 			cache: cryptoutilSharedMagic.CircularDepCache{
 				LastCheck:       time.Now().UTC(),
 				GoModModTime:    time.Now().UTC().Add(-time.Hour * cryptoutilSharedMagic.HoursPerDay * cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year),
@@ -133,115 +115,75 @@ func TestCheck_CacheStates(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cacheFile := cryptoutilSharedMagic.CircularDepCacheFileName
+			t.Parallel()
 
-			require.NoError(t, SaveCircularDepCache(cacheFile, tc.cache))
+			testDir := t.TempDir()
+			testGoModPath := filepath.Join(testDir, "go.mod")
+			require.NoError(t, os.WriteFile(testGoModPath, []byte("module example.com/circular-deps\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-			defer func() { _ = os.Remove(cacheFile) }()
+			testGoModStat, err := os.Stat(testGoModPath)
+			require.NoError(t, err)
 
-			logger := cryptoutilCmdCicdCommon.NewLogger("test-circulardeps")
-
-			err := Check(logger)
-			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
-
-				return
+			if tc.goModChanged {
+				tc.cache.GoModModTime = testGoModStat.ModTime().Add(-time.Hour)
+			} else {
+				tc.cache.GoModModTime = testGoModStat.ModTime()
 			}
 
-			require.NoError(t, err)
+			cacheFile := filepath.Join(testDir, cryptoutilSharedMagic.CircularDepCacheFileName)
+			require.NoError(t, SaveCircularDepCache(cacheFile, tc.cache))
+
+			logger := cryptoutilCmdCicdCommon.NewLogger("test-circulardeps")
+			goListCalls := 0
+			goListFn := func(_ context.Context, _ string) ([]byte, error) {
+				goListCalls++
+
+				return []byte("{\"ImportPath\": \"example.com/circular-deps\", \"Imports\": []}"), nil
+			}
+
+			err = checkInDir(logger, testDir, cacheFile, goListFn)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+			} else {
+				require.NoError(t, err)
+			}
+
+			require.Equal(t, tc.wantGoList, goListCalls)
 		})
 	}
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_GoListError(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
-
-	goModContent := "module testmodule\n\ngo 1.21\n\nrequire nonexistent.example.com/fake/module v999.999.999\n"
-	require.NoError(t, os.WriteFile("go.mod", []byte(goModContent), cryptoutilSharedMagic.CacheFilePermissions))
-
-	goFileContent := "package main\n\nimport \"nonexistent.example.com/fake/module\"\n\nfunc main() { module.Do() }\n"
-	require.NoError(t, os.WriteFile("main.go", []byte(goFileContent), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module testmodule\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test-circulardeps")
+	goListFn := func(_ context.Context, _ string) ([]byte, error) {
+		return nil, errors.New("injected go list failure")
+	}
 
-	err = Check(logger)
+	err := checkInDir(logger, tempDir, filepath.Join(tempDir, cryptoutilSharedMagic.CircularDepCacheFileName), goListFn)
 	require.ErrorContains(t, err, "failed to run go list")
+	require.ErrorContains(t, err, "injected go list failure")
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_FreshCheckWithActualCircularDeps(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
-
-	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
-	require.NoError(t, os.WriteFile("go.mod", []byte("module testcircular\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
-
-	require.NoError(t, os.MkdirAll("internal/a", cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
-	require.NoError(t, os.WriteFile("internal/a/a.go", []byte("package a\n\nimport \"testcircular/internal/b\"\n\nfunc A() { b.B() }\n"), cryptoutilSharedMagic.CacheFilePermissions))
-
-	require.NoError(t, os.MkdirAll("internal/b", cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
-	require.NoError(t, os.WriteFile("internal/b/b.go", []byte("package b\n\nimport \"testcircular/internal/a\"\n\nfunc B() { a.A() }\n"), cryptoutilSharedMagic.CacheFilePermissions))
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-circulardeps")
-
-	// go list may fail with import cycle error before CheckDependencies runs.
-	err = Check(logger)
-	require.Error(t, err)
-	require.True(t, strings.Contains(err.Error(), "failed to run go list") ||
-		strings.Contains(err.Error(), "circular"),
-		"Expected error about go list failure or circular deps, got: %v", err)
-}
-
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_SaveCacheError(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
-	require.NoError(t, os.WriteFile("go.mod", []byte("module testmod\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
-
-	require.NoError(t, os.MkdirAll("internal/pkg", cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
-	require.NoError(t, os.WriteFile("internal/pkg/hello.go", []byte("package pkg\n\nfunc Hello() string { return \"hello\" }\n"), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module testmod\n\ngo 1.21\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
 	// Create .cicd as a regular FILE (not dir) to make SaveCircularDepCache fail.
-	require.NoError(t, os.WriteFile(cryptoutilSharedMagic.CICDOutputDir, []byte("blocker"), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, cryptoutilSharedMagic.CICDOutputDir), []byte("blocker"), cryptoutilSharedMagic.CacheFilePermissions))
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
+	goListFn := func(_ context.Context, _ string) ([]byte, error) {
+		return []byte("{\"ImportPath\": \"testmod\", \"Imports\": []}"), nil
+	}
 
 	// Check should succeed (no circular deps) but log a warning about failed cache save.
-	err = Check(logger)
+	err := checkInDir(logger, tempDir, filepath.Join(tempDir, cryptoutilSharedMagic.CircularDepCacheFileName), goListFn)
 	require.NoError(t, err)
-}
-
-func findProjectRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", fmt.Errorf("failed to get working directory: %w", err)
-	}
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", os.ErrNotExist
-		}
-
-		dir = parent
-	}
 }

@@ -296,14 +296,3 @@ func TestCheckInDir_WalkCallbackError(t *testing.T) {
 	require.ErrorContains(t, err, "directory walk failed")
 	require.ErrorContains(t, err, "injected callback error")
 }
-
-func TestCheck_NoViolationsOnCurrentCodebase(t *testing.T) {
-	t.Parallel()
-
-	// After completing the pre-work refactorings (Task 3.4 pre-work), the codebase
-	// must have zero function-var redeclarations in production code.
-	logger := newLogger(t)
-	err := lintGoFunctionVarRedeclaration.Check(logger)
-
-	require.NoError(t, err)
-}

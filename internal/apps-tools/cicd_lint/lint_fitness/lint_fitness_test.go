@@ -4,10 +4,12 @@ package lint_fitness
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
+	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	"github.com/stretchr/testify/require"
 )
@@ -81,26 +83,16 @@ func TestLint_Success(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Sequential: uses os.Chdir (global process state).
 func TestLint_Integration(t *testing.T) {
-	// NOTE: Cannot use t.Parallel() - test changes working directory.
+	t.Parallel()
+
 	projectRoot, err := findProjectRoot()
 	if err != nil {
 		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
 	}
 
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(projectRoot))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-lint-fitness")
-
-	// The actual project should pass all fitness checks.
-	err = Lint(logger)
-	require.NoError(t, err, "Project should pass all architecture fitness checks")
+	cmd := exec.Command("go", cryptoutilSharedMagic.WorkflowSubCmdRun, "-work", "./cmd/cicd-lint", "lint-fitness")
+	cmd.Dir = projectRoot
+	output, err := cmd.CombinedOutput()
+	require.NoError(t, err, "Project should pass all architecture fitness checks: %s", output)
 }

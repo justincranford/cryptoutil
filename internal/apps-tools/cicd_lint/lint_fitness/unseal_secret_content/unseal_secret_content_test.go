@@ -13,17 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Run from project root (6 levels up from this test file).
-	err := CheckInDir(logger, filepath.Join("..", "..", "..", "..", ".."))
-	if err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "unexpected violation in real workspace: %v", err)
-	}
-}
-
 func TestFindViolationsInDir_ValidDeployments(t *testing.T) {
 	t.Parallel()
 
@@ -295,20 +284,13 @@ func TestFindViolationsInDir_UnsealSecretReadError(t *testing.T) {
 	require.Contains(t, violations[0], "failed to read unseal-1of5.secret")
 }
 
-// Sequential: changes the process working directory.
-func TestCheck_FromCleanRoot(t *testing.T) {
+func TestCheckInDir_FromCleanRootFixture(t *testing.T) {
+	t.Parallel()
+
 	rootDir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "deployments"), cryptoutilSharedMagic.DirPermissions))
 
-	originalDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(rootDir))
-
-	defer func() {
-		require.NoError(t, os.Chdir(originalDir))
-	}()
-
-	require.NoError(t, Check(cryptoutilCmdCicdCommon.NewLogger("test")))
+	require.NoError(t, CheckInDir(cryptoutilCmdCicdCommon.NewLogger("test"), rootDir))
 }
 
 // setupTempDir creates a temporary directory with the given file structure.

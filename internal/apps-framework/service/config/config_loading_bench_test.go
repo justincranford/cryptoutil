@@ -17,6 +17,11 @@ import (
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 )
 
+const (
+	benchmarkEnvBindPrivatePort = "CRYPTOUTIL_BIND_PRIVATE_PORT"
+	benchmarkEnvLogLevel        = "CRYPTOUTIL_LOG_LEVEL"
+)
+
 // BenchmarkYAMLFileLoading benchmarks the performance of loading and parsing YAML configuration files.
 // Measures the time to read and parse a YAML file into ServiceFrameworkServerSettings.
 func BenchmarkYAMLFileLoading(b *testing.B) {
@@ -133,14 +138,10 @@ otlp-endpoint: "http://otel-collector:4317"
 	err := os.WriteFile(configPath, []byte(configContent), cryptoutilSharedMagic.CacheFilePermissions)
 	require.NoError(b, err)
 
-	// Set environment variables to merge.
-	require.NoError(b, os.Setenv("CRYPTOUTIL_BIND_PRIVATE_PORT", "9191"))
-	require.NoError(b, os.Setenv("CRYPTOUTIL_LOG_LEVEL", cryptoutilSharedMagic.LOG_LEVEL_DEBUG))
-
-	defer func() {
-		_ = os.Unsetenv("CRYPTOUTIL_BIND_PRIVATE_PORT")
-		_ = os.Unsetenv("CRYPTOUTIL_LOG_LEVEL")
-	}()
+	environment := map[string]string{
+		benchmarkEnvBindPrivatePort: "9191",
+		benchmarkEnvLogLevel:        cryptoutilSharedMagic.LOG_LEVEL_DEBUG,
+	}
 
 	b.ResetTimer()
 
@@ -150,7 +151,7 @@ otlp-endpoint: "http://otel-collector:4317"
 		// Use fresh FlagSet per iteration to prevent "flag redefined" panic.
 		fs := pflag.NewFlagSet("bench", pflag.ContinueOnError)
 
-		_, err := cryptoutilAppsFrameworkServiceConfig.ParseWithFlagSet(
+		_, err := cryptoutilAppsFrameworkServiceConfig.ParseWithFlagSetAndGetenv(
 			fs,
 			[]string{
 				testStart,
@@ -158,6 +159,11 @@ otlp-endpoint: "http://otel-collector:4317"
 				"--bind-private-address", cryptoutilSharedMagic.IPv4Loopback, // CLI override.
 			},
 			false,
+			func(key string) (string, bool) {
+				value, ok := environment[key]
+
+				return value, ok
+			},
 		)
 		if err != nil {
 			b.Fatalf("Parse failed: %v", err)

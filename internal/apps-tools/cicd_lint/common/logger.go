@@ -6,7 +6,9 @@ package common
 
 import (
 	"fmt"
+	"io"
 	"os"
+	"sync"
 	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -18,29 +20,52 @@ type Logger struct {
 	startTime time.Time
 	operation string
 	quiet     bool
+	output    io.Writer
+	outputMu  sync.Mutex
 }
 
 // NewLogger creates a new logger for the specified operation.
 // It logs the start time immediately.
 func NewLogger(operation string) *Logger {
+	return NewLoggerWithWriter(operation, os.Stderr)
+}
+
+// NewLoggerWithWriter creates a logger that writes to the specified output.
+func NewLoggerWithWriter(operation string, output io.Writer) *Logger {
+	if output == nil {
+		output = os.Stderr
+	}
+
 	start := time.Now().UTC()
-	fmt.Fprintf(os.Stderr, "[CICD] start=%s operation=%s\n",
+	logger := &Logger{
+		startTime: start,
+		operation: operation,
+		output:    output,
+	}
+	_ = logger.Writef("[CICD] start=%s operation=%s\n",
 		start.Format(cryptoutilSharedMagic.TimeFormat),
 		operation)
 
-	return &Logger{
-		startTime: start,
-		operation: operation,
-	}
+	return logger
 }
 
 // NewQuietLogger creates a silent logger that suppresses Log and LogWithPrefix output.
 // LogError always writes regardless of quiet mode so errors remain visible.
 func NewQuietLogger(operation string) *Logger {
+	return NewQuietLoggerWithWriter(operation, os.Stderr)
+}
+
+// NewQuietLoggerWithWriter creates a quiet logger that writes errors to the specified output.
+func NewQuietLoggerWithWriter(operation string, output io.Writer) *Logger {
+	if output == nil {
+		output = os.Stderr
+	}
+
 	return &Logger{
 		startTime: time.Now().UTC(),
 		operation: operation,
 		quiet:     true,
+		output:    output,
 	}
 }
 
@@ -52,7 +77,7 @@ func (l *Logger) Log(message string) {
 	}
 
 	now := time.Now().UTC()
-	fmt.Fprintf(os.Stderr, "[CICD] dur=%v now=%s: %s\n",
+	_ = l.Writef("[CICD] dur=%v now=%s: %s\n",
 		now.Sub(l.startTime),
 		now.Format(cryptoutilSharedMagic.TimeFormat),
 		message)
@@ -62,7 +87,7 @@ func (l *Logger) Log(message string) {
 // Always writes even in quiet mode.
 func (l *Logger) LogError(err error) {
 	now := time.Now().UTC()
-	fmt.Fprintf(os.Stderr, "[CICD] dur=%v now=%s ERROR: %v\n",
+	_ = l.Writef("[CICD] dur=%v now=%s ERROR: %v\n",
 		now.Sub(l.startTime),
 		now.Format(cryptoutilSharedMagic.TimeFormat),
 		err)
@@ -76,11 +101,24 @@ func (l *Logger) LogWithPrefix(prefix, message string) {
 	}
 
 	now := time.Now().UTC()
-	fmt.Fprintf(os.Stderr, "[CICD] dur=%v now=%s %s: %s\n",
+	_ = l.Writef("[CICD] dur=%v now=%s %s: %s\n",
 		now.Sub(l.startTime),
 		now.Format(cryptoutilSharedMagic.TimeFormat),
 		prefix,
 		message)
+}
+
+// Writef writes an unformatted logger message to the configured output.
+func (l *Logger) Writef(format string, args ...any) error {
+	l.outputMu.Lock()
+	defer l.outputMu.Unlock()
+
+	_, err := fmt.Fprintf(l.output, format, args...)
+	if err != nil {
+		return fmt.Errorf("failed to write logger output: %w", err)
+	}
+
+	return nil
 }
 
 // IsQuiet returns true if this logger suppresses verbose output.

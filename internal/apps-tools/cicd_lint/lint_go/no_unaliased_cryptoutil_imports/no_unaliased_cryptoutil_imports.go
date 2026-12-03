@@ -5,6 +5,7 @@ package no_unaliased_cryptoutil_imports
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,15 +20,22 @@ const (
 // Check validates all cryptoutil imports use aliases from .golangci.yml.
 // Returns error if any unaliased cryptoutil imports are found.
 func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
+	return CheckInDir(logger, ".")
+}
+
+// CheckInDir validates all cryptoutil imports under rootDir.
+func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 	logger.Log("Checking for unaliased cryptoutil imports")
 
-	violations, err := FindUnaliasedCryptoutilImports(filepath.Walk)
+	violations, err := FindUnaliasedCryptoutilImportsInDir(rootDir, filepath.Walk)
 	if err != nil {
 		return fmt.Errorf("failed to check cryptoutil imports: %w", err)
 	}
 
 	if len(violations) > 0 {
-		PrintCryptoutilImportViolations(violations)
+		if err := PrintCryptoutilImportViolations(violations); err != nil {
+			return fmt.Errorf("failed to print cryptoutil import violations: %w", err)
+		}
 
 		return fmt.Errorf("found %d unaliased cryptoutil imports", len(violations))
 	}
@@ -38,9 +46,14 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
 }
 
 func FindUnaliasedCryptoutilImports(walkFn func(string, filepath.WalkFunc) error) ([]string, error) {
+	return FindUnaliasedCryptoutilImportsInDir(".", walkFn)
+}
+
+// FindUnaliasedCryptoutilImportsInDir scans Go files under rootDir with walkFn.
+func FindUnaliasedCryptoutilImportsInDir(rootDir string, walkFn func(string, filepath.WalkFunc) error) ([]string, error) {
 	var violations []string
 
-	err := walkFn(".", func(path string, info os.FileInfo, err error) error {
+	err := walkFn(rootDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -129,17 +142,29 @@ func CheckGoFileForUnaliasedCryptoutilImports(path string) ([]string, error) {
 	return violations, nil
 }
 
-func PrintCryptoutilImportViolations(violations []string) {
-	fmt.Fprintln(os.Stderr, "❌ Unaliased cryptoutil imports found:")
-	fmt.Fprintln(os.Stderr)
+func PrintCryptoutilImportViolations(violations []string) error {
+	return printCryptoutilImportViolations(os.Stderr, violations)
+}
+
+func printCryptoutilImportViolations(output io.Writer, violations []string) error {
+	lines := make([]string, 0, 2+len(violations)+5)
+	lines = append(lines, "❌ Unaliased cryptoutil imports found:", "")
 
 	for _, v := range violations {
-		fmt.Fprintf(os.Stderr, "  - %s\n", v)
+		lines = append(lines, "  - "+v)
 	}
 
-	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, "Fix:")
-	fmt.Fprintln(os.Stderr, "  1. All cryptoutil imports MUST use aliases defined in .golangci.yml")
-	fmt.Fprintln(os.Stderr, "  2. Run: golangci-lint run --fix")
-	fmt.Fprintln(os.Stderr, "  3. If alias is missing, add it to .golangci.yml importas section")
+	lines = append(lines,
+		"",
+		"Fix:",
+		"  1. All cryptoutil imports MUST use aliases defined in .golangci.yml",
+		"  2. Run: golangci-lint run --fix",
+		"  3. If alias is missing, add it to .golangci.yml importas section",
+	)
+
+	if _, err := io.WriteString(output, strings.Join(lines, "\n")+"\n"); err != nil {
+		return fmt.Errorf("failed to write cryptoutil import violations: %w", err)
+	}
+
+	return nil
 }

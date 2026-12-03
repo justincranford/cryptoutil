@@ -53,40 +53,8 @@ func copyManifest(t *testing.T, realRoot, tmpDir string) {
 	require.NoError(t, root.WriteFile("MANIFEST.yaml", data, cryptoutilSharedMagic.CacheFilePermissions))
 }
 
-// TestCheck_RealWorkspace verifies the linter passes against the actual workspace.
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, root)
-	require.NoError(t, err)
-}
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
-
-	origDir, getErr := os.Getwd()
-	require.NoError(t, getErr)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = Check(logger)
-	require.NoError(t, err)
-}
 
 // TestCheckInDir_NoManifest exercises the "manifest not found" error path.
 func TestCheckInDir_NoManifest(t *testing.T) {

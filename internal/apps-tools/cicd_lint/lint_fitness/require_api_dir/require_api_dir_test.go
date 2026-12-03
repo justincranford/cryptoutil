@@ -34,18 +34,6 @@ func findProjectRoot() (string, error) {
 	}
 }
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, root)
-	require.NoError(t, err)
-}
 
 // TestCheck_DirectCall verifies that Check() delegates to CheckInDir correctly from the real workspace.
 func TestCheck_DirectCall(t *testing.T) {

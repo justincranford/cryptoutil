@@ -152,16 +152,6 @@ func TestCheck_FromPackageDirectory(t *testing.T) {
 	require.ErrorContains(t, lintFitnessInfraToolNaming.Check(newTestLogger()), "failed to check infra-tool naming")
 }
 
-func TestFindViolationsInDir_Integration(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	violations, err := lintFitnessInfraToolNaming.FindViolationsInDir(root)
-
-	require.NoError(t, err)
-	assert.Empty(t, violations, "project cmd/ should follow infra-tool naming conventions: %v", violations)
-}
 
 func findProjectRoot(t *testing.T) string {
 	t.Helper()

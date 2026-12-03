@@ -69,14 +69,6 @@ func setupAllRequiredConfigs(t *testing.T, tmpDir string) {
 	}
 }
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	err := lintFitnessStandaloneConfigPresence.CheckInDir(newTestLogger(), root)
-	require.NoError(t, err)
-}
 
 func TestCheck_FromPackageDirectory(t *testing.T) {
 	t.Parallel()

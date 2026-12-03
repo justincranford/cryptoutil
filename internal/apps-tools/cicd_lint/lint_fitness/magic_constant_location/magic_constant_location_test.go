@@ -194,17 +194,6 @@ func TestCheckInDir_Clean_NoError(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestFindViolationsInDir_Integration(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	violations, err := lintFitnessMagicConstantLocation.FindViolationsInDir(root)
-
-	require.NoError(t, err)
-	// Informational: violations expected but not blocking.
-	t.Logf("Found %d suspicious const(s) outside internal/shared/magic/ (informational)", len(violations))
-}
 
 func findProjectRoot(t *testing.T) string {
 	t.Helper()

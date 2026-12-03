@@ -35,18 +35,6 @@ func findProjectRoot() (string, error) {
 	}
 }
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, root)
-	require.NoError(t, err)
-}
 
 func TestCheckInDir_ReturnsMissingAppsDirectory(t *testing.T) {
 	t.Parallel()
@@ -307,18 +295,6 @@ func TestCheckInDir_MultiplePackages(t *testing.T) {
 	require.Contains(t, err.Error(), "prod2")
 }
 
-func TestCheck_FromProjectRoot(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, root)
-	require.NoError(t, err)
-}
 
 func TestCheckInDir_OperationPaths(t *testing.T) {
 	t.Parallel()

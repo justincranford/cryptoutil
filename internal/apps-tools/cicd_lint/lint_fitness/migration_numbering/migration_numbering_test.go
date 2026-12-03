@@ -58,17 +58,6 @@ func domainRelPath(parts ...string) string {
 	return filepath.Join(elems...)
 }
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("cannot find project root")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	require.NoError(t, CheckInDir(logger, root))
-}
 
 func TestCheckInDir(t *testing.T) {
 	t.Parallel()
@@ -434,20 +423,3 @@ func TestFindDomainMigrationDirs_ExcludesTemplateMigrationDirectory(t *testing.T
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("cannot find project root")
-	}
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	require.NoError(t, Check(logger))
-}

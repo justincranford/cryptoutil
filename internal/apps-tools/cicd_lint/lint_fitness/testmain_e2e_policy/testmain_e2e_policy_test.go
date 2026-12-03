@@ -200,20 +200,13 @@ func TestCheck_CalledFromTestWorkdir(t *testing.T) {
 	_ = lintFitnessTestmainE2EPolicy.Check(logger)
 }
 
-// Sequential: changes the process working directory with os.Chdir.
 func TestLintAndCheck_FromTemporaryWorkdir(t *testing.T) {
+	t.Parallel()
+
 	dir := t.TempDir()
 	writeE2ETestMain(t, dir, cryptoutilSharedMagic.OTLPServiceSMKMS, compliantE2ETestMain)
 
-	original, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(dir))
-	t.Cleanup(func() {
-		require.NoError(t, os.Chdir(original))
-	})
-
 	logger := cryptoutilCmdCicdCommon.NewLogger("testmain-e2e-policy-test")
-	require.NoError(t, lintFitnessTestmainE2EPolicy.Lint(logger))
-	require.NoError(t, lintFitnessTestmainE2EPolicy.Check(logger))
+	require.NoError(t, lintFitnessTestmainE2EPolicy.LintInDir(logger, dir))
+	require.NoError(t, lintFitnessTestmainE2EPolicy.CheckInDir(logger, dir))
 }

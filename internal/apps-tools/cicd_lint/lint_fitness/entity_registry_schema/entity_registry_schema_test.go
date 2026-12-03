@@ -33,16 +33,6 @@ func findProjectRoot(t *testing.T) string {
 	}
 }
 
-func TestCheckInDir_RealProject(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-	logger := cryptoutilCmdCicdCommon.NewLogger("entity-registry-schema-test")
-
-	err := lintFitnessEntityRegistrySchema.CheckInDir(logger, root)
-
-	require.NoError(t, err, "real registry.yaml must be valid")
-}
 
 func TestCheckInDir_MissingRegistry(t *testing.T) {
 	t.Parallel()
@@ -95,20 +85,3 @@ func TestCheckInDir_EmptySuites(t *testing.T) {
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_RealProject(t *testing.T) {
-	// Check() calls CheckInDir(logger, ".") — only valid when CWD is project root.
-	root := findProjectRoot(t)
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	t.Cleanup(func() { _ = os.Chdir(origDir) })
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("entity-registry-schema-test")
-
-	err = lintFitnessEntityRegistrySchema.Check(logger)
-
-	require.NoError(t, err, "Check() from project root must pass")
-}

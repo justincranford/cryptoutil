@@ -12,17 +12,25 @@ import (
 // Each linter receives a logger, returning an error if issues are found.
 type LinterFunc func(logger *cryptoutilCmdCicdCommon.Logger) error
 
+type linterInDirFunc func(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error
+
 // registeredLinters holds all linters to run as part of lint-go-mod.
 var registeredLinters = []struct {
-	name   string
-	linter LinterFunc
+	name        string
+	linter      LinterFunc
+	linterInDir linterInDirFunc
 }{
-	{"outdated-deps", lintGoModOutdatedDeps.Check},
+	{"outdated-deps", lintGoModOutdatedDeps.Check, lintGoModOutdatedDeps.CheckInDir},
 }
 
 // Lint runs all registered go.mod linters.
 // Returns an error if any linter finds issues.
 func Lint(logger *cryptoutilCmdCicdCommon.Logger) error {
+	return LintInDir(logger, ".")
+}
+
+// LintInDir runs all registered go.mod linters under rootDir.
+func LintInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 	logger.Log("Running go.mod linters...")
 
 	var errors []error
@@ -30,7 +38,14 @@ func Lint(logger *cryptoutilCmdCicdCommon.Logger) error {
 	for _, l := range registeredLinters {
 		logger.Log(fmt.Sprintf("Running linter: %s", l.name))
 
-		if err := l.linter(logger); err != nil {
+		var err error
+		if l.linterInDir != nil {
+			err = l.linterInDir(logger, rootDir)
+		} else {
+			err = l.linter(logger)
+		}
+
+		if err != nil {
 			errors = append(errors, fmt.Errorf("%s: %w", l.name, err))
 		}
 	}

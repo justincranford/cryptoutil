@@ -112,19 +112,6 @@ func sqliteFilesFor(psID string) map[string]string {
 	}
 }
 
-// TestCheck_RealWorkspace validates all deployment config overlays in the actual repository.
-// Non-parallel: uses relative path navigation, not os.Chdir.
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Run from project root (6 levels up from this test file).
-	err := CheckInDir(logger, filepath.Join("..", "..", "..", "..", ".."), os.ReadFile)
-	if err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "unexpected violation in real workspace: %v", err)
-	}
-}
-
 func TestCheckInDir_MissingConfigDirectory(t *testing.T) {
 	t.Parallel()
 
@@ -161,19 +148,11 @@ func TestCheckOverlayFile_InvalidRequiredPattern(t *testing.T) {
 	require.Contains(t, violations[0], "invalid pattern")
 }
 
-// Sequential: changes the process working directory.
-func TestCheck_FromWorkspaceRoot(t *testing.T) {
-	rootDir := filepath.Join("..", "..", "..", "..", "..")
+func TestCheckInDir_WorkspaceRootFixture(t *testing.T) {
+	t.Parallel()
 
-	originalDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(rootDir))
-
-	defer func() {
-		require.NoError(t, os.Chdir(originalDir))
-	}()
-
-	require.NoError(t, Check(cryptoutilCmdCicdCommon.NewLogger("test")))
+	rootDir := setupTempDir(t, mergeMinimalPSIDFiles(sqliteFilesFor(cryptoutilSharedMagic.OTLPServiceSMKMS)))
+	require.NoError(t, CheckInDir(cryptoutilCmdCicdCommon.NewLogger("test"), rootDir, os.ReadFile))
 }
 
 func TestCheckInDir_ValidOverlays(t *testing.T) {

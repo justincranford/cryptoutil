@@ -35,18 +35,6 @@ func findProjectRoot() (string, error) {
 	}
 }
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, root)
-	require.NoError(t, err)
-}
 
 func TestCheckInDir_AllValid(t *testing.T) {
 	t.Parallel()
@@ -228,37 +216,5 @@ func replaceService(tmpl, service string) string {
 	))
 }
 
-func TestCheck_FromProjectRoot(t *testing.T) {
-	t.Parallel()
-
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, root)
-	require.NoError(t, err)
-}
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-service-structure")
-
-	err = Check(logger)
-	require.NoError(t, err)
-}

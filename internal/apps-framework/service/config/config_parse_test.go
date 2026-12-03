@@ -94,7 +94,7 @@ func TestFormatDefault_EmptyStringSlice(t *testing.T) {
 		{
 			name:     "boolean true",
 			value:    true,
-			expected: "true",
+			expected: testEnvironmentTrue,
 		},
 		{
 			name:     "boolean false",
@@ -113,20 +113,17 @@ func TestFormatDefault_EmptyStringSlice(t *testing.T) {
 	}
 }
 
-// TestParse_BooleanEnvironmentVariableBinding tests that boolean settings are bound to environment variables.
-// Kills mutation: config.go:949 (CONDITIONALS_NEGATION: if _, ok := setting.Value.(bool); ok).
-// Sequential: uses pflag.CommandLine global state via Parse().
+// TestParse_BooleanEnvironmentVariableBinding tests boolean environment variable parsing.
 func TestParse_BooleanEnvironmentVariableBinding(t *testing.T) {
-	resetFlags()
-
-	// Set environment variables for boolean settings
-	t.Setenv("CRYPTOUTIL_LOCAL", "true")
-	t.Setenv("CRYPTOUTIL_VERBOSE", "true")
-	t.Setenv("CRYPTOUTIL_DRY_RUN", "true")
+	t.Parallel()
 
 	// Parse without any command line flags (environment variables should be used)
 	commandParameters := []string{valueStart}
-	s, err := Parse(commandParameters, true)
+	s, err := parseWithTestEnvironment(commandParameters, map[string]string{
+		devMode.Env:     testEnvironmentTrue,
+		verboseMode.Env: testEnvironmentTrue,
+		dryRun.Env:      testEnvironmentTrue,
+	})
 	require.NoError(t, err)
 
 	// Verify boolean environment variables were bound and parsed correctly
@@ -135,11 +132,10 @@ func TestParse_BooleanEnvironmentVariableBinding(t *testing.T) {
 	require.True(t, s.DryRun, "CRYPTOUTIL_DRY_RUN should set DryRun to true")
 
 	// Verify that flag overrides environment variable (precedence test)
-	resetFlags()
-	t.Setenv("CRYPTOUTIL_LOCAL", "true")
-
 	commandParameters = []string{valueStart, testLocalFalse}
-	s, err = Parse(commandParameters, true)
+	s, err = parseWithTestEnvironment(commandParameters, map[string]string{
+		devMode.Env: testEnvironmentTrue,
+	})
 	require.NoError(t, err)
 	require.False(t, s.DevMode, "flag should override environment variable")
 }

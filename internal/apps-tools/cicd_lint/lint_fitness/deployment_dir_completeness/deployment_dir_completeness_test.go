@@ -92,28 +92,8 @@ func createDeploymentDir(t *testing.T, tmpDir, psID string) {
 	}
 }
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	err := lintFitnessDeploymentDirCompleteness.CheckInDir(newTestLogger(), root)
-	require.NoError(t, err)
-}
 
 // Sequential: changes the process working directory to exercise Check.
-func TestCheck_WorkspaceRoot(t *testing.T) {
-	root := findProjectRoot(t)
-	original, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-	defer func() {
-		require.NoError(t, os.Chdir(original))
-	}()
-
-	require.NoError(t, lintFitnessDeploymentDirCompleteness.Check(newTestLogger()))
-}
 
 func TestCheckInDir_AllPresent(t *testing.T) {
 	t.Parallel()

@@ -78,23 +78,6 @@ func createAllConfigDirStubs(t *testing.T, rootDir string) {
 }
 
 // TestCheck_RealWorkspace verifies that the real project workspace passes the linter.
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	projectRoot := findProjectRoot(t)
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(projectRoot))
-
-	t.Cleanup(func() {
-		require.NoError(t, os.Chdir(origDir))
-	})
-
-	err = Check(newLogger())
-	assert.NoError(t, err)
-}
 
 // TestCheckInDir_AllCorrect verifies a setup where all files use database-url:.
 func TestCheckInDir_AllCorrect(t *testing.T) {
@@ -316,10 +299,10 @@ func TestCheckInDir_MultipleViolations(t *testing.T) {
 		"expected both %s and %s in error: %s", cryptoutilSharedMagic.KMSServiceID, cryptoutilSharedMagic.OTLPServiceIdentityAuthz, err)
 }
 
-// TestCheck_DelegatesToCheckInDir verifies Check() delegates to CheckInDir(".").
-//
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
+// TestCheck_DelegatesToCheckInDir verifies a populated synthetic root passes.
 func TestCheck_DelegatesToCheckInDir(t *testing.T) {
+	t.Parallel()
+
 	tmpDir := t.TempDir()
 
 	// Stub all PS-ID config dirs so the hard-error-on-absent-dir check passes for all of them.
@@ -330,16 +313,6 @@ func TestCheck_DelegatesToCheckInDir(t *testing.T) {
 
 	setupConfigDir(t, tmpDir, psID, map[string]string{filename: testBindPublicAddress0000})
 
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(tmpDir))
-
-	t.Cleanup(func() {
-		require.NoError(t, os.Chdir(origDir))
-	})
-
-	// Should work because Check() calls CheckInDir(".") and tmpDir has valid config dirs for all PS-IDs.
-	err = Check(newLogger())
+	err := CheckInDir(newLogger(), tmpDir, os.ReadDir, os.ReadFile)
 	assert.NoError(t, err)
 }

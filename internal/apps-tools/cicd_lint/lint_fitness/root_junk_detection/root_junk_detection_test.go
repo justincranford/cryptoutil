@@ -31,19 +31,11 @@ func TestCheckInDir_EmptyDir_Passes(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Sequential: changes the process working directory.
 func TestCheck_FromCleanRoot(t *testing.T) {
+	t.Parallel()
+
 	tmp := t.TempDir()
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(tmp))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	require.NoError(t, Check(newTestLogger()))
+	require.NoError(t, CheckInDir(newTestLogger(), tmp))
 }
 
 func TestCheckInDir_MissingRoot_ReturnsError(t *testing.T) {

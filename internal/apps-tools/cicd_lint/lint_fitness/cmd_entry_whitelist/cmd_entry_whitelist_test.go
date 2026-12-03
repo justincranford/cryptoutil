@@ -277,29 +277,6 @@ func TestAllowedEntrySet_ContainsKnownEntries(t *testing.T) {
 	assert.False(t, set["identity-compose"])
 }
 
-func TestCheck_Integration(t *testing.T) {
-	t.Parallel()
-	root := findProjectRoot(t)
-
-	err := lintFitnessCmdEntryWhitelist.CheckInDir(newTestLogger(), root)
-
-	require.NoError(t, err)
-}
 
 // TestCheck_FromWorkspaceRoot verifies Check() (no rootDir) works from project root.
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_FromWorkspaceRoot(t *testing.T) {
-	root := findProjectRoot(t)
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	err = lintFitnessCmdEntryWhitelist.Check(newTestLogger())
-	require.NoError(t, err)
-}

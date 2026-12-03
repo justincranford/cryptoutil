@@ -15,17 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Run from project root (6 levels up from this test file).
-	err := CheckInDir(logger, filepath.Join("..", "..", "..", "..", ".."))
-	if err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "unexpected violation in real workspace: %v", err)
-	}
-}
-
 func TestFindViolationsInDir_ValidDockerfiles(t *testing.T) {
 	t.Parallel()
 

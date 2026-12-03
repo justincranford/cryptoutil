@@ -74,30 +74,8 @@ func setupAllComposeFiles(t *testing.T, tmpDir string) {
 	}
 }
 
-// TestCheck_RealWorkspace verifies the linter passes on the actual project workspace.
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	err := CheckInDir(newLogger(), root)
-	require.NoError(t, err)
-}
 
 // Sequential: changes process working directory (os.Chdir is global process state).
-func TestCheck_DelegatesToCheckInDir(t *testing.T) {
-	root := findProjectRoot(t)
-
-	orig, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() { _ = os.Chdir(orig) }()
-
-	err = Check(newLogger())
-	require.NoError(t, err, "Check() should delegate to CheckInDir and pass")
-}
 
 func TestCheckInDir_AllCorrect(t *testing.T) {
 	t.Parallel()

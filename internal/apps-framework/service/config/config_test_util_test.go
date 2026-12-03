@@ -176,11 +176,16 @@ func TestNewTestConfig_ValidationPanic(t *testing.T) {
 
 // TestRequireNewForTest_DatabaseURLEnvOverride verifies that CRYPTOUTIL_DATABASE_URL
 // environment variable overrides the default database URL in RequireNewForTest.
-// Sequential: changes the process-wide environment with t.Setenv.
 func TestRequireNewForTest_DatabaseURLEnvOverride(t *testing.T) {
-	t.Setenv("CRYPTOUTIL_DATABASE_URL", cryptoutilSharedMagic.SQLiteInMemoryDSN)
+	t.Parallel()
 
-	settings := RequireNewForTest("test-env-override")
+	settings := requireNewForTest("test-env-override", func(name string) string {
+		if name == databaseURL.Env {
+			return cryptoutilSharedMagic.SQLiteInMemoryDSN
+		}
+
+		return ""
+	})
 	require.Contains(t, settings.DatabaseURL, "?mode=memory&cache=shared")
 
 	// Verify the env var was used (not the default postgres URL).

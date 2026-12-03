@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
@@ -61,6 +60,29 @@ func getTLSPEMBytes(v *viper.Viper, key string) []byte {
 //   - *ServiceFrameworkServerSettings: Parsed configuration settings
 //   - error: Validation or parsing errors
 func ParseWithFlagSet(fs *pflag.FlagSet, commandParameters []string, exitIfHelp bool) (*ServiceFrameworkServerSettings, error) {
+	return parseWithFlagSetAndGetenv(fs, commandParameters, exitIfHelp, os.LookupEnv)
+}
+
+// ParseWithFlagSetAndGetenv parses configuration using the supplied environment lookup function.
+func ParseWithFlagSetAndGetenv(
+	fs *pflag.FlagSet,
+	commandParameters []string,
+	exitIfHelp bool,
+	getenv func(string) (string, bool),
+) (*ServiceFrameworkServerSettings, error) {
+	return parseWithFlagSetAndGetenv(fs, commandParameters, exitIfHelp, getenv)
+}
+
+func parseWithFlagSetAndGetenv(
+	fs *pflag.FlagSet,
+	commandParameters []string,
+	exitIfHelp bool,
+	getenv func(string) (string, bool),
+) (*ServiceFrameworkServerSettings, error) {
+	if getenv == nil {
+		return nil, fmt.Errorf("nil environment lookup function")
+	}
+
 	if len(commandParameters) == 0 {
 		return nil, fmt.Errorf("missing subcommand: use \"start\", \"stop\", \"init\", \"live\", or \"ready\"")
 	}
@@ -74,21 +96,6 @@ func ParseWithFlagSet(fs *pflag.FlagSet, commandParameters []string, exitIfHelp 
 
 	// Create a viper instance per call to prevent global state contamination between concurrent callers.
 	v := viper.New()
-
-	// Enable environment variable support with CRYPTOUTIL_ prefix BEFORE parsing flags.
-	v.SetEnvPrefix("CRYPTOUTIL")
-	v.SetEnvKeyReplacer(strings.NewReplacer("-", "_"))
-	v.AutomaticEnv()
-
-	// Explicitly bind boolean environment variables (viper.AutomaticEnv may not handle booleans correctly)
-	// Note: v.BindEnv errors are logged but don't prevent startup as they are extremely rare
-	for _, setting := range allServiceFrameworkServerRegisteredSettings {
-		if _, ok := setting.Value.(bool); ok {
-			if err := v.BindEnv(setting.Name, setting.Env); err != nil {
-				fmt.Printf("Warning: failed to bind environment variable %s: %v\n", setting.Env, err)
-			}
-		}
-	}
 
 	// Register flags on custom FlagSet (fs parameter instead of global pflag.CommandLine)
 	fs.BoolP(help.Name, help.Shorthand, RegisterAsBoolSetting(&help), help.Usage)
@@ -188,13 +195,7 @@ func ParseWithFlagSet(fs *pflag.FlagSet, commandParameters []string, exitIfHelp 
 		return nil, fmt.Errorf("failed to bind flags: %w", err)
 	}
 
-	// Enable environment variable support for all configuration settings.
-	// Environment variables use CRYPTOUTIL_ prefix with underscores instead of hyphens.
-	// Example: CRYPTOUTIL_DATABASE_URL overrides --database-url flag.
-	// Precedence: flags > env vars > config files > defaults
-	v.AutomaticEnv()
-	v.SetEnvPrefix("CRYPTOUTIL")
-	v.SetEnvKeyReplacer(strings.NewReplacer("-", "_"))
+	applyEnvironmentOverrides(v, fs, getenv)
 
 	configFiles := v.GetStringSlice(configFile.Name)
 	if len(configFiles) > 0 {
@@ -449,6 +450,24 @@ func ParseWithFlagSet(fs *pflag.FlagSet, commandParameters []string, exitIfHelp 
 	}
 
 	return s, nil
+}
+
+func applyEnvironmentOverrides(v *viper.Viper, fs *pflag.FlagSet, getenv func(string) (string, bool)) {
+	for _, setting := range allServiceFrameworkServerRegisteredSettings {
+		if setting.Env == "" {
+			continue
+		}
+
+		flag := fs.Lookup(setting.Name)
+		if flag != nil && flag.Changed {
+			continue
+		}
+
+		value, ok := getenv(setting.Env)
+		if ok && value != "" {
+			v.Set(setting.Name, value)
+		}
+	}
 }
 
 // Parse parses command parameters using the global pflag.CommandLine FlagSet.

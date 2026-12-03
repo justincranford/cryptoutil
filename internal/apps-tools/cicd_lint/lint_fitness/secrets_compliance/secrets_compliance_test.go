@@ -12,20 +12,6 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// projectRoot returns the path to the project root for integration tests.
-func projectRoot() string {
-	return filepath.Join("..", "..", "..", "..", "..")
-}
-
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	// Integration test: run against the real project root (6 levels up from this file).
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-secrets-compliance")
-	err := checkInDir(logger, projectRoot(), defaultComplianceFn)
-	require.NoError(t, err)
-}
-
 func TestCheck_FromPackageDirectory(t *testing.T) {
 	t.Parallel()
 

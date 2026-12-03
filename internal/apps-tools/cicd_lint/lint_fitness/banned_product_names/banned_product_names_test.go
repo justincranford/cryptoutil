@@ -230,24 +230,6 @@ func TestFindViolationsInDir_NonExistentRoot(t *testing.T) {
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	err = Check(newTestLogger())
-	require.NoError(t, err)
-}
 
 func findProjectRoot() (string, error) {
 	dir, err := os.Getwd()

@@ -4,6 +4,7 @@ package github_cleanup
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -391,11 +392,11 @@ func TestMainReportsCleanupFailure(t *testing.T) {
 	require.Contains(t, stderr.String(), "Error:")
 }
 
-// Sequential: overrides PATH to force a missing gh executable.
 func TestGhExecMissingExecutable(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	t.Parallel()
 
-	_, err := ghExec(cryptoutilSharedMagic.CLIVersionCommand)
+	missingBinary := filepath.Join(t.TempDir(), ghBinary)
+	_, err := ghExecWithBinary(missingBinary, cryptoutilSharedMagic.CLIVersionCommand)
 	require.ErrorContains(t, err, "gh version failed")
 }
 

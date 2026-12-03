@@ -423,20 +423,12 @@ func TestCheckInDir(t *testing.T) {
 	}
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_DelegatesCheckInDir(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tmpDir := t.TempDir()
-	require.NoError(t, os.Chdir(tmpDir))
-
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-
-	err = Check(logger)
-	require.NoError(t, err)
+	require.NoError(t, CheckInDir(logger, tmpDir))
 }
 
 func TestScanFile(t *testing.T) {

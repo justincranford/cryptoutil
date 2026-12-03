@@ -255,20 +255,3 @@ func TestFindViolationsInDir_ReadDirError(t *testing.T) {
 	require.Nil(t, violations)
 	require.Contains(t, err.Error(), "injected readdir error")
 }
-
-func TestCheck_Integration(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	logger := newTestLogger()
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
-
-	err = lintFitnessConfigsEmptyDir.Check(logger)
-	require.NoError(t, err)
-}

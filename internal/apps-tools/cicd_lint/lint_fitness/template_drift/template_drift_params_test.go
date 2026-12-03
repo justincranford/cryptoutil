@@ -232,20 +232,6 @@ func TestPluralS(t *testing.T) {
 	require.Equal(t, "s", pluralS(2))
 }
 
-// TestCheckTemplateCompliance_IntegrationWithProjectRoot runs against the actual project.
-func TestCheckTemplateCompliance_IntegrationWithProjectRoot(t *testing.T) {
-	t.Parallel()
-
-	templates, err := LoadTemplatesDir(projectRoot())
-	require.NoError(t, err)
-	require.NotEmpty(t, templates)
-
-	expected := BuildExpectedFS(templates)
-	require.NotEmpty(t, expected)
-	// Should expand to many files (>250: seven PS-ID deployments plus shared infrastructure and templates).
-	require.Greater(t, len(expected), 250)
-}
-
 // fakeDirEntry is a minimal fs.DirEntry implementation for seam-injection tests.
 type fakeDirEntry struct {
 	name  string

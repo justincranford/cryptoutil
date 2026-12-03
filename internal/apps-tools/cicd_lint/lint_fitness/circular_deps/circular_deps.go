@@ -27,22 +27,26 @@ type PackageInfo struct {
 // It analyzes the dependency graph of all packages in the project and returns an error if circular dependencies are found.
 // Uses caching to avoid expensive go list calls when nothing has changed.
 func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
-	goListFn := func() ([]byte, error) {
-		cmd := exec.CommandContext(context.Background(), "go", "list", "-json", "./...")
-
-		return cmd.Output()
-	}
-
-	return check(logger, goListFn)
+	return CheckInDir(logger, ".")
 }
 
-func check(logger *cryptoutilCmdCicdCommon.Logger, goListFn func() ([]byte, error)) error {
+// CheckInDir checks for circular dependencies in the given directory.
+func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
+	cacheFile := filepath.Join(rootDir, cryptoutilSharedMagic.CircularDepCacheFileName)
+
+	return checkInDir(logger, rootDir, cacheFile, listGoPackages)
+}
+
+func checkInDir(
+	logger *cryptoutilCmdCicdCommon.Logger,
+	rootDir string,
+	cacheFile string,
+	goListFn func(context.Context, string) ([]byte, error),
+) error {
 	logger.Log("Checking for circular package dependencies...")
 
-	cacheFile := cryptoutilSharedMagic.CircularDepCacheFileName
-
 	// Check if we can use cached results.
-	goModStat, err := os.Stat("go.mod")
+	goModStat, err := os.Stat(filepath.Join(rootDir, "go.mod"))
 	if err != nil {
 		logger.Log(fmt.Sprintf("Error reading go.mod: %v", err))
 
@@ -87,7 +91,7 @@ func check(logger *cryptoutilCmdCicdCommon.Logger, goListFn func() ([]byte, erro
 	// Cache miss or expired, perform actual check.
 	logger.Log("Running: go list -json ./...")
 
-	output, err := goListFn()
+	output, err := goListFn(context.Background(), rootDir)
 	if err != nil {
 		logger.Log(fmt.Sprintf("Error running go list: %v", err))
 
@@ -127,6 +131,18 @@ func check(logger *cryptoutilCmdCicdCommon.Logger, goListFn func() ([]byte, erro
 	logger.Log("Circular dependency check completed (no circular dependencies)")
 
 	return nil
+}
+
+func listGoPackages(ctx context.Context, dir string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, "go", "list", "-json", "./...")
+	cmd.Dir = dir
+
+	output, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("failed to list Go packages: %w", err)
+	}
+
+	return output, nil
 }
 
 // LoadCircularDepCache loads circular dependency cache from the specified file.

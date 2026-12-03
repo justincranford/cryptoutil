@@ -155,35 +155,17 @@ func setupAllValidServiceDirs(t *testing.T, tmpDir string) {
 	}
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-// TestCheck_DelegatesToCheckInDir verifies Check() delegates to CheckInDir with workspace root.
+// TestCheck_DelegatesToCheckInDir verifies a complete synthetic workspace passes.
 func TestCheck_DelegatesToCheckInDir(t *testing.T) {
+	t.Parallel()
+
 	tmpDir := t.TempDir()
 	setupAllValidServiceDirs(t, tmpDir)
 
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	err = os.Chdir(tmpDir)
-	require.NoError(t, err)
-
-	defer func() {
-		_ = os.Chdir(origDir)
-	}()
-
-	err = Check(testLogger())
+	err := CheckInDir(testLogger(), tmpDir, os.ReadDir, os.ReadFile)
 	require.NoError(t, err)
 }
 
-// TestCheckInDir_RealWorkspace verifies the check passes on the actual workspace.
-func TestCheckInDir_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	workspaceRoot := findWorkspaceRoot(t)
-
-	err := CheckInDir(testLogger(), workspaceRoot, os.ReadDir, os.ReadFile)
-	require.NoError(t, err)
-}
 
 // TestCheckInDir_AllPathsPresent verifies that a service with all required paths passes.
 func TestCheckInDir_AllPathsPresent(t *testing.T) {

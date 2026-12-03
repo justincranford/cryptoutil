@@ -39,17 +39,13 @@ func (s *stubAdminServer) AdminBaseURL() string { return "https://localhost:9090
 func (s *stubAdminServer) AdminTLSRootCAPool() *x509.CertPool { return nil }
 `
 
-// Sequential: changes the process working directory to exercise Check.
-func TestCheck_WorkspaceRoot(t *testing.T) {
-	original, err := os.Getwd()
-	require.NoError(t, err)
+func TestCheckInDir_EmptySyntheticRoot(t *testing.T) {
+	t.Parallel()
 
-	require.NoError(t, os.Chdir(t.TempDir()))
-	defer func() {
-		require.NoError(t, os.Chdir(original))
-	}()
-
-	err = lintFitnessNoLocalPSIDServerStubs.Check(cryptoutilCmdCicdCommon.NewLogger("test-check-workspace-root"))
+	err := lintFitnessNoLocalPSIDServerStubs.CheckInDir(
+		cryptoutilCmdCicdCommon.NewLogger("test-check-workspace-root"),
+		t.TempDir(),
+	)
 	require.NoError(t, err)
 }
 

@@ -13,16 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheck_PassesOnProjectRoot(t *testing.T) {
-	t.Parallel()
-
-	projectRoot := findProjectRoot(t)
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-otlp-service-name-pattern")
-
-	err := CheckInDir(logger, projectRoot, os.ReadDir, os.ReadFile)
-	require.NoError(t, err, "Project should pass OTLP service name pattern check")
-}
 
 func TestCheckInDir_NoConfigsDir(t *testing.T) {
 	t.Parallel()
@@ -164,54 +154,6 @@ func TestCheckInDir_ViolationReported(t *testing.T) {
 	err := CheckInDir(logger, tmpDir, os.ReadDir, os.ReadFile)
 	require.Error(t, err, "Legacy pg naming should be reported as violation")
 	require.Contains(t, err.Error(), "OTLP service name violations")
-}
-
-// findProjectRoot locates the project root by finding go.mod.
-func findProjectRoot(t *testing.T) string {
-	t.Helper()
-
-	dir, err := os.Getwd()
-	require.NoError(t, err)
-
-	for {
-		if _, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil {
-			return dir
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip("Skipping — cannot find project root (no go.mod)")
-		}
-
-		dir = parent
-	}
-}
-
-func TestCheck_DelegatesToCheckInDir(t *testing.T) {
-	t.Parallel()
-
-	// Check() calls CheckInDir(logger, "."). Resolve project root explicitly so
-	// the test is not sensitive to the working directory at test execution time.
-	root := findProjectRoot(t)
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-check-delegates")
-
-	err := CheckInDir(logger, root, os.ReadDir, os.ReadFile)
-	require.NoError(t, err, "Check() should pass on project root")
-}
-
-// Sequential: changes the process working directory to exercise Check.
-func TestCheck_WorkspaceRoot(t *testing.T) {
-	root := findProjectRoot(t)
-
-	originalDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-	defer func() {
-		require.NoError(t, os.Chdir(originalDir))
-	}()
-
-	require.NoError(t, Check(cryptoutilCmdCicdCommon.NewLogger("test-check-workspace-root")))
 }
 
 func TestCheckInDir_DeploymentViolation(t *testing.T) {

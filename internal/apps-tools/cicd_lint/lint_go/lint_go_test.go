@@ -4,11 +4,13 @@ package lint_go
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
+	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	"github.com/stretchr/testify/require"
 )
@@ -89,33 +91,21 @@ func findProjectRoot() (string, error) {
 	}
 }
 
-// Sequential: uses os.Chdir (global process state).
 func TestLint_Integration(t *testing.T) {
-	// NOTE: Cannot use t.Parallel() - test changes working directory.
+	t.Parallel()
 
-	// Find and change to project root.
 	projectRoot, err := findProjectRoot()
 	if err != nil {
 		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
 	}
 
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
+	cmd := exec.Command("go", cryptoutilSharedMagic.WorkflowSubCmdRun, "-work", "./cmd/cicd-lint", "lint-go")
+	cmd.Dir = projectRoot
 
-	require.NoError(t, os.Chdir(projectRoot))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-lint")
-
-	// The actual project should pass all lint checks in a clean workspace.
-	// During active migrations, known magic-usage debt can temporarily fail this check.
-	err = Lint(logger)
-	if err != nil && strings.Contains(err.Error(), "literal-use violations") {
-		t.Skipf("Skipping integration assertion while repository has magic-usage debt: %v", err)
+	output, err := cmd.CombinedOutput()
+	if err != nil && strings.Contains(string(output), "literal-use-string [blocking]") {
+		t.Skipf("Skipping integration assertion while repository has magic-usage debt: %s", output)
 	}
 
-	require.NoError(t, err, "Project should pass all lint checks")
+	require.NoError(t, err, "Project should pass all lint checks: %s", output)
 }

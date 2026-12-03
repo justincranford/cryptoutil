@@ -5,7 +5,9 @@ package cgo_free_sqlite
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
@@ -22,28 +24,37 @@ const (
 // Check verifies the project uses CGO-free SQLite (modernc.org/sqlite).
 // Returns error if banned CGO SQLite module found or required module missing.
 func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
+	return CheckInDir(logger, ".")
+}
+
+// CheckInDir verifies CGO-free SQLite compliance under rootDir.
+func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 	logger.Log("Checking CGO-free SQLite compliance")
 
 	// Check go.mod for banned CGO sqlite module (direct dependencies only).
-	goModViolations, err := CheckGoModForCGO("go.mod")
+	goModPath := filepath.Join(rootDir, "go.mod")
+
+	goModViolations, err := CheckGoModForCGO(goModPath)
 	if err != nil {
 		return fmt.Errorf("failed to check go.mod: %w", err)
 	}
 
 	// Check *.go files for banned CGO sqlite import.
-	importViolations, err := CheckGoFilesForCGO()
+	importViolations, err := CheckGoFilesForCGOInDir(rootDir)
 	if err != nil {
 		return fmt.Errorf("failed to check Go files: %w", err)
 	}
 
 	// Check that required CGO-free module exists.
-	hasRequired, err := CheckRequiredCGOModule("go.mod")
+	hasRequired, err := CheckRequiredCGOModule(goModPath)
 	if err != nil {
 		return fmt.Errorf("failed to check required module: %w", err)
 	}
 
 	if len(goModViolations) > 0 || len(importViolations) > 0 || !hasRequired {
-		PrintCGOViolations(goModViolations, importViolations, hasRequired)
+		if err := PrintCGOViolations(goModViolations, importViolations, hasRequired); err != nil {
+			return fmt.Errorf("failed to print CGO validation failures: %w", err)
+		}
 
 		return fmt.Errorf("CGO validation failed")
 	}
@@ -112,11 +123,16 @@ func CheckRequiredCGOModule(path string) (bool, error) {
 }
 
 func CheckGoFilesForCGO() ([]string, error) {
-	return checkGoFilesForCGO(cryptoutilSharedUtilFiles.ListAllFiles)
+	return CheckGoFilesForCGOInDir(".")
 }
 
-func checkGoFilesForCGO(listAllFilesFn func(string) (map[string][]string, error)) ([]string, error) {
-	filesByExtension, err := listAllFilesFn(".")
+// CheckGoFilesForCGOInDir scans Go source files under rootDir for banned CGO imports.
+func CheckGoFilesForCGOInDir(rootDir string) ([]string, error) {
+	return checkGoFilesForCGO(rootDir, cryptoutilSharedUtilFiles.ListAllFiles)
+}
+
+func checkGoFilesForCGO(rootDir string, listAllFilesFn func(string) (map[string][]string, error)) ([]string, error) {
+	filesByExtension, err := listAllFilesFn(rootDir)
 	if err != nil {
 		return nil, fmt.Errorf("error listing project files: %w", err)
 	}
@@ -175,41 +191,54 @@ func CheckGoFileForCGO(path string) ([]string, error) {
 	return violations, nil
 }
 
-func PrintCGOViolations(goModViolations, importViolations []string, hasRequired bool) {
-	fmt.Fprintln(os.Stderr, "❌ CGO validation failed:")
-	fmt.Fprintln(os.Stderr)
+func PrintCGOViolations(goModViolations, importViolations []string, hasRequired bool) error {
+	return printCGOViolations(os.Stderr, goModViolations, importViolations, hasRequired)
+}
+
+func printCGOViolations(output io.Writer, goModViolations, importViolations []string, hasRequired bool) error {
+	lines := []string{"❌ CGO validation failed:", ""}
 
 	if len(goModViolations) > 0 {
-		fmt.Fprintln(os.Stderr, "go.mod violations:")
+		lines = append(lines, "go.mod violations:")
 
 		for _, v := range goModViolations {
-			fmt.Fprintf(os.Stderr, "  - %s\n", v)
+			lines = append(lines, "  - "+v)
 		}
 
-		fmt.Fprintln(os.Stderr)
+		lines = append(lines, "")
 	}
 
 	if len(importViolations) > 0 {
-		fmt.Fprintln(os.Stderr, "Import violations:")
+		lines = append(lines, "Import violations:")
 
 		for _, v := range importViolations {
-			fmt.Fprintf(os.Stderr, "  - %s\n", v)
+			lines = append(lines, "  - "+v)
 		}
 
-		fmt.Fprintln(os.Stderr)
+		lines = append(lines, "")
 	}
 
 	if !hasRequired {
-		fmt.Fprintf(os.Stderr, "Required module missing:\n")
-		fmt.Fprintf(os.Stderr, "  - '%s' not found in go.mod\n", requiredCGOModule)
-		fmt.Fprintf(os.Stderr, "  - Run: go get %s\n", requiredCGOModule)
-		fmt.Fprintln(os.Stderr)
+		lines = append(lines,
+			"Required module missing:",
+			"  - '"+requiredCGOModule+"' not found in go.mod",
+			"  - Run: go get "+requiredCGOModule,
+			"",
+		)
 	}
 
-	fmt.Fprintln(os.Stderr, "Fix:")
-	fmt.Fprintf(os.Stderr, "  1. Remove %s from go.mod and code\n", bannedCGOModule)
-	fmt.Fprintf(os.Stderr, "  2. Remove %s from go.mod and code\n", bannedCGOMigrateModule)
-	fmt.Fprintf(os.Stderr, "  3. Use %s (CGO-free) instead\n", requiredCGOModule)
-	fmt.Fprintf(os.Stderr, "  4. Use %s (CGO-free) instead\n", requiredCGOMigrateModule)
-	fmt.Fprintln(os.Stderr, "  5. Run: go mod tidy")
+	lines = append(lines,
+		"Fix:",
+		"  1. Remove "+bannedCGOModule+" from go.mod and code",
+		"  2. Remove "+bannedCGOMigrateModule+" from go.mod and code",
+		"  3. Use "+requiredCGOModule+" (CGO-free) instead",
+		"  4. Use "+requiredCGOMigrateModule+" (CGO-free) instead",
+		"  5. Run: go mod tidy",
+	)
+
+	if _, err := io.WriteString(output, strings.Join(lines, "\n")+"\n"); err != nil {
+		return fmt.Errorf("failed to write CGO validation output: %w", err)
+	}
+
+	return nil
 }

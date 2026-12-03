@@ -13,24 +13,6 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// TestCheckTemplateCompliance_PublicWrapper tests the public wrapper using os.Chdir.
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheckTemplateCompliance_PublicWrapper(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	root := projectRoot()
-
-	require.NoError(t, os.Chdir(root))
-
-	t.Cleanup(func() {
-		require.NoError(t, os.Chdir(origDir))
-	})
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-template-compliance-public")
-	require.NoError(t, CheckTemplateCompliance(logger))
-}
-
 func TestCheckTemplateComplianceInDir_Success(t *testing.T) {
 	t.Parallel()
 
@@ -62,13 +44,6 @@ func TestCheckTemplateComplianceInDir_LoadError(t *testing.T) {
 	err := checkTemplateComplianceInDir(logger, t.TempDir(), loadErrFn)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "load templates")
-}
-
-func TestDefaultComplianceFn_WithProjectRoot(t *testing.T) {
-	t.Parallel()
-
-	err := defaultComplianceFn(projectRoot())
-	require.NoError(t, err)
 }
 
 func TestDefaultComplianceFn_MissingTemplatesDir(t *testing.T) {

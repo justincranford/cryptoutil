@@ -2,6 +2,7 @@
 package no_unaliased_cryptoutil_imports
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -21,6 +22,12 @@ const (
 	testCleanGoFile  = "clean.go"
 	testCleanContent = "package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"hello\") }\n"
 )
+
+type failedOutputWriter struct{}
+
+func (failedOutputWriter) Write([]byte) (int, error) {
+	return 0, io.ErrClosedPipe
+}
 
 func TestCheckGoFileForUnaliasedCryptoutilImports_Clean(t *testing.T) {
 	t.Parallel()
@@ -119,90 +126,60 @@ func TestCheckGoFileForUnaliasedCryptoutilImports_ScannerError(t *testing.T) {
 	require.Contains(t, err.Error(), "error reading")
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestPrintCryptoutilImportViolations(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
 	violations := []string{
 		"file1.go:5: unaliased cryptoutil import detected",
 		"file2.go:10: unaliased cryptoutil import detected",
 	}
 
-	PrintCryptoutilImportViolations(violations)
+	var output bytes.Buffer
+	require.NoError(t, printCryptoutilImportViolations(&output, violations))
 
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	output, _ := io.ReadAll(r)
-
-	require.Contains(t, string(output), "Unaliased cryptoutil imports found")
-	require.Contains(t, string(output), "file1.go")
-	require.Contains(t, string(output), "file2.go")
-	require.Contains(t, string(output), "golangci-lint run --fix")
+	require.Contains(t, output.String(), "Unaliased cryptoutil imports found")
+	require.Contains(t, output.String(), "file1.go")
+	require.Contains(t, output.String(), "file2.go")
+	require.Contains(t, output.String(), "golangci-lint run --fix")
 }
 
-// Sequential: changes the process working directory with os.Chdir.
+func TestPrintCryptoutilImportViolations_WriteError(t *testing.T) {
+	t.Parallel()
+
+	err := printCryptoutilImportViolations(failedOutputWriter{}, nil)
+
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+}
+
 func TestFindUnaliasedCryptoutilImports_WithTempDir(t *testing.T) {
-	// Save current directory.
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
+	t.Parallel()
 
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	// Create temp directory.
 	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
 
-	// Create clean Go file with no cryptoutil imports.
-	require.NoError(t, os.WriteFile(testCleanGoFile, []byte(testCleanContent), cryptoutilSharedMagic.CacheFilePermissions))
+	cleanFile := filepath.Join(tempDir, testCleanGoFile)
+	require.NoError(t, os.WriteFile(cleanFile, []byte(testCleanContent), cryptoutilSharedMagic.CacheFilePermissions))
 
-	// Test - should have no violations.
-	violations, err := FindUnaliasedCryptoutilImports(filepath.Walk)
+	violations, err := FindUnaliasedCryptoutilImportsInDir(tempDir, filepath.Walk)
 	require.NoError(t, err)
 	require.Empty(t, violations)
 }
 
-// Sequential: changes the process working directory with os.Chdir.
 func TestCheckNoUnaliasedCryptoutilImports_WithTempDir(t *testing.T) {
-	// Save current directory.
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
+	t.Parallel()
 
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	// Create temp directory.
 	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
 
-	// Create clean Go file with no cryptoutil imports.
-	require.NoError(t, os.WriteFile(testCleanGoFile, []byte(testCleanContent), cryptoutilSharedMagic.CacheFilePermissions))
+	cleanFile := filepath.Join(tempDir, testCleanGoFile)
+	require.NoError(t, os.WriteFile(cleanFile, []byte(testCleanContent), cryptoutilSharedMagic.CacheFilePermissions))
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-
-	// Test - should pass with no violations.
-	err = Check(logger)
-	require.NoError(t, err)
+	require.NoError(t, CheckInDir(logger, tempDir))
 }
 
-// Sequential: changes the process working directory and replaces os.Stderr.
 func TestCheckNoUnaliasedCryptoutilImports_WithViolations(t *testing.T) {
-	// Save current directory.
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
+	t.Parallel()
 
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	// Create temp directory.
 	tempDir := t.TempDir()
-	require.NoError(t, os.Chdir(tempDir))
 
 	// Build cryptoutil import path dynamically to avoid self-flagging.
 	var importPath strings.Builder
@@ -211,25 +188,19 @@ func TestCheckNoUnaliasedCryptoutilImports_WithViolations(t *testing.T) {
 
 	// Create Go file with unaliased cryptoutil import.
 	badContent := "package main\n\nimport \"" + importPath.String() + "\"\n\nfunc main() {}\n"
-	require.NoError(t, os.WriteFile("bad.go", []byte(badContent), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "bad.go"), []byte(badContent), cryptoutilSharedMagic.CacheFilePermissions))
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
 
-	// Test - should fail with violations.
-	err = Check(logger)
+	err := CheckInDir(logger, tempDir)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "unaliased cryptoutil imports")
 }
 
-// Sequential: changes the process working directory with os.Chdir.
 func TestFindUnaliasedCryptoutilImports_VendorDirSkipped(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tmpDir := t.TempDir()
-	require.NoError(t, os.Chdir(tmpDir))
 
 	// Create a vendor directory with a Go file that has unaliased cryptoutil imports.
 	vendorDir := filepath.Join(tmpDir, cryptoutilSharedMagic.CICDExcludeDirVendor)
@@ -238,21 +209,14 @@ func TestFindUnaliasedCryptoutilImports_VendorDirSkipped(t *testing.T) {
 	vendorFile := filepath.Join(vendorDir, "pkg.go")
 	require.NoError(t, os.WriteFile(vendorFile, []byte("package vendor\nimport \"cryptoutil/internal/apps/foo\"\n"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	// FindUnaliasedCryptoutilImports should skip vendor directory.
-	violations, findErr := FindUnaliasedCryptoutilImports(filepath.Walk)
+	violations, findErr := FindUnaliasedCryptoutilImportsInDir(tmpDir, filepath.Walk)
 	require.NoError(t, findErr)
 	require.Empty(t, violations, "vendor directory should be skipped")
 }
 
-// Sequential: changes the process working directory with os.Chdir.
 func TestFindUnaliasedCryptoutilImports_RepositoryGeneratedDirectoriesSkipped(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
-
+	t.Parallel()
 	root := t.TempDir()
-	require.NoError(t, os.Chdir(root))
 
 	var unaliasedImport strings.Builder
 	unaliasedImport.WriteString("package fixture\n\nimport \"")
@@ -265,35 +229,28 @@ func TestFindUnaliasedCryptoutilImports_RepositoryGeneratedDirectoriesSkipped(t 
 		cryptoutilSharedMagic.CICDExcludeDirTestOutput,
 		"test",
 	} {
-		goFilePath := filepath.Join(directory, "fixture.go")
+		goFilePath := filepath.Join(root, directory, "fixture.go")
 		require.NoError(t, os.MkdirAll(filepath.Dir(goFilePath), cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
 		require.NoError(t, os.WriteFile(goFilePath, []byte(unaliasedImport.String()), cryptoutilSharedMagic.CacheFilePermissions))
 	}
 
-	violations, findErr := FindUnaliasedCryptoutilImports(filepath.Walk)
+	violations, findErr := FindUnaliasedCryptoutilImportsInDir(root, filepath.Walk)
 	require.NoError(t, findErr)
 	require.Len(t, violations, 1)
 	require.Contains(t, violations[0], filepath.Join("test", "fixture.go"))
 }
 
-// Sequential: changes the process working directory with os.Chdir.
 func TestCheck_GoFileScanError(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tmpDir := t.TempDir()
-	require.NoError(t, os.Chdir(tmpDir))
 
 	longLine := "// " + strings.Repeat("x", 70000) + "\n"
-	require.NoError(t, os.WriteFile("bad.go", []byte("package main\n"+longLine), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, "bad.go"), []byte("package main\n"+longLine), cryptoutilSharedMagic.CacheFilePermissions))
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
 
-	// Check() calls FindUnaliasedCryptoutilImports() which fails on unreadable file.
-	// This covers the "failed to check cryptoutil imports" error branch in Check().
-	err = Check(logger)
+	err := CheckInDir(logger, tmpDir)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to check cryptoutil imports")
 }

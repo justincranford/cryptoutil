@@ -1,8 +1,9 @@
 # Test Speedup — Tasks
 
-**Status**: Phases 2 and 3, and Phase 5 sleep/time-state work, are complete. Windows full-suite
-measurements are recorded in REPORT.md Appendix E but show no established overall improvement;
-Linux verification and remaining implementation work are pending.
+**Status**: Phases 2 and 3, Phase 4 filesystem/process seams, and Phase 5 sleep/time-state work are
+implemented. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
+established overall improvement; Linux verification remains pending. The `file_size_limits` test
+package is unverified on Windows because endpoint protection quarantined its generated test binary.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -30,10 +31,11 @@ Linux verification and remaining implementation work are pending.
 
 ## Phase 4: Filesystem and Process Seams (I1/I2/I3)
 
-- [ ] Convert 74 cicd_lint test files from `os.Chdir` to `CheckInDir`/`fstest.MapFS` tables.
-- [ ] Keep one real-repository integration test per aggregator (`lint_fitness`, `lint_go`, `lint_deployments`).
-- [ ] Add a `goListFn` seam to `circular_deps` and `outdated_deps`. Accept when `circular_deps` is <5s.
-- [ ] Replace stdio/env globals in tests with `internalMain` injection.
+- [x] Convert 74 cicd_lint test files from `os.Chdir` to rooted checks and synthetic fixtures.
+- [x] Keep one real-repository integration test per aggregator (`lint_fitness`, `lint_go`, `lint_deployments`).
+- [x] Add a `goListFn` seam to `circular_deps` and `outdated_deps`.
+- [x] Record the `circular_deps` runtime and verify it is <5s (2.615s on Windows).
+- [x] Replace stdio/env globals in tests with `internalMain` injection.
 
 ## Phase 5: Time and Server Fixes (T1–T4)
 

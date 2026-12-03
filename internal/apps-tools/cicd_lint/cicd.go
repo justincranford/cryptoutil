@@ -45,6 +45,10 @@ const (
 // Pass -q as a flag for quiet/summary mode: one PASS/FAIL line per command.
 // Returns exit code: 0 for success, 1 for failure.
 func Cicd(args []string, _ io.Reader, stdout, stderr io.Writer) int {
+	if stderr == nil {
+		stderr = os.Stderr
+	}
+
 	if len(args) < 2 {
 		_, _ = fmt.Fprint(stderr, cryptoutilSharedMagic.UsageCICD)
 
@@ -55,7 +59,7 @@ func Cicd(args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	extraArgs := getExtraArgs(args)
 	quiet := hasQuietFlag(commands)
 
-	if err := run(commands, extraArgs, quiet); err != nil {
+	if err := runWithOutput(commands, extraArgs, quiet, stderr); err != nil {
 		_, _ = fmt.Fprintf(stderr, "Error: %v\n", err)
 
 		return 1
@@ -93,7 +97,22 @@ func getExtraArgs(args []string) []string {
 // When quiet is true, verbose per-file output is suppressed; one PASS/FAIL line is printed per command.
 // Returns an error if any command fails, but continues executing all commands.
 func run(commands []string, extraArgs []string, quiet bool) error {
-	return runWithExecutor(commands, extraArgs, quiet, executeCommand)
+	return runWithOutput(commands, extraArgs, quiet, os.Stderr)
+}
+
+func runWithOutput(commands []string, extraArgs []string, quiet bool, output io.Writer) error {
+	if output == nil {
+		output = os.Stderr
+	}
+
+	return runWithExecutorAndFileListerWithOutput(
+		commands,
+		extraArgs,
+		quiet,
+		executeCommand,
+		cryptoutilSharedUtilFiles.ListAllFiles,
+		output,
+	)
 }
 
 type fileLister func(string) (map[string][]string, error)
@@ -116,11 +135,26 @@ func runWithExecutorAndFileLister(
 	execute commandExecutor,
 	listFiles fileLister,
 ) error {
+	return runWithExecutorAndFileListerWithOutput(commands, extraArgs, quiet, execute, listFiles, os.Stderr)
+}
+
+func runWithExecutorAndFileListerWithOutput(
+	commands []string,
+	extraArgs []string,
+	quiet bool,
+	execute commandExecutor,
+	listFiles fileLister,
+	output io.Writer,
+) error {
+	if output == nil {
+		output = os.Stderr
+	}
+
 	var logger *cryptoutilCmdCicdCommon.Logger
 	if quiet {
-		logger = cryptoutilCmdCicdCommon.NewQuietLogger("Run")
+		logger = cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("Run", output)
 	} else {
-		logger = cryptoutilCmdCicdCommon.NewLogger("Run")
+		logger = cryptoutilCmdCicdCommon.NewLoggerWithWriter("Run", output)
 	}
 
 	startTime := time.Now().UTC()
@@ -185,26 +219,32 @@ func runWithExecutorAndFileLister(
 		results = append(results, result)
 
 		if quiet {
+			var writeErr error
+
 			if result.Error == nil {
 				if commandNeedsFiles(command) {
-					fmt.Fprintf(os.Stderr, cryptoutilSharedMagic.CICDQuietPassFormat, command, totalFileCount)
+					_, writeErr = fmt.Fprintf(output, cryptoutilSharedMagic.CICDQuietPassFormat, command, totalFileCount)
 				} else {
-					fmt.Fprintf(os.Stderr, cryptoutilSharedMagic.CICDQuietPassNoFilesFormat, command)
+					_, writeErr = fmt.Fprintf(output, cryptoutilSharedMagic.CICDQuietPassNoFilesFormat, command)
 				}
 			} else {
-				fmt.Fprintf(os.Stderr, cryptoutilSharedMagic.CICDQuietFailFormat, command)
+				_, writeErr = fmt.Fprintf(output, cryptoutilSharedMagic.CICDQuietFailFormat, command)
+			}
+
+			if writeErr != nil {
+				return fmt.Errorf("failed to write quiet command status for %s: %w", command, writeErr)
 			}
 		}
 
 		if !quiet && i < len(actualCommands)-1 {
-			cryptoutilCmdCicdCommon.PrintCommandSeparator(os.Stderr)
+			cryptoutilCmdCicdCommon.PrintCommandSeparator(output)
 		}
 	}
 
 	// Print full summary in verbose mode only.
 	if !quiet {
 		totalDuration := time.Since(startTime)
-		cryptoutilCmdCicdCommon.PrintExecutionSummary(os.Stderr, results, totalDuration)
+		cryptoutilCmdCicdCommon.PrintExecutionSummary(output, results, totalDuration)
 	}
 
 	// Collect all errors

@@ -114,6 +114,14 @@ func main() { os.Exit(cryptoutilAppsBar.Main(os.Args[1:], os.Stdin, os.Stdout, o
 			wantErr: false,
 		},
 		{
+			name: "valid internalMain wrapper",
+			content: `package main
+import "os"
+func main() { os.Exit(internalMain(os.Args, os.Stdin, os.Stdout, os.Stderr)) }
+`,
+			wantErr: false,
+		},
+		{
 			name: "missing os.Exit",
 			content: `package main
 import "os"
@@ -313,23 +321,3 @@ func findProjectRoot() (string, error) {
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-cmd-main-pattern")
-
-	err = Check(logger)
-	require.NoError(t, err)
-}

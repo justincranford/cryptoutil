@@ -2,14 +2,13 @@
 //
 //
 
-//nolint:errcheck // Test infrastructure uses os.Pipe/Close/ReadFrom without error checking
 package common
 
 import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -19,298 +18,194 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Sequential: replaces process-global os.Stderr.
-func TestNewLogger(t *testing.T) {
-	// Capture stderr
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe() //nolint:errcheck // Test infrastructure
-	os.Stderr = w
+type failedLoggerOutput struct{}
 
-	logger := NewLogger("test-operation")
-
-	_ = w.Close() //nolint:errcheck // Test infrastructure
-
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r) //nolint:errcheck // Test infrastructure
-	output := buf.String()
-
-	require.NotNil(t, logger, "Logger should not be nil")
-	require.Equal(t, "test-operation", logger.Operation(), "Operation should match")
-	require.Contains(t, output, "[CICD] start=", "Output should contain start marker")
-	require.Contains(t, output, "operation=test-operation", "Output should contain operation name")
+func (failedLoggerOutput) Write([]byte) (int, error) {
+	return 0, io.ErrClosedPipe
 }
 
-// Sequential: replaces process-global os.Stderr.
+func TestNewLogger(t *testing.T) {
+	t.Parallel()
+
+	var output bytes.Buffer
+
+	logger := NewLoggerWithWriter("test-operation", &output)
+
+	require.Equal(t, "test-operation", logger.Operation())
+	require.Contains(t, output.String(), "[CICD] start=")
+	require.Contains(t, output.String(), "operation=test-operation")
+}
+
 func TestLogger_Log(t *testing.T) {
-	// Capture stderr
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewLogger("test-log")
+	var output bytes.Buffer
 
+	logger := NewLoggerWithWriter("test-log", &output)
 	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
+
 	logger.Log("test message")
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
-
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	require.Contains(t, output, "[CICD]", "Output should contain CICD marker")
-	require.Contains(t, output, "dur=", "Output should contain duration")
-	require.Contains(t, output, "now=", "Output should contain timestamp")
-	require.Contains(t, output, "test message", "Output should contain message")
+	logOutput := output.String()
+	require.Contains(t, logOutput, "[CICD]")
+	require.Contains(t, logOutput, "dur=")
+	require.Contains(t, logOutput, "now=")
+	require.Contains(t, logOutput, "test message")
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestLogger_LogError(t *testing.T) {
-	// Capture stderr
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewLogger("test-error")
-	testErr := errors.New("test error message")
-	logger.LogError(testErr)
+	var output bytes.Buffer
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
+	logger := NewLoggerWithWriter("test-error", &output)
 
-	os.Stderr = oldStderr
+	logger.LogError(errors.New("test error message"))
 
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	require.Contains(t, output, "ERROR:", "Output should contain ERROR marker")
-	require.Contains(t, output, "test error message", "Output should contain error message")
+	require.Contains(t, output.String(), "ERROR:")
+	require.Contains(t, output.String(), "test error message")
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestLogger_LogWithPrefix(t *testing.T) {
-	// Capture stderr
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewLogger("test-prefix")
+	var output bytes.Buffer
+
+	logger := NewLoggerWithWriter("test-prefix", &output)
+
 	logger.LogWithPrefix("CUSTOM", "custom message")
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
-
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	require.Contains(t, output, "CUSTOM:", "Output should contain custom prefix")
-	require.Contains(t, output, "custom message", "Output should contain message")
+	require.Contains(t, output.String(), "CUSTOM:")
+	require.Contains(t, output.String(), "custom message")
 }
 
 func TestLogger_Duration(t *testing.T) {
 	t.Parallel()
 
-	logger := NewLogger("test-duration")
-
+	logger := NewQuietLoggerWithWriter("test-duration", io.Discard)
 	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
 
 	duration := logger.Duration()
 
-	require.GreaterOrEqual(t, duration, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond, "Duration should be at least 50ms")
-	require.Less(t, duration, 200*time.Millisecond, "Duration should be less than 200ms")
+	require.GreaterOrEqual(t, duration, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	require.Less(t, duration, 200*time.Millisecond)
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestLogger_Operation(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		operation string
 	}{
-		{"simple operation", "test-op"},
-		{"complex operation", "complex-test-operation-name"},
-		{"with spaces", "test operation"},
-		{cryptoutilSharedMagic.EMPTY, ""},
+		{name: "simple operation", operation: "test-op"},
+		{name: "complex operation", operation: "complex-test-operation-name"},
+		{name: "with spaces", operation: "test operation"},
+		{name: cryptoutilSharedMagic.EMPTY, operation: cryptoutilSharedMagic.EMPTY},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			// Not using t.Parallel() - see parent comment
-			// Capture stderr to prevent test output pollution
-			oldStderr := os.Stderr
-			r, w, _ := os.Pipe()
-			os.Stderr = w
+			t.Parallel()
 
-			logger := NewLogger(tc.operation)
+			logger := NewLoggerWithWriter(tc.operation, io.Discard)
 
-			if err := w.Close(); err != nil {
-				t.Logf("Warning: failed to close write pipe: %v", err)
-			}
-
-			os.Stderr = oldStderr
-
-			var buf bytes.Buffer
-
-			_, _ = buf.ReadFrom(r) // Drain pipe
-
-			require.Equal(t, tc.operation, logger.Operation(), "Operation should match input")
+			require.Equal(t, tc.operation, logger.Operation())
 		})
 	}
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestLogger_MultipleLogs(t *testing.T) {
-	// Capture stderr
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewLogger("test-multiple")
+	var output bytes.Buffer
+
+	logger := NewLoggerWithWriter("test-multiple", &output)
+
 	logger.Log("message 1")
 	logger.Log("message 2")
 	logger.Log("message 3")
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
-
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	lines := strings.Split(output, "\n")
 	logLines := 0
 
-	for _, line := range lines {
+	for _, line := range strings.Split(output.String(), "\n") {
 		if strings.Contains(line, "[CICD]") {
 			logLines++
 		}
 	}
 
-	// Should have: 1 start + 3 log messages = 4 lines
-	require.GreaterOrEqual(t, logLines, 4, "Should have at least 4 log lines")
+	require.GreaterOrEqual(t, logLines, 4)
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestLogger_ConcurrentLogging(t *testing.T) {
-	// Capture stderr
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewLogger("test-concurrent")
+	var output bytes.Buffer
 
-	// Spawn multiple goroutines logging concurrently
-	done := make(chan bool)
+	logger := NewLoggerWithWriter("test-concurrent", &output)
 
-	for i := 0; i < cryptoutilSharedMagic.JoseJADefaultMaxMaterials; i++ {
+	done := make(chan struct{}, cryptoutilSharedMagic.JoseJADefaultMaxMaterials)
+	for id := range cryptoutilSharedMagic.JoseJADefaultMaxMaterials {
 		go func(id int) {
 			logger.Log(fmt.Sprintf("concurrent message %d", id))
 
-			done <- true
-		}(i)
+			done <- struct{}{}
+		}(id)
 	}
 
-	// Wait for all goroutines
-	for i := 0; i < cryptoutilSharedMagic.JoseJADefaultMaxMaterials; i++ {
+	for range cryptoutilSharedMagic.JoseJADefaultMaxMaterials {
 		<-done
 	}
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
-
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	// Verify all messages appear (may be interleaved)
-	for i := 0; i < cryptoutilSharedMagic.JoseJADefaultMaxMaterials; i++ {
-		expectedMsg := fmt.Sprintf("concurrent message %d", i)
-		require.Contains(t, output, expectedMsg, "Should contain message %d", i)
+	for id := range cryptoutilSharedMagic.JoseJADefaultMaxMaterials {
+		require.Contains(t, output.String(), fmt.Sprintf("concurrent message %d", id))
 	}
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestNewQuietLogger(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewQuietLogger("quiet-test")
+	var output bytes.Buffer
+
+	logger := NewQuietLoggerWithWriter("quiet-test", &output)
 
 	logger.Log("this should be suppressed")
 	logger.LogWithPrefix("PREFIX", "this should be suppressed too")
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
-
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	require.NotNil(t, logger, "Quiet logger should not be nil")
-	require.Equal(t, "quiet-test", logger.Operation(), "Operation should match")
-	require.True(t, logger.IsQuiet(), "Logger should be quiet")
-	require.NotContains(t, output, "[CICD]", "Quiet logger should suppress Log output")
-	require.NotContains(t, output, "suppressed", "Quiet logger should suppress Log message content")
+	require.Equal(t, "quiet-test", logger.Operation())
+	require.True(t, logger.IsQuiet())
+	require.Empty(t, output.String())
 }
 
-// Sequential: replaces process-global os.Stderr.
 func TestQuietLogger_LogError_AlwaysWrites(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, _ := os.Pipe()
-	os.Stderr = w
+	t.Parallel()
 
-	logger := NewQuietLogger("quiet-error-test")
-	logger.LogError(fmt.Errorf("important error"))
+	var output bytes.Buffer
 
-	if err := w.Close(); err != nil {
-		t.Logf("Warning: failed to close write pipe: %v", err)
-	}
+	logger := NewQuietLoggerWithWriter("quiet-error-test", &output)
+	logger.LogError(errors.New("important error"))
 
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	require.Contains(t, output, "ERROR:", "Quiet logger should still write LogError output")
-	require.Contains(t, output, "important error", "Quiet logger LogError should include the error message")
+	require.Contains(t, output.String(), "ERROR:")
+	require.Contains(t, output.String(), "important error")
 }
 
 func TestIsQuiet(t *testing.T) {
 	t.Parallel()
 
-	verbose := NewLogger("verbose")
-	require.False(t, verbose.IsQuiet(), "Standard logger should not be quiet")
+	verbose := NewLoggerWithWriter("verbose", io.Discard)
+	require.False(t, verbose.IsQuiet())
 
-	quiet := NewQuietLogger("quiet")
-	require.True(t, quiet.IsQuiet(), "Quiet logger should be quiet")
+	quiet := NewQuietLoggerWithWriter("quiet", io.Discard)
+	require.True(t, quiet.IsQuiet())
+}
+
+func TestLogger_Writef_OutputError(t *testing.T) {
+	t.Parallel()
+
+	logger := NewQuietLoggerWithWriter("test-write-error", failedLoggerOutput{})
+
+	err := logger.Writef(cryptoutilSharedMagic.StringMessage)
+
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+	require.ErrorContains(t, err, "failed to write logger output")
 }

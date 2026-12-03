@@ -2,6 +2,7 @@
 package cgo_free_sqlite
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -29,6 +30,12 @@ const (
 	testRequiredModuleMissingMessage = "Required module missing"
 	testSQLiteGoModContent           = "module testmod\n\ngo 1.21\n\nrequire (\n\tmodernc.org/sqlite v1.30.0\n)\n"
 )
+
+type failedOutputWriter struct{}
+
+func (failedOutputWriter) Write([]byte) (int, error) {
+	return 0, io.ErrClosedPipe
+}
 
 var nonexistentGoMod = "/nonexistent/path/go.mod"
 
@@ -260,8 +267,9 @@ func TestCheckGoFileForCGO(t *testing.T) {
 	}
 }
 
-// Sequential: redirects os.Stderr (global process state, cannot run in parallel).
 func TestPrintCGOViolations(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name             string
 		goModViolations  []string
@@ -295,17 +303,11 @@ func TestPrintCGOViolations(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			oldStderr := os.Stderr
-			r, w, _ := os.Pipe()
-			os.Stderr = w
+			t.Parallel()
 
-			PrintCGOViolations(tc.goModViolations, tc.importViolations, tc.hasRequired)
-
-			_ = w.Close()
-			os.Stderr = oldStderr
-
-			output, _ := io.ReadAll(r)
-			outputStr := string(output)
+			var output bytes.Buffer
+			require.NoError(t, printCGOViolations(&output, tc.goModViolations, tc.importViolations, tc.hasRequired))
+			outputStr := output.String()
 
 			for _, want := range tc.wantContains {
 				require.Contains(t, outputStr, want)
@@ -318,8 +320,17 @@ func TestPrintCGOViolations(t *testing.T) {
 	}
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
+func TestPrintCGOViolations_WriteError(t *testing.T) {
+	t.Parallel()
+
+	err := printCGOViolations(failedOutputWriter{}, nil, nil, true)
+
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+}
+
 func TestCheck(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name       string
 		setupFiles map[string]string
@@ -348,20 +359,16 @@ func TestCheck(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			origDir, err := os.Getwd()
-			require.NoError(t, err)
-
-			defer func() { require.NoError(t, os.Chdir(origDir)) }()
+			t.Parallel()
 
 			tmpDir := t.TempDir()
-			require.NoError(t, os.Chdir(tmpDir))
 
 			for name, content := range tc.setupFiles {
-				require.NoError(t, os.WriteFile(name, []byte(content), cryptoutilSharedMagic.CacheFilePermissions))
+				require.NoError(t, os.WriteFile(filepath.Join(tmpDir, name), []byte(content), cryptoutilSharedMagic.CacheFilePermissions))
 			}
 
 			logger := cryptoutilCmdCicdCommon.NewLogger("test")
-			err = Check(logger)
+			err := CheckInDir(logger, tmpDir)
 
 			switch {
 			case tc.wantErr != "":
@@ -374,67 +381,20 @@ func TestCheck(t *testing.T) {
 	}
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestCheck_GoFileScanError(t *testing.T) {
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	defer func() { require.NoError(t, os.Chdir(origDir)) }()
+	t.Parallel()
 
 	tmpDir := t.TempDir()
-	require.NoError(t, os.Chdir(tmpDir))
 
 	// Write go.mod with required module so CheckGoModForCGO passes.
 	goModContent := testSQLiteGoModContent
-	require.NoError(t, os.WriteFile(testGoModFilename, []byte(goModContent), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, testGoModFilename), []byte(goModContent), cryptoutilSharedMagic.CacheFilePermissions))
 
 	longLine := "// " + strings.Repeat("x", 70000) + "\n"
-	require.NoError(t, os.WriteFile(testMainFilename, []byte("package main\n"+longLine), cryptoutilSharedMagic.CacheFilePermissions))
+	require.NoError(t, os.WriteFile(filepath.Join(tmpDir, testMainFilename), []byte("package main\n"+longLine), cryptoutilSharedMagic.CacheFilePermissions))
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = Check(logger)
+	err := CheckInDir(logger, tmpDir)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to check Go files")
-}
-
-func findProjectRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, testGoModFilename)); err == nil {
-			return dir, nil
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", os.ErrNotExist
-		}
-
-		dir = parent
-	}
-}
-
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-cgo-free-sqlite")
-
-	err = Check(logger)
-	require.NoError(t, err)
 }

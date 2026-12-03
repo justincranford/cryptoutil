@@ -13,14 +13,11 @@ import (
 
 const mainGoFilename = "main.go"
 
-// mainPattern is the compiled regex for the required main.go pattern.
-// Uses MustCompile since the pattern is a constant that is always valid.
-// Accepts both os.Args (suite/infrastructure) and os.Args[1:] (product/service) patterns.
-var mainPattern = regexp.MustCompile(`func\s+main\(\)\s*\{\s*os\.Exit\(cryptoutil[A-Z][a-zA-Z0-9]*\.[A-Z][a-zA-Z0-9]*\(os\.Args(\[1:\])?,\s*os\.Stdin,\s*os\.Stdout,\s*os\.Stderr\)\)\s*\}`)
+// mainPattern accepts direct application entry points and testable internalMain wrappers.
+var mainPattern = regexp.MustCompile(`func\s+main\(\)\s*\{\s*os\.Exit\((cryptoutil[A-Z][a-zA-Z0-9]*\.[A-Z][a-zA-Z0-9]*|internalMain)\(os\.Args(\[1:\])?,\s*os\.Stdin,\s*os\.Stdout,\s*os\.Stderr\)\)\s*\}`)
 
 // Check checks that all main.go files under cmd/ follow the ENG-HANDBOOK.md 4.4.3 pattern.
-// Required pattern: func main() { os.Exit(cryptoutilApps<SOMETHING>.<SOMETHING>(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }.
-// Also accepts os.Args (without [1:]) for suite/infrastructure binaries.
+// It accepts direct application entry points and internalMain wrappers.
 func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
 	return CheckInDir(logger, ".")
 }
@@ -70,10 +67,8 @@ func CheckMainGoFile(filePath string) error {
 		return fmt.Errorf("failed to read file: %w", err)
 	}
 
-	// Required pattern: func main() { os.Exit(cryptoutilApps<Something>.<Something>(os.Args, os.Stdin, os.Stdout, os.Stderr)) }
-	// Allow whitespace variations but enforce one-liner with full os.Args
 	if !mainPattern.Match(content) {
-		return fmt.Errorf("does not match required pattern: func main() { os.Exit(cryptoutilApps<Something>.<Something>(os.Args or os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }")
+		return fmt.Errorf("does not match required pattern: func main() { os.Exit(internalMain(os.Args, os.Stdin, os.Stdout, os.Stderr)) } or the direct application entry-point pattern")
 	}
 
 	return nil

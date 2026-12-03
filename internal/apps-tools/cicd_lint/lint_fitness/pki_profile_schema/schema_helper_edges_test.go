@@ -19,12 +19,6 @@ const (
 	testProfileKeyRequiredError        = "profile.key is required"
 )
 
-func TestCheckFromWorkspaceRoot(t *testing.T) {
-	t.Parallel()
-
-	require.NoError(t, Check(newTestLogger(t)))
-}
-
 func TestCountProfileFilesIgnoresWalkErrors(t *testing.T) {
 	t.Parallel()
 

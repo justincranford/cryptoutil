@@ -8,26 +8,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
 	cryptoutilRegistry "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/registry"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
 // testBase64String is a 47-character base64 string used across multiple comparison tests.
 const testBase64String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv"
-
-// projectRoot returns the path to the project root for integration tests.
-func projectRoot() string {
-	return filepath.Join("..", "..", "..", "..", "..")
-}
-
-func TestCheckTemplateCompliance(t *testing.T) {
-	t.Parallel()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-template-compliance")
-	err := checkTemplateComplianceInDir(logger, projectRoot(), defaultComplianceFn)
-	require.NoError(t, err)
-}
 
 func TestLoadTemplatesDir_Happy(t *testing.T) {
 	t.Parallel()

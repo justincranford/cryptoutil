@@ -14,30 +14,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheck_RealWorkspace(t *testing.T) {
+func TestCheckInDir_WorkspaceRootFixture(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Run from project root (6 levels up from this test file).
-	err := CheckInDir(logger, filepath.Join("..", "..", "..", "..", ".."))
-	if err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "unexpected violation in real workspace: %v", err)
-	}
-}
-
-// Sequential: changes the process working directory to exercise Check.
-func TestCheck_WorkspaceRoot(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("..", "..", "..", "..", ".."))
-	require.NoError(t, err)
-	original, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-	defer func() {
-		require.NoError(t, os.Chdir(original))
-	}()
-
-	require.NoError(t, Check(cryptoutilCmdCicdCommon.NewLogger("test-check-workspace-root")))
+	rootDir := setupTempDir(t, map[string]string{
+		testDeploymentsSmKMSSecretsUnseal1of5SecretValue4011E2E5: testContent,
+	})
+	require.NoError(t, CheckInDir(cryptoutilCmdCicdCommon.NewLogger("test-check-workspace-root"), rootDir))
 }
 
 func TestFindViolationsInDir_ValidSecrets(t *testing.T) {

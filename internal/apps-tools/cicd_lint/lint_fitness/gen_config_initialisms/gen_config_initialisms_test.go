@@ -180,24 +180,6 @@ func TestCheckInDir_NoServerConfigs(t *testing.T) {
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_Integration(t *testing.T) {
-	projectRoot, findErr := findProjectRoot()
-	if findErr != nil {
-		t.Skip("Skipping integration test - cannot find project root (no go.mod)")
-	}
-
-	origDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(projectRoot))
-
-	defer func() {
-		require.NoError(t, os.Chdir(origDir))
-	}()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-gen-config-initialisms-integration")
-	err = Check(logger)
-	require.NoError(t, err, "All server gen configs should contain the base initialisms list")
-}
 
 func findProjectRoot() (string, error) {
 	dir, err := os.Getwd()

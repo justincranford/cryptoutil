@@ -218,35 +218,23 @@ func TestCountFailed(t *testing.T) {
 	}
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestLint_WithRealDirs(t *testing.T) {
-	original, err := os.Getwd()
-	require.NoError(t, err)
+	t.Parallel()
 
 	deploymentPath := findRealDeploymentPath(cryptoutilSharedMagic.OTLPServiceSMKMS)
 	require.NotEmpty(t, deploymentPath, "cannot locate the real sm-kms deployment")
 	root := filepath.Dir(filepath.Dir(deploymentPath))
 
-	require.NoError(t, os.Chdir(root))
-	t.Cleanup(func() { require.NoError(t, os.Chdir(original)) })
-
 	logger := cryptoutilCicdCommon.NewLogger("test-lint-real-dirs")
-	require.NoError(t, Lint(logger), "Lint must succeed on real project files")
+	require.NoError(t, LintInDir(logger, root), "Lint must succeed on real project files")
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 func TestLint_WithInvalidDir(t *testing.T) {
-	original, err := os.Getwd()
-	require.NoError(t, err)
+	t.Parallel()
 
-	// Chdir to a temp directory where deployments/ and configs/ do not exist.
-	// ValidateNaming will return Valid=false for non-existent paths, causing Lint to error.
 	emptyDir := t.TempDir()
-	require.NoError(t, os.Chdir(emptyDir))
-	t.Cleanup(func() { require.NoError(t, os.Chdir(original)) })
-
 	logger := cryptoutilCicdCommon.NewLogger("test-lint-invalid-dir")
-	err = Lint(logger)
+	err := LintInDir(logger, emptyDir)
 	require.Error(t, err, "Lint must fail when deployments/ and configs/ do not exist")
 	require.Contains(t, err.Error(), "lint-deployments failed")
 }

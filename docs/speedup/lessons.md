@@ -28,6 +28,11 @@
 
 ## Phase 4: Filesystem and Process Seams (I1/I2/I3)
 
+- Inject `go list` results and config environment lookups so tests avoid subprocess and process-environment mutation; retain one real `go list` integration test per linter.
+- Route CLI output through `internalMain` and writer parameters instead of replacing process-global standard streams.
+- Use shared magic constants in subprocess test arguments; `magic-usage` treats matching string literals as blocking.
+- The Windows `circular_deps` package test completed in 2.615s. Endpoint protection quarantined the generated `file_size_limits` test binary, so that package remains unverified; do not retry the quarantined binary.
+
 ## Phase 5: Time and Server Fixes (T1–T4)
 
 - Advance expiry and rate-limit state directly; use controlled ticks and completion/readiness channels instead of elapsed-time waits.

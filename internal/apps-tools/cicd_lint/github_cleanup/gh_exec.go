@@ -11,10 +11,14 @@ import (
 
 // ghExec runs a gh CLI command and returns stdout.
 func ghExec(args ...string) ([]byte, error) {
+	return ghExecWithBinary(ghBinary, args...)
+}
+
+func ghExecWithBinary(binary string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), ghCommandTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, ghBinary, args...)
+	cmd := exec.CommandContext(ctx, binary, args...)
 
 	output, err := cmd.Output()
 	if err != nil {

@@ -331,23 +331,6 @@ func TestFindAliasesInFile_ConstWithoutValues(t *testing.T) {
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).
-func TestCheck_ProjectRoot(t *testing.T) {
-	root, err := findProjectRoot()
-	if err != nil {
-		t.Skip("Skipping - cannot find project root")
-	}
-
-	orig, err := os.Getwd()
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = os.Chdir(orig) })
-
-	require.NoError(t, os.Chdir(root))
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = Check(logger)
-	require.NoError(t, err)
-}
 
 // findProjectRoot finds the project root by walking up to find go.mod.
 func findProjectRoot() (string, error) {

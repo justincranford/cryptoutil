@@ -19,15 +19,6 @@ const (
 	testSmKMSLivezCommand   = `["` + testSmKMSExecutablePath + `", "livez"]`
 )
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Run from project root (6 levels up from this test file).
-	err := CheckInDir(logger, filepath.Join("..", "..", "..", "..", ".."))
-	require.NoError(t, err, "unexpected violation in real workspace")
-}
-
 func TestFindViolationsInDir_ValidDockerfiles(t *testing.T) {
 	t.Parallel()
 
@@ -276,19 +267,15 @@ func TestExtractHealthcheckCMD_ScannerError(t *testing.T) {
 	require.ErrorContains(t, err, "token too long")
 }
 
-// Sequential: changes the process working directory.
-func TestCheck_FromWorkspaceRoot(t *testing.T) {
-	rootDir := filepath.Join("..", "..", "..", "..", "..")
+func TestCheckInDir_WorkspaceRootFixture(t *testing.T) {
+	t.Parallel()
 
-	originalDir, err := os.Getwd()
-	require.NoError(t, err)
-	require.NoError(t, os.Chdir(rootDir))
-
-	defer func() {
-		require.NoError(t, os.Chdir(originalDir))
-	}()
-
-	require.NoError(t, Check(cryptoutilCmdCicdCommon.NewLogger("test")))
+	psID := cryptoutilSharedMagic.OTLPServiceSMKMS
+	entrypoint := cryptoutilCmdCicdRegistry.DockerfileEntrypoint(psID)
+	rootDir := setupTempDir(t, map[string]string{
+		testDeploymentsSmKMSDockerfile: dockerfileWithHealthcheck(entrypoint, testSmKMSLivezCommand),
+	})
+	require.NoError(t, CheckInDir(cryptoutilCmdCicdCommon.NewLogger("test"), rootDir))
 }
 
 func TestContainsTool_Boundary(t *testing.T) {

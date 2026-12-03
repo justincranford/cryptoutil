@@ -13,17 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Run from project root (6 levels up from this test file).
-	err := CheckInDir(logger, filepath.Join("..", "..", "..", "..", ".."))
-	if err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "unexpected violation in real workspace: %v", err)
-	}
-}
-
 func TestFindViolationsInDir_ValidDeployments(t *testing.T) {
 	t.Parallel()
 
@@ -359,26 +348,13 @@ func TestCheckInDir_NoViolation(t *testing.T) {
 	}
 }
 
-// Sequential: modifies the process working directory, which is global state.
-func TestCheck_DelegatesToWorkspaceRoot(t *testing.T) {
-	orig, err := os.Getwd()
-	if err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "cannot get cwd: %v", err)
-	}
+func TestCheckInDir_ValidSyntheticWorkspace(t *testing.T) {
+	t.Parallel()
 
-	projectRoot := filepath.Join(orig, "..", "..", "..", "..", "..")
-
-	if err := os.Chdir(projectRoot); err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "cannot chdir to project root: %v", err)
-	}
-
-	defer func() { _ = os.Chdir(orig) }()
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-
-	if err := Check(logger); err != nil {
-		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "unexpected violation in real workspace: %v", err)
-	}
+	rootDir := setupTempDir(t, map[string]string{
+		testDeploymentsSmKMSSecretsHashPepperV3Secret: "sm-kms-hash-pepper-v3-" + base64url43A(),
+	})
+	require.NoError(t, CheckInDir(cryptoutilCmdCicdCommon.NewLogger("test"), rootDir))
 }
 
 // Sequential: modifies package-level secretSchemasYAML.

@@ -63,31 +63,7 @@ func setupAllComposeFiles(t *testing.T, tmpDir string) {
 	}
 }
 
-func TestCheck_DelegatesToCheckInDir(t *testing.T) {
-	t.Parallel()
 
-	// Not parallel: changes process working directory.
-	root := findProjectRoot(t)
-
-	orig, err := os.Getwd()
-	require.NoError(t, err)
-
-	require.NoError(t, os.Chdir(root))
-
-	defer func() { _ = os.Chdir(orig) }()
-
-	err = lintFitnessComposeDBNaming.Check(newTestLogger())
-	require.NoError(t, err, "Check() should pass on project root (delegates to CheckInDir)")
-}
-
-func TestCheck_RealWorkspace(t *testing.T) {
-	t.Parallel()
-
-	root := findProjectRoot(t)
-
-	err := lintFitnessComposeDBNaming.CheckInDir(newTestLogger(), root)
-	require.NoError(t, err)
-}
 
 func TestCheckInDir_AllCorrect(t *testing.T) {
 	t.Parallel()

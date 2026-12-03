@@ -4,7 +4,7 @@ package cicd_lint
 import (
 	"bytes"
 	"fmt"
-	"os"
+	"io"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -19,12 +19,21 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+type failedCicdOutputWriter struct{}
+
+func (failedCicdOutputWriter) Write([]byte) (int, error) {
+	return 0, io.ErrClosedPipe
+}
+
 func TestRunUsage(t *testing.T) {
 	t.Parallel()
 
 	// Test with no commands (should return error).
-	exitCode := Cicd([]string{testCicd}, nil, nil, os.Stderr)
+	var stderr bytes.Buffer
+
+	exitCode := Cicd([]string{testCicd}, nil, nil, &stderr)
 	require.Equal(t, 1, exitCode, "Expected exit code 1 when no commands provided")
+	require.Contains(t, stderr.String(), "Usage:")
 }
 
 func TestRunInvalidCommand(t *testing.T) {
@@ -466,8 +475,14 @@ func TestCicd_ErrorPath(t *testing.T) {
 	t.Parallel()
 
 	// invalid-command is not in ValidCommands so run() returns an error.
-	exitCode := Cicd([]string{testCicd, testInvalidCommand}, nil, os.Stdout, os.Stderr)
+	var (
+		stdout bytes.Buffer
+		stderr bytes.Buffer
+	)
+
+	exitCode := Cicd([]string{testCicd, testInvalidCommand}, nil, &stdout, &stderr)
 	require.Equal(t, 1, exitCode, "Expected exit code 1 when run returns error")
+	require.Contains(t, stderr.String(), "Error:")
 }
 
 // TestCicd_SuccessPath verifies that Cicd returns exit code 0 on success.
@@ -475,8 +490,14 @@ func TestCicd_SuccessPath(t *testing.T) {
 	t.Parallel()
 
 	// lint-workflow runs successfully from the project root.
-	exitCode := Cicd([]string{testCicd, cmdLintWorkflow}, nil, os.Stdout, os.Stderr)
+	var (
+		stdout bytes.Buffer
+		stderr bytes.Buffer
+	)
+
+	exitCode := Cicd([]string{testCicd, cmdLintWorkflow}, nil, &stdout, &stderr)
 	require.Equal(t, 0, exitCode, "Expected exit code 0 for lint-workflow")
+	require.Contains(t, stderr.String(), "[CICD]")
 }
 
 // TestHasQuietFlag verifies detection of -q and --summary flags.
@@ -557,152 +578,131 @@ func TestCommandNeedsFiles(t *testing.T) {
 }
 
 // TestRun_QuietMode verifies quiet mode produces summary output for a passing command.
-// Sequential: uses os.Stderr pipe (global process state, cannot run in parallel).
 func TestRun_QuietMode(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	t.Parallel()
 
-	os.Stderr = w
+	var stderr bytes.Buffer
 
-	runErr := run([]string{cmdLintWorkflow}, []string{}, true)
-
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
+	runErr := runWithOutput([]string{cmdLintWorkflow}, []string{}, true, &stderr)
 
 	require.NoError(t, runErr, "lint-workflow should pass")
-	require.Contains(t, output, "lint-workflow: PASS", "Quiet mode should output PASS summary")
-	require.NotContains(t, output, "[CICD]", "Quiet mode should suppress verbose [CICD] logger output")
+	require.Contains(t, stderr.String(), "lint-workflow: PASS", "Quiet mode should output PASS summary")
+	require.NotContains(t, stderr.String(), "[CICD]", "Quiet mode should suppress verbose [CICD] logger output")
 }
 
 // TestCicd_QuietFlagShort verifies -q flag produces quiet output.
-// Sequential: uses os.Stderr pipe (global process state, cannot run in parallel).
 func TestCicd_QuietFlagShort(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	t.Parallel()
 
-	os.Stderr = w
+	var (
+		stdout bytes.Buffer
+		stderr bytes.Buffer
+	)
 
-	exitCode := Cicd([]string{testCicd, testQ, cmdLintWorkflow}, nil, os.Stdout, os.Stderr)
-
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
+	exitCode := Cicd([]string{testCicd, testQ, cmdLintWorkflow}, nil, &stdout, &stderr)
 
 	require.Equal(t, 0, exitCode, "Expected exit code 0 for lint-workflow -q")
-	require.Contains(t, output, "lint-workflow: PASS", "Quiet mode should output PASS summary")
+	require.Contains(t, stderr.String(), "lint-workflow: PASS", "Quiet mode should output PASS summary")
 }
 
 // TestCicd_SummaryFlagLong verifies --summary flag produces quiet output.
-// Sequential: uses os.Stderr pipe (global process state, cannot run in parallel).
 func TestCicd_SummaryFlagLong(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	t.Parallel()
 
-	os.Stderr = w
+	var (
+		stdout bytes.Buffer
+		stderr bytes.Buffer
+	)
 
-	exitCode := Cicd([]string{testCicd, cryptoutilSharedMagic.FlagSummary, cmdLintWorkflow}, nil, os.Stdout, os.Stderr)
-
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
+	exitCode := Cicd([]string{testCicd, cryptoutilSharedMagic.FlagSummary, cmdLintWorkflow}, nil, &stdout, &stderr)
 
 	require.Equal(t, 0, exitCode, "Expected exit code 0 for lint-workflow --summary")
-	require.Contains(t, output, "lint-workflow: PASS", "Summary mode should output PASS summary")
+	require.Contains(t, stderr.String(), "lint-workflow: PASS", "Summary mode should output PASS summary")
 }
 
 // TestRun_QuietMode_FileBasedCommand verifies quiet mode shows file count for file-based commands.
-// Sequential: uses os.Stderr pipe (global process state, cannot run in parallel).
 func TestRun_QuietMode_FileBasedCommand(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	t.Parallel()
 
-	os.Stderr = w
+	var stderr bytes.Buffer
 
-	runErr := run([]string{cmdLintText}, []string{}, true)
-
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
+	runErr := runWithOutput([]string{cmdLintText}, []string{}, true, &stderr)
 
 	// lint-text always passes; quiet mode for file-based command shows file count.
 	if runErr == nil {
-		require.Contains(t, output, "lint-text: PASS (", "Quiet mode file-based command should include file count")
+		require.Contains(t, stderr.String(), "lint-text: PASS (", "Quiet mode file-based command should include file count")
 	}
 }
 
 // TestRun_QuietMode_FailingCommand verifies quiet mode outputs FAIL for a failing command.
 // lint-go-mod always fails when dependencies are outdated (expected in this project).
-// Sequential: uses os.Stderr pipe (global process state, cannot run in parallel).
 func TestRun_QuietMode_FailingCommand(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	t.Parallel()
 
-	os.Stderr = w
+	var stderr bytes.Buffer
 
-	// lint-go-mod fails when dependencies are outdated (always fails in this project).
-	runErr := run([]string{cmdLintGoMod}, []string{}, true)
+	runErr := runWithExecutorAndFileListerWithOutput(
+		[]string{cmdLintGoMod},
+		[]string{},
+		true,
+		func(_ *cryptoutilCmdCicdCommon.Logger, command string, _ map[string][]string, _ []string) cryptoutilCmdCicdCommon.CommandResult {
+			return cryptoutilCmdCicdCommon.CommandResult{Command: command, Error: fmt.Errorf("injected command failure")}
+		},
+		func(string) (map[string][]string, error) {
+			return map[string][]string{}, nil
+		},
+		&stderr,
+	)
 
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
-
-	// lint-go-mod is expected to fail (outdated dependencies).
-	require.Error(t, runErr, "lint-go-mod should fail due to outdated dependencies")
-	require.Contains(t, output, "lint-go-mod: FAIL", "Quiet mode should output FAIL for failing command")
-	require.NotContains(t, output, "[CICD]", "Quiet mode should suppress verbose [CICD] logger output")
+	require.ErrorContains(t, runErr, "failed commands: lint-go-mod")
+	require.Contains(t, stderr.String(), "lint-go-mod: FAIL", "Quiet mode should output FAIL for failing command")
+	require.NotContains(t, stderr.String(), "[CICD]", "Quiet mode should suppress verbose [CICD] logger output")
 }
 
 // TestRun_QuietMode_NoFilesCommand verifies quiet mode for commands that don't use file counts.
 // lint-docs does NOT use file-based scanning → covers CICDQuietPassNoFilesFormat branch.
-// Sequential: uses os.Stderr pipe (global process state, cannot run in parallel).
 func TestRun_QuietMode_NoFilesCommand(t *testing.T) {
-	oldStderr := os.Stderr
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
+	t.Parallel()
 
-	os.Stderr = w
+	var stderr bytes.Buffer
 
-	// lint-docs does NOT need files and always passes → covers CICDQuietPassNoFilesFormat branch.
-	runErr := run([]string{cmdLintDocs}, []string{}, true)
-
-	_ = w.Close()
-	os.Stderr = oldStderr
-
-	var buf bytes.Buffer
-
-	_, _ = buf.ReadFrom(r)
-	output := buf.String()
+	runErr := runWithExecutorAndFileListerWithOutput(
+		[]string{cmdLintDocs},
+		[]string{},
+		true,
+		func(_ *cryptoutilCmdCicdCommon.Logger, command string, _ map[string][]string, _ []string) cryptoutilCmdCicdCommon.CommandResult {
+			return cryptoutilCmdCicdCommon.CommandResult{Command: command}
+		},
+		func(string) (map[string][]string, error) {
+			return nil, nil
+		},
+		&stderr,
+	)
 
 	// lint-docs always passes — verify PASS line has no file count parenthetical.
 	require.NoError(t, runErr, "lint-docs should pass in project root")
-	require.Contains(t, output, "lint-docs: PASS", "Quiet mode no-files command should show PASS without file count")
-	require.NotContains(t, output, "lint-docs: PASS (", "Quiet mode no-files command should NOT show file count")
+	require.Contains(t, stderr.String(), "lint-docs: PASS", "Quiet mode no-files command should show PASS without file count")
+	require.NotContains(t, stderr.String(), "lint-docs: PASS (", "Quiet mode no-files command should NOT show file count")
+}
+
+func TestRun_QuietMode_OutputError(t *testing.T) {
+	t.Parallel()
+
+	err := runWithExecutorAndFileListerWithOutput(
+		[]string{cmdLintDocs},
+		[]string{},
+		true,
+		func(_ *cryptoutilCmdCicdCommon.Logger, command string, _ map[string][]string, _ []string) cryptoutilCmdCicdCommon.CommandResult {
+			return cryptoutilCmdCicdCommon.CommandResult{Command: command}
+		},
+		func(string) (map[string][]string, error) {
+			return nil, nil
+		},
+		failedCicdOutputWriter{},
+	)
+
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+	require.ErrorContains(t, err, "failed to write quiet command status")
 }
 
 // TestRun_JavaTest_PythonTest verifies lint-java-test and lint-python-test commands execute.

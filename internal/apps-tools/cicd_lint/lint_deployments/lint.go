@@ -3,6 +3,7 @@ package lint_deployments
 
 import (
 	"fmt"
+	"path/filepath"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -12,9 +13,16 @@ import (
 // Uses the default deployments/ and configs/ directories.
 // Returns an error if any validator fails.
 func Lint(logger *cryptoutilCmdCicdCommon.Logger) error {
-	logger.Log(fmt.Sprintf("Validating deployments dir=%s configs dir=%s", defaultDeploymentsDir, cryptoutilSharedMagic.CICDConfigsDir))
+	return LintInDir(logger, ".")
+}
 
-	result := ValidateAll(defaultDeploymentsDir, cryptoutilSharedMagic.CICDConfigsDir)
+// LintInDir runs all deployment validators using deployment and config paths rooted in rootDir.
+func LintInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
+	deploymentsDir := filepath.Join(rootDir, defaultDeploymentsDir)
+	configsDir := filepath.Join(rootDir, cryptoutilSharedMagic.CICDConfigsDir)
+	logger.Log(fmt.Sprintf("Validating deployments dir=%s configs dir=%s", deploymentsDir, configsDir))
+
+	result := ValidateAll(deploymentsDir, configsDir)
 
 	logger.Log(FormatAllValidationResult(result))
 

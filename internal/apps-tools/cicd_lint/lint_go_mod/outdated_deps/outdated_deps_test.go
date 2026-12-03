@@ -4,6 +4,7 @@ package outdated_deps
 import (
 	"context"
 	json "encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -125,18 +126,21 @@ func TestCheckOutdatedDeps_GoListError(t *testing.T) {
 
 	tmpDir := t.TempDir()
 
-	// Create a malformed go.mod file that will make go list fail.
-	// Using invalid syntax to force a parsing error.
-	err := os.WriteFile(filepath.Join(tmpDir, "go.mod"), []byte("invalid go.mod content without module directive\n"), cryptoutilSharedMagic.CacheFilePermissions)
+	err := os.WriteFile(filepath.Join(tmpDir, "go.mod"), []byte("module example.com/test\ngo 1.26.1\n"), cryptoutilSharedMagic.CacheFilePermissions)
 	require.NoError(t, err)
 
 	err = os.WriteFile(filepath.Join(tmpDir, "go.sum"), []byte(""), cryptoutilSharedMagic.CacheFilePermissions)
 	require.NoError(t, err)
 
 	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err = CheckInDir(logger, tmpDir)
+	err = checkInDir(logger, tmpDir, func(_ context.Context, dir string) ([]byte, error) {
+		require.Equal(t, tmpDir, dir)
+
+		return nil, errors.New("injected go list failure")
+	})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to check dependencies")
+	require.ErrorContains(t, err, "injected go list failure")
 }
 
 // TestCheckOutdatedDeps_NoOutdatedDeps tests Check with up-to-date deps (fresh check).

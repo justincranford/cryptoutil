@@ -32,7 +32,12 @@ type (
 
 // Lint runs the policy check from the current working directory.
 func Lint(logger *cryptoutilCmdCicdCommon.Logger) error {
-	return checkInDirWithReader(logger, ".", os.ReadFile)
+	return LintInDir(logger, ".")
+}
+
+// LintInDir runs the policy check under rootDir.
+func LintInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
+	return checkInDirWithReader(logger, rootDir, os.ReadFile)
 }
 
 // Check runs the policy check from the current working directory.
@@ -42,7 +47,7 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
 
 // CheckInDir runs the policy check under a specific root directory.
 func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
-	return checkInDirWithReader(logger, rootDir, os.ReadFile)
+	return LintInDir(logger, rootDir)
 }
 
 func checkInDirWithReader(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, readFileFn readFileFunc) error {

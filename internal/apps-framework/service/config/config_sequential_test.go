@@ -345,38 +345,34 @@ func TestAnalyzeSettings_DuplicateNames_And_DuplicateShorthands(t *testing.T) {
 	require.NotContains(t, result.DuplicateShorthands, "U")
 }
 
-// Sequential: resets and parses the package-level pflag set.
 func TestParse_EnvironmentVariables(t *testing.T) {
-	resetFlags()
-
-	// Set environment variables
-	t.Setenv("CRYPTOUTIL_LOG_LEVEL", cryptoutilSharedMagic.LOG_LEVEL_DEBUG)
-	t.Setenv("CRYPTOUTIL_LOCAL", "true")
-	t.Setenv("CRYPTOUTIL_BIND_PUBLIC_PORT", "8080")
-	t.Setenv("CRYPTOUTIL_DATABASE_URL", "postgres://env:pass@envdb:5432/envdb?sslmode=require")
+	t.Parallel()
 
 	commandParameters := []string{valueStart}
-	s, err := Parse(commandParameters, false)
+	s, err := parseWithTestEnvironment(commandParameters, map[string]string{
+		logLevel.Env:       cryptoutilSharedMagic.LOG_LEVEL_DEBUG,
+		devMode.Env:        testEnvironmentTrue,
+		bindPublicPort.Env: "8080",
+		databaseURL.Env:    testEnvironmentDatabaseURLWithSSL,
+	})
 	require.NoError(t, err)
 
 	// Verify environment variables were loaded
 	require.Equal(t, cryptoutilSharedMagic.LOG_LEVEL_DEBUG, s.LogLevel)
 	require.True(t, s.DevMode)
 	require.Equal(t, uint16(cryptoutilSharedMagic.TestServerPort), s.BindPublicPort)
-	require.Equal(t, "postgres://env:pass@envdb:5432/envdb?sslmode=require", s.DatabaseURL)
+	require.Equal(t, testEnvironmentDatabaseURLWithSSL, s.DatabaseURL)
 }
 
-// Sequential: resets and parses the package-level pflag set.
 func TestParse_EnvironmentVariables_CommandLineOverride(t *testing.T) {
-	resetFlags()
-
-	// Set environment variables
-	t.Setenv("CRYPTOUTIL_LOG_LEVEL", cryptoutilSharedMagic.LOG_LEVEL_DEBUG)
-	t.Setenv("CRYPTOUTIL_LOCAL", "true")
+	t.Parallel()
 
 	// Override with command line flags
 	commandParameters := []string{valueStart, "--log-level=INFO", testLocalFalse}
-	s, err := Parse(commandParameters, false)
+	s, err := parseWithTestEnvironment(commandParameters, map[string]string{
+		logLevel.Env: cryptoutilSharedMagic.LOG_LEVEL_DEBUG,
+		devMode.Env:  testEnvironmentTrue,
+	})
 	require.NoError(t, err)
 
 	// Command line flags should override environment variables

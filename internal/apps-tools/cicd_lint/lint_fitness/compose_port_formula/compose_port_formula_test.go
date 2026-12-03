@@ -51,16 +51,6 @@ func buildComposeWithPorts(t *testing.T, dir, serviceName, portMapping string) s
 	return path
 }
 
-func TestCheck_PassesOnProjectRoot(t *testing.T) {
-	t.Parallel()
-
-	projectRoot := findProjectRoot(t)
-
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-compose-port-formula")
-
-	err := CheckInDir(logger, projectRoot, lintFitnessRegistry.AllSuites, os.ReadFile)
-	require.NoError(t, err, "Project should pass compose port formula check")
-}
 
 func TestCheck_DelegatesToCheckInDir(t *testing.T) {
 	t.Parallel()

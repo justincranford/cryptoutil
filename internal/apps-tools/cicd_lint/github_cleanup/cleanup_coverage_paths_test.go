@@ -4,6 +4,7 @@ package github_cleanup
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -108,12 +109,12 @@ func TestCleanupAllAggregatesOperationFailures(t *testing.T) {
 	require.ErrorContains(t, err, "caches: failed to list caches")
 }
 
-// Sequential: temporarily isolates PATH so executeGH reaches ghExec's missing-binary path.
 func TestExecuteGHUsesDefaultExecutor(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
+	t.Parallel()
 
 	cfg := NewDefaultConfig(cryptoutilCmdCicdCommon.NewLogger("test"))
 	cfg.ghExecFn = nil
+	cfg.ghBinary = filepath.Join(t.TempDir(), ghBinary)
 
 	_, err := cfg.executeGH(cryptoutilSharedMagic.CLIVersionCommand)
 
