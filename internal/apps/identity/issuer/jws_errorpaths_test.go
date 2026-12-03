@@ -6,7 +6,6 @@ import (
 	ecdsa "crypto/ecdsa"
 	"crypto/elliptic"
 	crand "crypto/rand"
-	rsa "crypto/rsa"
 	"encoding/base64"
 	json "encoding/json"
 	"testing"
@@ -34,8 +33,7 @@ const (
 func TestValidateToken_MalformedInputs(t *testing.T) {
 	t.Parallel()
 
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSA2048KeySize)
-	testify.NoError(t, err)
+	rsaKey := testRSA2048PrivateKey
 
 	jwsIssuer, err := NewJWSIssuerLegacy("test-issuer", rsaKey, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm, time.Hour, time.Hour)
 	testify.NoError(t, err)
@@ -97,8 +95,7 @@ func mustMarshalJSON(t *testing.T, v any) []byte {
 func TestVerifySignature_LegacyRSA(t *testing.T) {
 	t.Parallel()
 
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSA2048KeySize)
-	testify.NoError(t, err)
+	rsaKey := testRSA2048PrivateKey
 
 	jwsIssuer, err := NewJWSIssuerLegacy("test-issuer", rsaKey, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm, time.Hour, time.Hour)
 	testify.NoError(t, err)
@@ -193,8 +190,7 @@ func TestBuildJWS_NoSigningKey(t *testing.T) {
 func TestSignJWT_UnsupportedAlgorithm(t *testing.T) {
 	t.Parallel()
 
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSA2048KeySize)
-	testify.NoError(t, err)
+	rsaKey := testRSA2048PrivateKey
 
 	sig, err := signJWT("test-signing-input", "UNSUPPORTED", rsaKey)
 	testify.Error(t, err)
@@ -262,8 +258,7 @@ func TestIssueAccessToken_NoSigningKey(t *testing.T) {
 func TestIssueIDToken_MissingRequiredClaims(t *testing.T) {
 	t.Parallel()
 
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSA2048KeySize)
-	testify.NoError(t, err)
+	rsaKey := testRSA2048PrivateKey
 
 	jwsIssuer, err := NewJWSIssuerLegacy("test-issuer", rsaKey, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm, time.Hour, time.Hour)
 	testify.NoError(t, err)
@@ -458,8 +453,7 @@ func TestVerifyJWTSignature_InvalidECDSASignatureLength(t *testing.T) {
 func TestValidateToken_ExpiredToken(t *testing.T) {
 	t.Parallel()
 
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSA2048KeySize)
-	testify.NoError(t, err)
+	rsaKey := testRSA2048PrivateKey
 
 	jwsIssuer, err := NewJWSIssuerLegacy("test-issuer", rsaKey, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm, time.Hour, time.Hour)
 	testify.NoError(t, err)

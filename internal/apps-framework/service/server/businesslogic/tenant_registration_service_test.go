@@ -20,10 +20,12 @@ import (
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceServerDomain "cryptoutil/internal/apps-framework/service/server/domain"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
+	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
 var (
+	testRSA2048KeyPair *cryptoutilSharedCryptoKeygen.KeyPair
 	testDB             *gorm.DB
 	testSessionManager *SessionManager
 	testTenantID       googleUuid.UUID
@@ -38,6 +40,13 @@ const testPasswordHash = "hashed_password_placeholder"
 
 func TestMain(m *testing.M) {
 	ctx := context.Background()
+
+	var err error
+
+	testRSA2048KeyPair, err = cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
+	if err != nil {
+		panic(fmt.Sprintf("failed to generate shared RSA test key: %v", err))
+	}
 
 	// Per the 3-tier test strategy, integration tests MUST use SQLite in-memory only.
 	// PostgreSQL is reserved exclusively for E2E tests via Docker Compose.
@@ -103,7 +112,7 @@ func TestMain(m *testing.M) {
 		ServiceSessionJWEAlgorithm: cryptoutilSharedMagic.DefaultBrowserSessionJWEAlgorithm,
 	}
 
-	testSessionManager = NewSessionManager(testDB, nil, config)
+	testSessionManager = newSessionManagerForTest(testDB, nil, config)
 	if err := testSessionManager.Initialize(ctx); err != nil {
 		panic(fmt.Sprintf("failed to initialize session manager: %v", err))
 	}

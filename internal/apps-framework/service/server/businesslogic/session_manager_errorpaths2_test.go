@@ -367,7 +367,7 @@ func TestInitializeSessionJWK_ServiceStoreError(t *testing.T) {
 		ServiceSessionJWSAlgorithm: cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 
 	// Add trigger to prevent INSERT on service_session_jwks (forces store error).
 	require.NoError(t, db.Exec(`

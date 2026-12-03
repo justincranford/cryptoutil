@@ -25,8 +25,7 @@ func createTestCertificatePair(t *testing.T, includeCRLDistributionPoints, inclu
 	t.Helper()
 
 	// Create CA certificate.
-	caPrivKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	caPrivKey := testRSA2048PrivateKey1
 
 	caTemplate := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
@@ -48,8 +47,7 @@ func createTestCertificatePair(t *testing.T, includeCRLDistributionPoints, inclu
 	require.NoError(t, err)
 
 	// Create client certificate.
-	clientPrivKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	clientPrivKey := testRSA2048PrivateKey2
 
 	clientTemplate := &x509.Certificate{
 		SerialNumber: big.NewInt(cryptoutilSharedMagic.AnswerToLifeUniverseEverything),

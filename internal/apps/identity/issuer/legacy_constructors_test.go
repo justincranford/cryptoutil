@@ -8,7 +8,6 @@ import (
 	ecdsa "crypto/ecdsa"
 	"crypto/elliptic"
 	crand "crypto/rand"
-	rsa "crypto/rsa"
 	"testing"
 	"time"
 
@@ -23,8 +22,7 @@ import (
 func TestNewJWSIssuerLegacy_Success(t *testing.T) {
 	t.Parallel()
 
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	privateKey := cryptoutilIdentityIssuer.ExportedTestRSA2048PrivateKey()
 
 	issuer, err := cryptoutilIdentityIssuer.NewJWSIssuerLegacy(
 		"https://auth.example.com",
@@ -42,10 +40,9 @@ func TestNewJWSIssuerLegacy_Success(t *testing.T) {
 func TestNewJWSIssuerLegacy_EmptyIssuer(t *testing.T) {
 	t.Parallel()
 
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	privateKey := cryptoutilIdentityIssuer.ExportedTestRSA2048PrivateKey()
 
-	_, err = cryptoutilIdentityIssuer.NewJWSIssuerLegacy(
+	_, err := cryptoutilIdentityIssuer.NewJWSIssuerLegacy(
 		"", // Empty issuer
 		privateKey,
 		cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm,
@@ -61,10 +58,9 @@ func TestNewJWSIssuerLegacy_EmptyIssuer(t *testing.T) {
 func TestNewJWSIssuerLegacy_EmptySigningAlgorithm(t *testing.T) {
 	t.Parallel()
 
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	privateKey := cryptoutilIdentityIssuer.ExportedTestRSA2048PrivateKey()
 
-	_, err = cryptoutilIdentityIssuer.NewJWSIssuerLegacy(
+	_, err := cryptoutilIdentityIssuer.NewJWSIssuerLegacy(
 		"https://auth.example.com",
 		privateKey,
 		"", // Empty algorithm

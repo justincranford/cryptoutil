@@ -37,8 +37,7 @@ func TestPrivateKeyJWTValidator_ValidateJWT_Success(t *testing.T) {
 
 	// Generate RSA key pair for testing.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	// Extract *rsa.PrivateKey from KeyPair.
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
@@ -132,8 +131,7 @@ func TestPrivateKeyJWTValidator_ValidateJWT_InvalidSignature(t *testing.T) {
 
 	// Generate RSA key pair for signing.
 	keyID := googleUuid.NewString()
-	rsaKeyPair1, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair1 := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey1, ok := rsaKeyPair1.Private.(*rsa.PrivateKey)
 	require.True(t, ok)
@@ -144,8 +142,7 @@ func TestPrivateKeyJWTValidator_ValidateJWT_InvalidSignature(t *testing.T) {
 	require.NoError(t, privateJWK.Set(joseJwk.AlgorithmKey, joseJwa.RS256()))
 
 	// Generate DIFFERENT RSA key pair for client's public key.
-	rsaKeyPair2, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair2 := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey2, Public: &testRSA2048PrivateKey2.PublicKey}
 
 	rsaPrivateKey2, ok := rsaKeyPair2.Private.(*rsa.PrivateKey)
 	require.True(t, ok)
@@ -195,8 +192,7 @@ func TestPrivateKeyJWTValidator_ValidateJWT_ExpiredToken(t *testing.T) {
 
 	// Generate RSA key pair.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
 	require.True(t, ok)
@@ -247,8 +243,7 @@ func TestPrivateKeyJWTValidator_ValidateJWT_InvalidIssuer(t *testing.T) {
 
 	// Generate RSA key pair.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
 	require.True(t, ok)
@@ -299,8 +294,7 @@ func TestPrivateKeyJWTValidator_ValidateJWT_InvalidAudience(t *testing.T) {
 
 	// Generate RSA key pair.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
 	require.True(t, ok)

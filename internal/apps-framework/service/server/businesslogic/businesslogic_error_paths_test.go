@@ -37,7 +37,7 @@ func setupJWESessionManager(t *testing.T) *SessionManager {
 		ServiceSessionJWEAlgorithm: cryptoutilSharedMagic.SessionJWEAlgorithmDirA256GCM,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -124,7 +124,7 @@ func TestCleanupExpiredSessions_BrowserSessionsError(t *testing.T) {
 		SessionCleanupInterval:   time.Hour,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -229,7 +229,7 @@ func TestStartCleanupTask_LogsError(t *testing.T) {
 		SessionCleanupInterval:   cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, // Very short for testing.
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 

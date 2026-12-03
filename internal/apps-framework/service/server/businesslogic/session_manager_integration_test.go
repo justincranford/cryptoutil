@@ -282,7 +282,7 @@ func setupShortSessionManager(t *testing.T, browserAlg, serviceAlg cryptoutilSha
 	}
 
 	// Use nil barrier service for tests (enables plain text JWK storage for testing)
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)

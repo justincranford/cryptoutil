@@ -25,9 +25,9 @@ func TestGenerateRSAKeyPair(t *testing.T) {
 		rsaBits int
 		prob    float32
 	}{
-		{"RSA cryptoutilSharedMagic.DefaultMetricsBatchSize", cryptoutilSharedMagic.RSAKeySize2048, cryptoutilSharedMagic.TestProbAlways},
-		{"RSA cryptoutilSharedMagic.RSA3072KeySize", cryptoutilSharedMagic.RSAKeySize3072, cryptoutilSharedMagic.TestProbTenth},
-		{"RSA cryptoutilSharedMagic.RSA4096KeySize", cryptoutilSharedMagic.RSAKeySize4096, cryptoutilSharedMagic.TestProbTenth},
+		{"RSA-2048", cryptoutilSharedMagic.RSAKeySize2048, cryptoutilSharedMagic.TestProbAlways},
+		{"RSA-3072", cryptoutilSharedMagic.RSAKeySize3072, cryptoutilSharedMagic.TestProbQuarter},
+		{"RSA-4096", cryptoutilSharedMagic.RSAKeySize4096, cryptoutilSharedMagic.TestProbTenth},
 	}
 
 	for _, tc := range testCases {

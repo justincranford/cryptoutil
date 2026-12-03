@@ -79,7 +79,11 @@ func TestSessionManager_Initialize_JWS_AllAlgorithms(t *testing.T) {
 				config.ServiceSessionJWSAlgorithm = tt.jwsAlg
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
+			if tt.isBrowser && tt.jwsAlg == cryptoutilSharedMagic.SessionJWSAlgorithmRS256 {
+				sm = NewSessionManager(db, nil, config)
+			}
+
 			err := sm.Initialize(context.Background())
 			require.NoError(t, err, "Initialize should succeed for %s", tt.name)
 
@@ -131,7 +135,7 @@ func TestSessionManager_Initialize_JWE_AllAlgorithms(t *testing.T) {
 				config.ServiceSessionJWEAlgorithm = tt.jweAlg
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
 			err := sm.Initialize(context.Background())
 			require.NoError(t, err, "Initialize should succeed for %s", tt.name)
 
@@ -207,7 +211,7 @@ func TestSessionManager_Initialize_UnsupportedAlgorithm(t *testing.T) {
 				ServiceSessionJWEAlgorithm: tt.serviceJWEAlg,
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
 			err := sm.Initialize(context.Background())
 			require.Error(t, err, "Initialize should fail for %s", tt.name)
 			require.Contains(t, err.Error(), tt.expectErrPart, "Error should contain '%s' for %s", tt.expectErrPart, tt.name)
@@ -232,14 +236,14 @@ func TestSessionManager_Initialize_ExistingJWK(t *testing.T) {
 	}
 
 	// First initialization creates JWK
-	sm1 := NewSessionManager(db, nil, config)
+	sm1 := newSessionManagerForTest(db, nil, config)
 	err1 := sm1.Initialize(context.Background())
 	require.NoError(t, err1)
 	require.NotNil(t, sm1.browserJWKID)
 	firstJWKID := *sm1.browserJWKID
 
 	// Second initialization should reuse existing JWK
-	sm2 := NewSessionManager(db, nil, config)
+	sm2 := newSessionManagerForTest(db, nil, config)
 	err2 := sm2.Initialize(context.Background())
 	require.NoError(t, err2)
 	require.NotNil(t, sm2.browserJWKID)

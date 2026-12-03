@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -24,7 +25,6 @@ import (
 	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
-	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 )
 
 // setupPrivateKeyTestDB creates an in-memory SQLite database for testing (using modernc.org/sqlite).
@@ -51,8 +51,7 @@ func TestPrivateKeyJWTValidator_JTIReplayProtection(t *testing.T) {
 
 	// Generate RSA key pair.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
 	require.True(t, ok)
@@ -120,8 +119,7 @@ func TestPrivateKeyJWTValidator_AssertionLifetimeValidation(t *testing.T) {
 
 	// Generate RSA key pair.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
 	require.True(t, ok)
@@ -197,8 +195,7 @@ func TestPrivateKeyJWTValidator_MissingJTI(t *testing.T) {
 
 	// Generate RSA key pair.
 	keyID := googleUuid.NewString()
-	rsaKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	rsaKeyPair := &cryptoutilSharedCryptoKeygen.KeyPair{Private: testRSA2048PrivateKey1, Public: &testRSA2048PrivateKey1.PublicKey}
 
 	rsaPrivateKey, ok := rsaKeyPair.Private.(*rsa.PrivateKey)
 	require.True(t, ok)

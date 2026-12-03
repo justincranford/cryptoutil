@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 
@@ -181,18 +182,21 @@ func TestCreateJWSJWKFromKey_RSA_AllSizes(t *testing.T) {
 		name    string
 		alg     joseJwa.SignatureAlgorithm
 		keySize int
+		prob    float32
 	}{
-		{"RS256_2048", joseJwa.RS256(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{"RS384_3072", joseJwa.RS384(), cryptoutilSharedMagic.RSA3072KeySize},
-		{"RS512_4096", joseJwa.RS512(), cryptoutilSharedMagic.RSA4096KeySize},
-		{"PS256_2048", joseJwa.PS256(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{"PS384_3072", joseJwa.PS384(), cryptoutilSharedMagic.RSA3072KeySize},
-		{"PS512_4096", joseJwa.PS512(), cryptoutilSharedMagic.RSA4096KeySize},
+		{"RS256_2048", joseJwa.RS256(), cryptoutilSharedMagic.RSAKeySize2048, cryptoutilSharedMagic.TestProbAlways},
+		{"RS384_3072", joseJwa.RS384(), cryptoutilSharedMagic.RSAKeySize3072, cryptoutilSharedMagic.TestProbQuarter},
+		{"RS512_4096", joseJwa.RS512(), cryptoutilSharedMagic.RSAKeySize4096, cryptoutilSharedMagic.TestProbTenth},
+		{"PS256_2048", joseJwa.PS256(), cryptoutilSharedMagic.RSAKeySize2048, cryptoutilSharedMagic.TestProbAlways},
+		{"PS384_3072", joseJwa.PS384(), cryptoutilSharedMagic.RSAKeySize3072, cryptoutilSharedMagic.TestProbQuarter},
+		{"PS512_4096", joseJwa.PS512(), cryptoutilSharedMagic.RSAKeySize4096, cryptoutilSharedMagic.TestProbTenth},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
+			cryptoutilSharedUtilRandom.SkipByProbability(t, tt.prob)
 
 			kid := googleUuid.New()
 			keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(tt.keySize)

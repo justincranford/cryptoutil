@@ -1,6 +1,6 @@
 # Test Speedup — Lessons
 
-**Status**: Phase 2 complete; remaining phases pending.
+**Status**: Phase 2 and the RSA portion of Phase 3 complete; remaining work pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -21,6 +21,10 @@
 - Preserve per-hash salt uniqueness in test hashers when tests share a database with unique hash constraints.
 
 ## Phase 3: Crypto Fixture Sweep (C3/C2)
+
+- Share immutable RSA fixtures through TestMain; retain separate keys where tests require a signature mismatch.
+- Use ECDSA for generic key-uniqueness checks, while keeping production RSA size-generation tests probability-gated.
+- Reuse the `jwkservice` TestMain JWK generator and its existing key pools rather than creating another RSA fixture path.
 
 ## Phase 4: Filesystem and Process Seams (I1/I2/I3)
 

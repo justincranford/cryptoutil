@@ -2,10 +2,15 @@
 package clientauth
 
 import (
+	rsa "crypto/rsa"
 	"encoding/base64"
 	"errors"
 	"strings"
 )
+
+func ExportedTestRSA2048PrivateKey1() *rsa.PrivateKey {
+	return testRSA2048PrivateKey1
+}
 
 func ExportedNewFastPBKDF2Hasher() *PBKDF2Hasher {
 	return newFastPBKDF2Hasher()

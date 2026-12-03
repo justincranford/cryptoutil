@@ -54,7 +54,7 @@ func TestSessionManager_JWS_Issue_Validate(t *testing.T) {
 				config.ServiceSessionJWSAlgorithm = tt.jwsAlg
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
 			err := sm.Initialize(context.Background())
 			require.NoError(t, err)
 
@@ -124,7 +124,7 @@ func TestSessionManager_JWE_Issue_Validate(t *testing.T) {
 				config.ServiceSessionJWEAlgorithm = tt.jweAlg
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
 			err := sm.Initialize(context.Background())
 			require.NoError(t, err)
 
@@ -173,7 +173,7 @@ func TestSessionManager_JWS_Validation_InvalidToken(t *testing.T) {
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.SessionJWSAlgorithmRS256,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -207,7 +207,7 @@ func TestSessionManager_JWE_Validation_InvalidToken(t *testing.T) {
 		BrowserSessionJWEAlgorithm: cryptoutilSharedMagic.SessionJWEAlgorithmDirA256GCM,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -237,7 +237,7 @@ func TestSessionManager_JWS_ExpiredSession(t *testing.T) {
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.SessionJWSAlgorithmRS256,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -281,7 +281,7 @@ func TestSessionManager_JWE_ExpiredSession(t *testing.T) {
 		BrowserSessionJWEAlgorithm: cryptoutilSharedMagic.SessionJWEAlgorithmDirA256GCM,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -322,7 +322,7 @@ func TestSessionManager_CleanupExpiredSessions(t *testing.T) {
 		SessionCleanupInterval:   time.Hour,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -383,7 +383,7 @@ func TestSessionManager_CleanupIdleSessions(t *testing.T) {
 		SessionCleanupInterval:   time.Hour,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 

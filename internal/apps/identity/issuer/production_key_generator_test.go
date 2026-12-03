@@ -14,6 +14,7 @@ import (
 
 	cryptoutilIdentityIssuer "cryptoutil/internal/apps/identity/issuer"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 )
 
 func TestProductionKeyGenerator_GenerateSigningKey_RS256(t *testing.T) {
@@ -38,6 +39,7 @@ func TestProductionKeyGenerator_GenerateSigningKey_RS256(t *testing.T) {
 
 func TestProductionKeyGenerator_GenerateSigningKey_RS384(t *testing.T) {
 	t.Parallel()
+	cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbQuarter)
 
 	generator := cryptoutilIdentityIssuer.NewProductionKeyGenerator()
 	ctx := context.Background()
@@ -55,6 +57,7 @@ func TestProductionKeyGenerator_GenerateSigningKey_RS384(t *testing.T) {
 
 func TestProductionKeyGenerator_GenerateSigningKey_RS512(t *testing.T) {
 	t.Parallel()
+	cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbTenth)
 
 	generator := cryptoutilIdentityIssuer.NewProductionKeyGenerator()
 	ctx := context.Background()
@@ -210,8 +213,8 @@ func TestProductionKeyGenerator_KeyUniqueness(t *testing.T) {
 	ctx := context.Background()
 
 	// Generate multiple keys and ensure they are unique.
-	key1, err1 := generator.GenerateSigningKey(ctx, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm)
-	key2, err2 := generator.GenerateSigningKey(ctx, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm)
+	key1, err1 := generator.GenerateSigningKey(ctx, cryptoutilSharedMagic.JoseAlgES256)
+	key2, err2 := generator.GenerateSigningKey(ctx, cryptoutilSharedMagic.JoseAlgES256)
 
 	require.NoError(t, err1, "First key generation should succeed")
 	require.NoError(t, err2, "Second key generation should succeed")

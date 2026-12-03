@@ -171,7 +171,7 @@ func setupJWSSessionManager(t *testing.T) *SessionManager {
 		ServiceSessionJWSAlgorithm: cryptoutilSharedMagic.SessionJWSAlgorithmRS256,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -260,7 +260,7 @@ func TestInitialize_UnsupportedJWSSubAlgorithm(t *testing.T) {
 		BrowserSessionJWSAlgorithm: "UNSUPPORTED_JWS_ALG",
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.Error(t, err)
 	require.Contains(t, err.Error(), testUnsupportedJWSAlgorithm)
@@ -282,7 +282,7 @@ func TestInitialize_UnsupportedJWESubAlgorithm(t *testing.T) {
 		BrowserSessionJWEAlgorithm: "UNSUPPORTED_JWE_ALG",
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.Error(t, err)
 	require.Contains(t, err.Error(), testUnsupportedJWEAlgorithm)
@@ -331,7 +331,7 @@ func TestValidateBrowserSession_JWS_NoExpClaim(t *testing.T) {
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.SessionJWSAlgorithmRS256,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -359,7 +359,7 @@ func TestValidateBrowserSession_JWS_NoJTIClaim(t *testing.T) {
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.SessionJWSAlgorithmRS256,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -388,7 +388,7 @@ func TestValidateBrowserSession_JWS_InvalidJTI(t *testing.T) {
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.SessionJWSAlgorithmRS256,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 

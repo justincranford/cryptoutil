@@ -1,6 +1,6 @@
 # Test Speedup — Plan
 
-**Status**: Phase 2 complete; remaining phases pending.
+**Status**: Phase 2 and the RSA portion of Phase 3 complete; remaining work pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -41,8 +41,8 @@ Inject hash/verify functions into MFA, clientauth, secret rotation, authz client
 ### Phase 3: Crypto Fixture Sweep (C3/C2)
 
 - Use the TLS stub generator for structural tests.
-- Share CA/leaf material and RSA keys from TestMain.
-- Probability-gate 3072/4096-bit keys.
+- Share CA/leaf material and RSA keys from TestMain; reuse the existing pooled JWK generator in `jwkservice`.
+- Probability-gate 3072/4096-bit keys and keep the RSA property baseline at 2048 bits.
 
 ### Phase 4: Filesystem and Process Seams (I1/I2/I3)
 

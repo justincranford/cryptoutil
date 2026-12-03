@@ -16,7 +16,9 @@ import (
 	"gorm.io/gorm"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
+	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
+	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -67,10 +69,19 @@ func setupSessionManager(t *testing.T, browserAlg, serviceAlg cryptoutilSharedMa
 	}
 
 	// Use nil barrier service for tests (enables plain text JWK storage for testing)
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
+
+	return sm
+}
+
+func newSessionManagerForTest(db *gorm.DB, barrier *cryptoutilAppsFrameworkServiceServerBarrier.Service, config *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings) *SessionManager {
+	sm := NewSessionManager(db, barrier, config)
+	sm.generateRSAKeyPairSessionFn = func(int) (*cryptoutilSharedCryptoKeygen.KeyPair, error) {
+		return testRSA2048KeyPair, nil
+	}
 
 	return sm
 }
@@ -119,7 +130,7 @@ func TestSessionManager_Initialize_EmptyAlgorithm_UsesDefaults(t *testing.T) {
 	}
 
 	// Use nil barrier service for tests (enables plain text JWK storage for testing).
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)

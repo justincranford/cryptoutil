@@ -31,7 +31,7 @@ func TestSessionManager_StartCleanupTask_CleansExpiredSessions(t *testing.T) {
 		SessionCleanupInterval:   cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond, // Very short for testing
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 
@@ -103,7 +103,7 @@ func TestSessionManager_ServiceSession_JWS_FullCycle(t *testing.T) {
 				ServiceSessionJWSAlgorithm: tt.jwsAlg,
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
 			err := sm.Initialize(context.Background())
 			require.NoError(t, err)
 
@@ -157,7 +157,7 @@ func TestSessionManager_ServiceSession_JWE_FullCycle(t *testing.T) {
 				ServiceSessionJWEAlgorithm: tt.jweAlg,
 			}
 
-			sm := NewSessionManager(db, nil, config)
+			sm := newSessionManagerForTest(db, nil, config)
 			err := sm.Initialize(context.Background())
 			require.NoError(t, err)
 
@@ -193,7 +193,7 @@ func TestSessionManager_CleanupServiceSessions(t *testing.T) {
 		SessionCleanupInterval:   time.Hour,
 	}
 
-	sm := NewSessionManager(db, nil, config)
+	sm := newSessionManagerForTest(db, nil, config)
 	err := sm.Initialize(context.Background())
 	require.NoError(t, err)
 

@@ -29,11 +29,8 @@ func TestRSAKeyGenerationProperties(t *testing.T) {
 
 	// Property 1: RSA key generation produces valid keys
 	properties.Property("RSA keys are valid for supported bit sizes", prop.ForAll(
-		func(bits uint) bool {
-			// Only test supported RSA bit sizes
-			supportedBits := []int{cryptoutilSharedMagic.DefaultMetricsBatchSize, cryptoutilSharedMagic.RSA3072KeySize, cryptoutilSharedMagic.RSA4096KeySize}
-			//nolint:gosec // G115: Intentional modulo for property test array selection
-			rsaBits := supportedBits[int(bits)%len(supportedBits)]
+		func(uint) bool {
+			rsaBits := cryptoutilSharedMagic.RSAKeySize2048
 
 			keyPair, err := GenerateRSAKeyPair(rsaBits)
 			if err != nil {
@@ -66,8 +63,8 @@ func TestRSAKeyGenerationProperties(t *testing.T) {
 	// Property 2: RSA key generation produces unique keys
 	properties.Property("RSA keys are unique across generations", prop.ForAll(
 		func() bool {
-			keyPair1, err1 := GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
-			keyPair2, err2 := GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+			keyPair1, err1 := GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
+			keyPair2, err2 := GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 
 			if err1 != nil || err2 != nil {
 				return false

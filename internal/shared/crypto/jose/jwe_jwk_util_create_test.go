@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 
@@ -25,15 +26,18 @@ func TestCreateJWEJWKFromKey_RSA_AllAlgorithms(t *testing.T) {
 		enc     joseJwa.ContentEncryptionAlgorithm
 		alg     joseJwa.KeyEncryptionAlgorithm
 		keySize int
+		prob    float32
 	}{
-		{"RSA_OAEP_256_A256GCM", joseJwa.A256GCM(), joseJwa.RSA_OAEP_256(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{"RSA_OAEP_384_A256GCM", joseJwa.A256GCM(), joseJwa.RSA_OAEP_384(), cryptoutilSharedMagic.RSA3072KeySize},
-		{"RSA_OAEP_512_A256GCM", joseJwa.A256GCM(), joseJwa.RSA_OAEP_512(), cryptoutilSharedMagic.RSA4096KeySize},
+		{"RSA_OAEP_256_A256GCM", joseJwa.A256GCM(), joseJwa.RSA_OAEP_256(), cryptoutilSharedMagic.RSAKeySize2048, cryptoutilSharedMagic.TestProbAlways},
+		{"RSA_OAEP_384_A256GCM", joseJwa.A256GCM(), joseJwa.RSA_OAEP_384(), cryptoutilSharedMagic.RSAKeySize3072, cryptoutilSharedMagic.TestProbQuarter},
+		{"RSA_OAEP_512_A256GCM", joseJwa.A256GCM(), joseJwa.RSA_OAEP_512(), cryptoutilSharedMagic.RSAKeySize4096, cryptoutilSharedMagic.TestProbTenth},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
+			cryptoutilSharedUtilRandom.SkipByProbability(t, tt.prob)
 
 			kid := googleUuid.New()
 			keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(tt.keySize)

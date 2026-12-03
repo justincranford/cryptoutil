@@ -1,6 +1,6 @@
 # Test Speedup — Tasks
 
-**Status**: Phase 2 complete; all other phases pending.
+**Status**: Phase 2 and the RSA portion of Phase 3 complete; remaining work pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -23,8 +23,8 @@
 
 - [ ] Use `ExportedNewTestGenerator` for structural and error tests in `apps-framework/tls`. Accept when the package is <10s.
 - [ ] Generate CA/leaf material once per package for clientauth CRL/OCSP tests.
-- [ ] Share TestMain RSA keys in `businesslogic`, `clientauth`, `issuer` and `jwkservice`.
-- [ ] Probability-gate 3072/4096 key sizes and limit `TestRSAKeyGenerationProperties` to 2048 bits.
+- [x] Share TestMain RSA keys in `businesslogic`, `clientauth`, and `issuer`; reuse the existing pooled JWK generator in `jwkservice`.
+- [x] Probability-gate 3072/4096 key sizes and limit `TestRSAKeyGenerationProperties` to 2048 bits.
 
 ## Phase 4: Filesystem and Process Seams (I1/I2/I3)
 

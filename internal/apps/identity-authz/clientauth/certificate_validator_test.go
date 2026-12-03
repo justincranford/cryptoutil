@@ -8,7 +8,6 @@ import (
 	ecdsa "crypto/ecdsa"
 	"crypto/elliptic"
 	crand "crypto/rand"
-	rsa "crypto/rsa"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -193,8 +192,7 @@ func TestSelfSignedCertificateValidator_ValidateCertificate(t *testing.T) {
 	t.Parallel()
 
 	// Create test self-signed certificate.
-	privKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	privKey := cryptoutilIdentityClientAuth.ExportedTestRSA2048PrivateKey1()
 
 	certTemplate := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
@@ -335,8 +333,7 @@ func TestCertificateParser_ParsePEMCertificate(t *testing.T) {
 	t.Parallel()
 
 	// Create test certificate.
-	privKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-	require.NoError(t, err)
+	privKey := cryptoutilIdentityClientAuth.ExportedTestRSA2048PrivateKey1()
 
 	template := &x509.Certificate{
 		SerialNumber: big.NewInt(1),

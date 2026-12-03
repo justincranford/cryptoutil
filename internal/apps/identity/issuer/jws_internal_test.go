@@ -8,7 +8,6 @@ import (
 	ecdsa "crypto/ecdsa"
 	"crypto/elliptic"
 	crand "crypto/rand"
-	rsa "crypto/rsa"
 	"encoding/base64"
 	"math/big"
 	"testing"
@@ -48,13 +47,8 @@ func TestSignJWT(t *testing.T) {
 		{
 			name:      "RS256_success",
 			algorithm: cryptoutilSharedMagic.AlgorithmRS256,
-			keyGen: func() any {
-				key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-				require.NoError(t, err)
-
-				return key
-			},
-			wantErr: false,
+			keyGen:    func() any { return testRSA2048PrivateKey },
+			wantErr:   false,
 		},
 		{
 			name:      "ES256_success",
@@ -126,10 +120,7 @@ func TestVerifyJWTSignature(t *testing.T) {
 			name:      "RS256_valid_signature",
 			algorithm: cryptoutilSharedMagic.AlgorithmRS256,
 			setupKeys: func(_ *testing.T) (any, any) {
-				key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-				require.NoError(t, err)
-
-				return key, &key.PublicKey
+				return testRSA2048PrivateKey, &testRSA2048PrivateKey.PublicKey
 			},
 			wantErr: false,
 		},
@@ -148,10 +139,7 @@ func TestVerifyJWTSignature(t *testing.T) {
 			name:      "RS256_wrong_public_key_type",
 			algorithm: cryptoutilSharedMagic.AlgorithmRS256,
 			setupKeys: func(_ *testing.T) (any, any) {
-				key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-				require.NoError(t, err)
-
-				return key, invalidKeyString
+				return testRSA2048PrivateKey, invalidKeyString
 			},
 			wantErr:     true,
 			errContains: errExpectedRSAPub,
@@ -242,10 +230,7 @@ func TestConvertToJWK(t *testing.T) {
 				KeyID:     testRSAKeyID,
 				Algorithm: cryptoutilSharedMagic.AlgorithmRS256,
 				Key: func() any {
-					key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-					require.NoError(t, err)
-
-					return key
+					return testRSA2048PrivateKey
 				}(),
 			},
 			expected: map[string]any{
@@ -261,10 +246,7 @@ func TestConvertToJWK(t *testing.T) {
 				KeyID:     testRSAPublicKeyID,
 				Algorithm: cryptoutilSharedMagic.AlgorithmRS256,
 				Key: func() any {
-					key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
-					require.NoError(t, err)
-
-					return &key.PublicKey
+					return &testRSA2048PrivateKey.PublicKey
 				}(),
 			},
 			expected: map[string]any{
