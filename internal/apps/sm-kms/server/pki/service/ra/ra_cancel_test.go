@@ -168,8 +168,7 @@ func TestRAService_CleanupExpired(t *testing.T) {
 	req, err := svc.SubmitRequest(ctx, csrPEM, cryptoutilSharedMagic.PKIProfileIDTLSServer, testLiteralUser123)
 	require.NoError(t, err)
 
-	// Wait for expiration.
-	time.Sleep(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Millisecond)
+	req.ExpiresAt = time.Now().UTC().Add(-time.Millisecond)
 
 	count, err := svc.CleanupExpired(ctx)
 	require.NoError(t, err)

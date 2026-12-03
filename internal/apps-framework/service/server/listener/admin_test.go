@@ -129,17 +129,8 @@ func TestAdminServer_Start_Success(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	// Wait for server to be ready with retry logic.
-	var port int
-
-	for i := 0; i < cryptoutilSharedMagic.JoseJADefaultMaxMaterials; i++ {
-		time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
-		port = server.ActualPort()
-		if port > 0 {
-			break
-		}
-	}
+	<-server.Started()
+	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 
@@ -152,8 +143,6 @@ func TestAdminServer_Start_Success(t *testing.T) {
 
 	require.NoError(t, waitForServerStartResult(t, startResult))
 
-	// Wait for port to be fully released before next test.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestAdminServer_Readyz_NotReady tests that readyz returns 503 when server not marked ready.
@@ -277,10 +266,7 @@ func TestAdminServer_Livez_Alive(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	// Wait for server to be ready.
-	require.Eventually(t, func() bool { return server.ActualPort() > 0 },
-		cryptoutilSharedMagic.DefaultHealthCheckTimeout, cryptoutilSharedMagic.DefaultHealthCheckInterval,
-		"server should allocate a dynamic port")
+	<-server.Started()
 
 	port := server.ActualPort()
 
@@ -317,9 +303,6 @@ func TestAdminServer_Livez_Alive(t *testing.T) {
 
 	require.NoError(t, waitForServerStartResult(t, startResult))
 
-	// Wait for OS socket cleanup (TCP TIME_WAIT state).
-	// Windows needs longer for socket release.
-	time.Sleep(3 * time.Second)
 }
 
 // TestAdminServer_Readyz_Ready tests /admin/api/v1/readyz endpoint when server is ready.
@@ -341,10 +324,7 @@ func TestAdminServer_Readyz_Ready(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	// Wait for server to be ready.
-	require.Eventually(t, func() bool { return server.ActualPort() > 0 },
-		cryptoutilSharedMagic.DefaultHealthCheckTimeout, cryptoutilSharedMagic.DefaultHealthCheckInterval,
-		"server should allocate a dynamic port")
+	<-server.Started()
 
 	port := server.ActualPort()
 
@@ -385,9 +365,6 @@ func TestAdminServer_Readyz_Ready(t *testing.T) {
 
 	require.NoError(t, waitForServerStartResult(t, startResult))
 
-	// Wait for OS socket cleanup (TCP TIME_WAIT state).
-	// Windows needs longer for socket release.
-	time.Sleep(3 * time.Second)
 }
 
 // TestAdminServer_Shutdown_Endpoint tests POST /admin/api/v1/shutdown triggers graceful shutdown.

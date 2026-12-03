@@ -299,19 +299,28 @@ func (sm *SessionManager) StartCleanupTask(ctx context.Context) {
 	ticker := time.NewTicker(sm.config.SessionCleanupInterval)
 	defer ticker.Stop()
 
+	sm.startCleanupTask(ctx, ticker.C, nil)
+}
+
+func (sm *SessionManager) startCleanupTask(ctx context.Context, ticks <-chan time.Time, onCleanup func(error)) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-ticks:
 			if ctx.Err() != nil {
 				return
 			}
 
-			if err := sm.CleanupExpiredSessions(ctx); err != nil {
+			err := sm.CleanupExpiredSessions(ctx)
+			if err != nil {
 				// Log error but continue cleanup task
 				// Planned: Use proper logger from context
 				fmt.Printf("Session cleanup error: %v\n", err)
+			}
+
+			if onCleanup != nil {
+				onCleanup(err)
 			}
 		}
 	}

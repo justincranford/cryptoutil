@@ -198,21 +198,30 @@ func TestYAMLPolicyLoader_HotReload(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, test10, policy1.Version)
 
-	// Enable hot-reload with short interval.
-	err = loader.EnableHotReload(ctx, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
-	require.NoError(t, err)
+	ticks := make(chan time.Time)
+	invalidated := make(chan struct{})
+	workerDone := make(chan struct{})
+	workerCtx, cancel := context.WithCancel(ctx)
 
-	// Wait for hot-reload to invalidate cache.
-	time.Sleep(200 * time.Millisecond)
+	go func() {
+		defer close(workerDone)
+
+		loader.hotReloadWorker(workerCtx, ticks, func() {
+			close(invalidated)
+		})
+	}()
+
+	ticks <- time.Now().UTC()
+
+	<-invalidated
 
 	// Load policy again (should trigger reload from file).
 	policy2, err := loader.LoadRiskScoringPolicy(ctx)
 	require.NoError(t, err)
-	// Verify policy reloaded by comparing values (pointer comparison unreliable with caching).
-	require.Equal(t, policy1.Version, policy2.Version) // Same content expected (file unchanged).
+	require.Equal(t, policy1.Version, policy2.Version)
 
-	// Disable hot-reload.
-	loader.DisableHotReload()
+	cancel()
+	<-workerDone
 
 	// Load policy again (should use cache, no reload).
 	policy3, err := loader.LoadRiskScoringPolicy(ctx)

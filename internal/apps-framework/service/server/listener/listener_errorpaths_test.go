@@ -8,7 +8,6 @@ import (
 	"os"
 	"sync"
 	"testing"
-	"time"
 
 	fiber "github.com/gofiber/fiber/v2"
 	"github.com/stretchr/testify/assert"
@@ -144,13 +143,7 @@ func TestAdminServer_Start_ContextCancellation(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	for i := 0; i < cryptoutilSharedMagic.MaxErrorDisplay; i++ {
-		time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
-		if server.ActualPort() > 0 {
-			break
-		}
-	}
+	<-server.Started()
 
 	require.Greater(t, int(server.ActualPort()), 0)
 

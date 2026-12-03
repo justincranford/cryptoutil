@@ -12,7 +12,6 @@ import (
 	"math/big"
 	"sync"
 	"testing"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -50,6 +49,7 @@ func TestChan(t *testing.T) {
 
 	s := &stats{minimum: int64(math.MaxInt64), maximum: int64(math.MinInt64)}
 	r := &stats{minimum: int64(math.MaxInt64), maximum: int64(math.MinInt64)}
+	firstReceived := make(chan struct{}, 1)
 	sender := func() any {
 		// Generate cryptographically secure random number 0-100 inclusive
 		val, err := crand.Int(crand.Reader, big.NewInt(101))
@@ -60,17 +60,19 @@ func TestChan(t *testing.T) {
 	receiver := func(value any) {
 		if val, ok := value.(int64); ok {
 			r.record(val)
+
+			select {
+			case firstReceived <- struct{}{}:
+			default:
+			}
 		}
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	waitAndClose := runSendersReceivers(ctx, cryptoutilSharedMagic.JoseJAMaxMaterials, cryptoutilSharedMagic.IMMinPasswordLength, 4, sender, receiver)
 
-	go func() {
-		time.Sleep(cryptoutilSharedMagic.TestSleepCancelChanContext)
-		cancel()
-	}()
-
+	<-firstReceived
+	cancel()
 	waitAndClose()
 
 	s.guard.Lock()

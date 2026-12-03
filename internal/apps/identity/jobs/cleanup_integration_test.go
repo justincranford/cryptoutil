@@ -267,11 +267,14 @@ func TestCleanupJob_Integration_ScheduledExecution(t *testing.T) {
 
 type cleanupRunObserver struct {
 	completedRuns atomic.Int32
+	firstRun      chan struct{}
 }
 
 func (observer *cleanupRunObserver) Write(message []byte) (int, error) {
 	if strings.Contains(string(message), "Cleanup tasks completed") {
-		observer.completedRuns.Add(1)
+		if observer.completedRuns.Add(1) == 1 && observer.firstRun != nil {
+			close(observer.firstRun)
+		}
 	}
 
 	return len(message), nil

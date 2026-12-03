@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"sync"
 	"testing"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -31,7 +30,6 @@ type mockServer struct {
 	adminPort   int
 	ready       bool
 	startCalled bool
-	startDelay  time.Duration
 	startErr    error
 	shutdownErr error
 }
@@ -42,10 +40,6 @@ func newMockServer() *mockServer {
 
 // Start simulates a real server binding to ports: sets publicPort and adminPort under mutex.
 func (m *mockServer) Start(_ context.Context) error {
-	if m.startDelay > 0 {
-		time.Sleep(m.startDelay)
-	}
-
 	if m.startErr != nil {
 		return m.startErr
 	}

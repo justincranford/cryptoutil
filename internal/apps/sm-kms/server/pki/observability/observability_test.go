@@ -265,8 +265,7 @@ func TestTracer_EndSpan(t *testing.T) {
 	tracer := NewTracer()
 
 	span := tracer.StartSpan(ctx, "test-operation")
-
-	time.Sleep(time.Millisecond) // Ensure non-zero duration.
+	span.StartTime = time.Now().UTC().Add(-time.Millisecond)
 	tracer.EndSpan(span, SpanStatusOK)
 
 	require.NotZero(t, span.EndTime)

@@ -149,12 +149,11 @@ func TestTelemetryService_UptimeCalculation(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
-	// Small delay
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
+	service.StartTime = time.Now().UTC().Add(-cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
 
 	// Calculate uptime
 	uptime := time.Since(service.StartTime)
-	require.Greater(t, uptime, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Millisecond)
+	require.GreaterOrEqual(t, uptime, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Millisecond)
 
 	defer service.Shutdown()
 }

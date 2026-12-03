@@ -155,9 +155,6 @@ func TestShutdown_WithTracesMetricsLogs(t *testing.T) {
 
 	service.Slogger.Info("test log message")
 
-	// Allow time for async operations
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
-
 	// Shutdown should flush and shutdown all providers
 	service.Shutdown()
 }
@@ -199,12 +196,11 @@ func TestShutdown_AfterUptime(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
-	// Wait a bit to accumulate uptime
-	time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
+	service.StartTime = time.Now().UTC().Add(-cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
 
 	// Verify uptime is non-zero
 	uptime := time.Since(service.StartTime)
-	require.Greater(t, uptime, time.Duration(0))
+	require.GreaterOrEqual(t, uptime, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
 
 	// Shutdown should log uptime
 	service.Shutdown()

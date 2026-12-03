@@ -53,9 +53,6 @@ func TestCleanupService_StartStop(t *testing.T) {
 	// Start cleanup service.
 	cleanupService.Start(ctx)
 
-	// Wait briefly to ensure goroutine starts.
-	time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
 	// Stop cleanup service (should complete gracefully).
 	stopDone := make(chan struct{})
 
@@ -205,14 +202,7 @@ func TestCleanupService_ExpiredTokenDeletion(t *testing.T) {
 
 	cleanupService := cryptoutilIdentityAuthz.NewCleanupService(service)
 
-	// Set short interval for testing and start cleanup service.
-	cleanupService.WithInterval(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-	cleanupService.Start(ctx)
-
-	// Wait for cleanup to execute (need time for ticker + cleanup operation).
-	time.Sleep(200 * time.Millisecond)
-
-	cleanupService.Stop()
+	cryptoutilIdentityAuthz.ExportedRunCleanupForTest(ctx, cleanupService)
 
 	// Verify expired token was deleted.
 	deletedToken, err := tokenRepo.GetByID(ctx, expiredToken.ID)
@@ -238,19 +228,9 @@ func TestCleanupService_ErrorHandling(t *testing.T) {
 	service := cryptoutilIdentityAuthz.NewService(config, repoFactory, tokenSvc)
 
 	cleanupService := cryptoutilIdentityAuthz.NewCleanupService(service)
-	cleanupService.WithInterval(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
 	ctx := context.Background()
 
-	// Start cleanup service (should handle errors gracefully).
-	cleanupService.Start(ctx)
-
-	// Wait briefly to allow cleanup to execute and handle error.
-	time.Sleep(cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond)
-
-	// Stop cleanup service (should complete gracefully despite errors).
-	cleanupService.Stop()
-	// Test passes if no panic occurs and Stop() completes.
+	cryptoutilIdentityAuthz.ExportedRunCleanupForTest(ctx, cleanupService)
 }
 
 // createTestRepoFactory creates a test repository factory with SQLite in-memory database.

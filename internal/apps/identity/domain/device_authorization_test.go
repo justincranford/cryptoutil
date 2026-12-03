@@ -202,10 +202,8 @@ func TestDeviceAuthorization_PollingMetadata(t *testing.T) {
 	require.NotNil(t, auth.LastPolledAt, "LastPolledAt should be set after first poll")
 	require.WithinDuration(t, firstPoll, *auth.LastPolledAt, 1*time.Second, "LastPolledAt should match first poll time")
 
-	// Second poll (5 seconds later).
-	time.Sleep(cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond) // Simulate small delay for test.
-
-	secondPoll := time.Now().UTC()
+	// Use a deterministic later timestamp instead of waiting for wall-clock time.
+	secondPoll := firstPoll.Add(time.Millisecond)
 	auth.LastPolledAt = &secondPoll
 
 	require.True(t, secondPoll.After(firstPoll), "Second poll should be after first poll")

@@ -223,8 +223,12 @@ func TestClientAuthentication_OldSecretExpired(t *testing.T) {
 	secretV2Result, err := rotationService.RotateClientSecret(ctx, client.ID, 1*time.Second, "test-admin", "test rotation")
 	require.NoError(t, err)
 
-	// Wait for grace period to expire.
-	time.Sleep(2 * time.Second)
+	expiredAt := time.Now().UTC().Add(-time.Second)
+	err = repoFactory.DB().WithContext(ctx).
+		Model(&cryptoutilIdentityDomain.ClientSecretVersion{}).
+		Where("id = ?", secretVersions[0].ID).
+		Update("expires_at", expiredAt).Error
+	require.NoError(t, err)
 
 	// Run cleanup job to mark expired secrets.
 	rowsAffected, err2 := cryptoutilIdentityJobs.CleanupExpiredSecrets(ctx, repoFactory.DB())

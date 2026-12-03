@@ -10,7 +10,6 @@ import (
 	"fmt"
 	http "net/http"
 	"testing"
-	"time"
 
 	fiber "github.com/gofiber/fiber/v2"
 	googleUuid "github.com/google/uuid"
@@ -111,9 +110,6 @@ func TestClientSecretRotation_EndToEnd(t *testing.T) {
 	newSecret, ok := result[cryptoutilSharedMagic.ParamClientSecret].(string)
 	require.True(t, ok)
 	require.NotEmpty(t, newSecret)
-
-	// Wait briefly for database update to propagate.
-	time.Sleep(cryptoutilSharedMagic.DatabasePropagationDelay)
 
 	// Retrieve updated client from database.
 	updatedClient, err := repoFactory.ClientRepository().GetByID(ctx, client.ID)

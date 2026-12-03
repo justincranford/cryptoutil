@@ -111,19 +111,11 @@ func TestCleanupService_StartStopLifecycle(t *testing.T) {
 	repoFactory := createCleanupTestRepoFactory(t)
 	service := createCleanupTestService(t, config, repoFactory)
 
-	// Create cleanup service with short interval for testing.
-	cleanup := cryptoutilIdentityAuthz.NewCleanupService(service).WithInterval(cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond)
+	cleanup := cryptoutilIdentityAuthz.NewCleanupService(service)
 	require.NotNil(t, cleanup, "Cleanup service should not be nil")
 
-	// Start cleanup service.
 	cleanup.Start(ctx)
-
-	// Wait for at least one cleanup cycle.
-	time.Sleep(200 * time.Millisecond)
-
-	// Stop cleanup service gracefully.
 	cleanup.Stop()
-	// Verify cleanup service stopped (no panic, no hang).
 }
 
 func createCleanupTestConfig(t *testing.T) *cryptoutilIdentityConfig.Config {

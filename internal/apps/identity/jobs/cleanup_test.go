@@ -6,6 +6,7 @@ package jobs
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"testing"
@@ -16,6 +17,8 @@ import (
 	cryptoutilIdentityConfig "cryptoutil/internal/apps/identity/config"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
 
+	googleUuid "github.com/google/uuid"
+	assert "github.com/stretchr/testify/assert"
 	testify "github.com/stretchr/testify/require"
 )
 
@@ -62,14 +65,15 @@ func TestNewCleanupJob(t *testing.T) {
 func TestCleanupJob_StartAndStop(t *testing.T) {
 	t.Parallel()
 
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelError}))
+	runObserver := &cleanupRunObserver{firstRun: make(chan struct{})}
+	logger := slog.New(slog.NewTextHandler(runObserver, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	repoFactory := createTestRepoFactory(t)
+	testify.NoError(t, repoFactory.AutoMigrate(context.Background()))
 
 	// Create job with short interval for testing.
 	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-	defer cancel()
+	ctx := context.Background()
 
 	// Start job in goroutine.
 	done := make(chan struct{})
@@ -79,8 +83,11 @@ func TestCleanupJob_StartAndStop(t *testing.T) {
 		close(done)
 	}()
 
-	// Wait a bit to ensure job runs.
-	time.Sleep(250 * time.Millisecond)
+	select {
+	case <-runObserver.firstRun:
+	case <-time.After(cryptoutilSharedMagic.TestTimeoutHTTPClient):
+		t.Fatal("Initial cleanup did not complete within timeout")
+	}
 
 	// Stop job.
 	job.Stop()
@@ -97,13 +104,14 @@ func TestCleanupJob_StartAndStop(t *testing.T) {
 func TestCleanupJob_ContextCancellation(t *testing.T) {
 	t.Parallel()
 
-	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelError}))
+	runObserver := &cleanupRunObserver{firstRun: make(chan struct{})}
+	logger := slog.New(slog.NewTextHandler(runObserver, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	repoFactory := createTestRepoFactory(t)
+	testify.NoError(t, repoFactory.AutoMigrate(context.Background()))
 
 	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer cancel()
+	ctx, cancel := context.WithCancel(context.Background())
 
 	// Start job in goroutine.
 	done := make(chan struct{})
@@ -113,7 +121,14 @@ func TestCleanupJob_ContextCancellation(t *testing.T) {
 		close(done)
 	}()
 
-	// Wait for context to be cancelled.
+	select {
+	case <-runObserver.firstRun:
+	case <-time.After(cryptoutilSharedMagic.TestTimeoutHTTPClient):
+		cancel()
+		t.Fatal("Initial cleanup did not complete within timeout")
+	}
+
+	cancel()
 	select {
 	case <-done:
 		// Job stopped successfully due to context cancellation.
@@ -145,11 +160,16 @@ func createTestRepoFactory(t *testing.T) *cryptoutilIdentityRepository.Repositor
 
 	config := &cryptoutilIdentityConfig.DatabaseConfig{
 		Type: cryptoutilSharedMagic.TestDatabaseSQLite,
-		DSN:  cryptoutilSharedMagic.SQLiteMemoryPlaceholder,
+		DSN:  fmt.Sprintf(cryptoutilSharedMagic.SQLiteInMemoryNamedDSNFormat, googleUuid.NewString()),
 	}
 
 	repoFactory, err := cryptoutilIdentityRepository.NewRepositoryFactory(context.Background(), config)
 	testify.NoError(t, err, "Failed to create repository factory")
+	t.Cleanup(func() {
+		if err := repoFactory.Close(); err != nil {
+			assert.Failf(t, cryptoutilSharedMagic.CICDTestErrorfFailureMessage, "failed to close test repository factory: %v", err)
+		}
+	})
 
 	return repoFactory
 }

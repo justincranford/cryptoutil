@@ -242,11 +242,26 @@ func TestStartCleanupTask_LogsError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	go sm.StartCleanupTask(ctx)
+	ticks := make(chan time.Time)
+	cleanupResult := make(chan error, 1)
+	done := make(chan struct{})
 
-	// Wait for at least one cleanup cycle to trigger the error logging branch.
-	time.Sleep(200 * time.Millisecond)
+	go func() {
+		sm.startCleanupTask(ctx, ticks, func(err error) {
+			cleanupResult <- err
+		})
+		close(done)
+	}()
+
+	ticks <- time.Now().UTC()
+
+	require.Error(t, <-cleanupResult)
 
 	cancel()
-	time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
+
+	select {
+	case <-done:
+	case <-time.After(cryptoutilSharedMagic.TestDefaultServerShutdownTimeout):
+		t.Fatal("cleanup task did not stop after cancellation")
+	}
 }

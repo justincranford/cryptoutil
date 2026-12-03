@@ -27,8 +27,6 @@ import (
 // Sequential: uses shared state (not safe for parallel execution).
 func TestAdminServer_ConcurrentRequests(t *testing.T) {
 	// NOT parallel - all admin server tests compete for port 9090.
-	// Wait for port to be fully released from previous test.
-	time.Sleep(2 * time.Second)
 
 	tlsCfg := cryptoutilAppsFrameworkServiceServerTestutil.PrivateTLS()
 	server, err := cryptoutilAppsFrameworkServiceServerListener.NewAdminHTTPServer(context.Background(), cryptoutilAppsFrameworkServiceServerTestutil.ServiceFrameworkServerSettings(), tlsCfg)
@@ -51,7 +49,7 @@ func TestAdminServer_ConcurrentRequests(t *testing.T) {
 		startErrCh <- server.Start(ctx)
 	}()
 
-	// Wait for server to be ready with health check retry.
+	// Wait for the listener to bind before exercising its health endpoint.
 	client := &http.Client{
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{
@@ -66,53 +64,29 @@ func TestAdminServer_ConcurrentRequests(t *testing.T) {
 	startupCtx, startupCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestTimeoutCryptoutilReady)
 	defer startupCancel()
 
-	startupPoll := time.NewTicker(cryptoutilSharedMagic.TestTimeoutHTTPRetryInterval)
-	defer startupPoll.Stop()
-
-	var port int
-
-	for {
-		select {
-		case startErr := <-startErrCh:
-			require.NoError(t, startErr, "server.Start() exited before becoming ready")
-			require.FailNow(t, "server.Start() exited before becoming ready")
-		default:
-		}
-
-		port = server.ActualPort()
-		if port > 0 {
-			healthCtx, healthCancel := context.WithTimeout(startupCtx, cryptoutilSharedMagic.TestTimeoutHTTPClient)
-
-			healthURL := "https://" + net.JoinHostPort(cryptoutilSharedMagic.IPv4Loopback, strconv.Itoa(port)) + "/admin/api/v1/livez"
-
-			healthReq, reqErr := http.NewRequestWithContext(healthCtx, http.MethodGet, healthURL, nil)
-			require.NoError(t, reqErr)
-
-			healthResp, healthErr := client.Do(healthReq)
-
-			healthCancel()
-
-			if healthErr == nil && healthResp.StatusCode == http.StatusOK {
-				_ = healthResp.Body.Close()
-
-				break
-			}
-
-			if healthResp != nil {
-				_ = healthResp.Body.Close()
-			}
-
-			if healthErr != nil {
-				t.Logf("Health check failed: %v", healthErr)
-			}
-		}
-
-		select {
-		case <-startupCtx.Done():
-			require.FailNow(t, "server failed to become ready before startup deadline", startupCtx.Err())
-		case <-startupPoll.C:
-		}
+	select {
+	case <-server.Started():
+	case startErr := <-startErrCh:
+		require.NoError(t, startErr, "server.Start() exited before binding")
+		require.FailNow(t, "server.Start() exited before binding")
+	case <-startupCtx.Done():
+		require.FailNow(t, "server failed to bind before startup deadline", startupCtx.Err())
 	}
+
+	port := server.ActualPort()
+	require.Greater(t, port, 0)
+
+	healthCtx, healthCancel := context.WithTimeout(startupCtx, cryptoutilSharedMagic.TestTimeoutHTTPClient)
+	defer healthCancel()
+
+	healthURL := "https://" + net.JoinHostPort(cryptoutilSharedMagic.IPv4Loopback, strconv.Itoa(port)) + "/admin/api/v1/livez"
+	healthReq, err := http.NewRequestWithContext(healthCtx, http.MethodGet, healthURL, nil)
+	require.NoError(t, err)
+
+	healthResp, err := client.Do(healthReq)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, healthResp.StatusCode)
+	require.NoError(t, healthResp.Body.Close())
 
 	// Make 10 concurrent requests to livez endpoint.
 	const numRequests = 10
@@ -177,8 +151,6 @@ func TestAdminServer_ConcurrentRequests(t *testing.T) {
 		require.NoError(t, startErr, "server.Start() error")
 	}
 
-	// Wait for port to be fully released before next test.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestAdminServer_TimeoutsConfigured tests that server timeouts are properly configured.
@@ -200,17 +172,8 @@ func TestAdminServer_TimeoutsConfigured(t *testing.T) {
 		_ = server.Start(context.Background())
 	}()
 
-	// Wait for server to be ready with retry logic.
-	var port int
-
-	for i := 0; i < cryptoutilSharedMagic.MaxErrorDisplay; i++ {
-		time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
-		port = server.ActualPort()
-		if port > 0 {
-			break
-		}
-	}
+	<-server.Started()
+	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 	server.SetReady(true)
@@ -258,8 +221,6 @@ func TestAdminServer_TimeoutsConfigured(t *testing.T) {
 
 	wg.Wait()
 
-	// Wait for port to be fully released.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestAdminServer_AdminBaseURL tests AdminBaseURL returns correct URL format.
@@ -284,17 +245,8 @@ func TestAdminServer_AdminBaseURL(t *testing.T) {
 		_ = server.Start(ctx)
 	}()
 
-	// Wait for server to be ready with retry logic.
-	var port int
-
-	for i := 0; i < cryptoutilSharedMagic.MaxErrorDisplay; i++ {
-		time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
-		port = server.ActualPort()
-		if port > 0 {
-			break
-		}
-	}
+	<-server.Started()
+	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 
@@ -312,8 +264,6 @@ func TestAdminServer_AdminBaseURL(t *testing.T) {
 
 	wg.Wait()
 
-	// Wait for port to be fully released.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestAdminServer_App tests App returns non-nil fiber.App instance.

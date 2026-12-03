@@ -114,8 +114,6 @@ func TestValidateAuthentication(t *testing.T) {
 		{
 			name: testAuthenticationTimeout,
 			authFunc: func(_ context.Context) error {
-				time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
 				return ErrAuthenticationTimeout
 			},
 			wantErrContains: testAuthenticationTimeout,

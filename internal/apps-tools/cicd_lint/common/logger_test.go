@@ -52,7 +52,7 @@ func TestLogger_Log(t *testing.T) {
 
 	logger := NewLogger("test-log")
 
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond) // Ensure some duration
+	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
 	logger.Log("test message")
 
 	if err := w.Close(); err != nil {
@@ -128,7 +128,7 @@ func TestLogger_Duration(t *testing.T) {
 
 	logger := NewLogger("test-duration")
 
-	time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
+	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
 
 	duration := logger.Duration()
 
@@ -182,9 +182,7 @@ func TestLogger_MultipleLogs(t *testing.T) {
 
 	logger := NewLogger("test-multiple")
 	logger.Log("message 1")
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
 	logger.Log("message 2")
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
 	logger.Log("message 3")
 
 	if err := w.Close(); err != nil {

@@ -42,7 +42,7 @@ func TestPublicHTTPServer_ServiceHealth_DuringShutdown(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	waitForPublicHTTPSHealthEndpoint(t, server.ActualPort, cryptoutilSharedMagic.DefaultServiceHealthEndpoint)
+	<-server.Started()
 
 	// Create client.
 	client := &http.Client{
@@ -88,8 +88,6 @@ func TestPublicHTTPServer_ServiceHealth_DuringShutdown(t *testing.T) {
 
 	require.NoError(t, waitForListenerServerExit(t, startErr))
 
-	// Wait for port to be fully released.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestPublicHTTPServer_BrowserHealth_DuringShutdown tests browser health during shutdown.
@@ -111,7 +109,7 @@ func TestPublicHTTPServer_BrowserHealth_DuringShutdown(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	waitForPublicHTTPSHealthEndpoint(t, server.ActualPort, cryptoutilSharedMagic.DefaultServiceHealthEndpoint)
+	<-server.Started()
 
 	// Create client.
 	client := &http.Client{
@@ -157,8 +155,6 @@ func TestPublicHTTPServer_BrowserHealth_DuringShutdown(t *testing.T) {
 
 	require.NoError(t, waitForListenerServerExit(t, startErr))
 
-	// Wait for port to be fully released.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestPublicHTTPServer_Shutdown_DoubleCall tests calling Shutdown twice returns error.
@@ -196,7 +192,7 @@ func TestPublicHTTPServer_PublicBaseURL(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	waitForPublicHTTPSHealthEndpoint(t, server.ActualPort, cryptoutilSharedMagic.DefaultServiceHealthEndpoint)
+	<-server.Started()
 	port := server.ActualPort()
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 
@@ -214,8 +210,6 @@ func TestPublicHTTPServer_PublicBaseURL(t *testing.T) {
 
 	require.NoError(t, waitForListenerServerExit(t, startErr))
 
-	// Wait for port to be fully released.
-	time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
 }
 
 // TestPublicHTTPServer_ServiceHealth_DuringShutdown_InMemory tests that /service/api/v1/health returns 503 during shutdown.

@@ -154,9 +154,6 @@ func TestSessionManager_Integration_SessionLifecycle(t *testing.T) {
 			shortToken, err := shortSM.IssueBrowserSession(ctx, userID, tenantID, realmID)
 			require.NoError(t, err)
 
-			// Wait for expiration
-			time.Sleep(cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond)
-
 			// Verify session is expired
 			var validationErr error
 
@@ -271,8 +268,8 @@ func setupShortSessionManager(t *testing.T, browserAlg, serviceAlg cryptoutilSha
 	config := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
 		BrowserSessionAlgorithm:    string(browserAlg),
 		ServiceSessionAlgorithm:    string(serviceAlg),
-		BrowserSessionExpiration:   cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, // Very short
-		ServiceSessionExpiration:   cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, // Very short
+		BrowserSessionExpiration:   -time.Second,
+		ServiceSessionExpiration:   -time.Second,
 		SessionIdleTimeout:         cryptoutilSharedMagic.TLSMaxValidityCACertYears * time.Millisecond,
 		SessionCleanupInterval:     cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm,

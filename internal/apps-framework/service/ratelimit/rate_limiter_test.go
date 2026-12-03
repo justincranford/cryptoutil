@@ -1,5 +1,5 @@
 // Copyright (c) 2025-2026 Justin Cranford.
-package ratelimit_test
+package ratelimit
 
 import (
 	"testing"
@@ -7,15 +7,13 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
-	cryptoutilFrameworkServiceRatelimit "cryptoutil/internal/apps-framework/service/ratelimit"
-
 	"github.com/stretchr/testify/require"
 )
 
 func TestRateLimiter_Allow(t *testing.T) {
 	t.Parallel()
 
-	rl := cryptoutilFrameworkServiceRatelimit.NewRateLimiter(3, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	rl := NewRateLimiter(3, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
 
 	// First 3 requests should succeed.
 	for i := 0; i < 3; i++ {
@@ -32,7 +30,7 @@ func TestRateLimiter_Allow(t *testing.T) {
 func TestRateLimiter_Allow_DifferentKeys(t *testing.T) {
 	t.Parallel()
 
-	rl := cryptoutilFrameworkServiceRatelimit.NewRateLimiter(2, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	rl := NewRateLimiter(2, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
 
 	// User1: 2 requests (at limit).
 	err := rl.Allow("user1")
@@ -58,7 +56,7 @@ func TestRateLimiter_Allow_DifferentKeys(t *testing.T) {
 func TestRateLimiter_WindowExpiration(t *testing.T) {
 	t.Parallel()
 
-	rl := cryptoutilFrameworkServiceRatelimit.NewRateLimiter(2, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	rl := NewRateLimiter(2, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
 
 	// Make 2 requests (at limit).
 	err := rl.Allow("user1")
@@ -70,8 +68,9 @@ func TestRateLimiter_WindowExpiration(t *testing.T) {
 	err = rl.Allow("user1")
 	require.Error(t, err)
 
-	// Wait for window to expire.
-	time.Sleep(cryptoutilSharedMagic.IdentityDefaultIdleTimeoutSeconds * time.Millisecond)
+	rl.mu.Lock()
+	rl.requests["user1"] = []time.Time{time.Now().UTC().Add(-rl.windowSize - time.Millisecond)}
+	rl.mu.Unlock()
 
 	// After window expiration, request should succeed.
 	err = rl.Allow("user1")
@@ -81,7 +80,7 @@ func TestRateLimiter_WindowExpiration(t *testing.T) {
 func TestRateLimiter_Reset(t *testing.T) {
 	t.Parallel()
 
-	rl := cryptoutilFrameworkServiceRatelimit.NewRateLimiter(2, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	rl := NewRateLimiter(2, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
 
 	// Make 2 requests (at limit).
 	err := rl.Allow("user1")
@@ -104,7 +103,7 @@ func TestRateLimiter_Reset(t *testing.T) {
 func TestRateLimiter_GetCount(t *testing.T) {
 	t.Parallel()
 
-	rl := cryptoutilFrameworkServiceRatelimit.NewRateLimiter(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	rl := NewRateLimiter(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
 
 	// No requests yet.
 	count := rl.GetCount("user1")
@@ -120,8 +119,9 @@ func TestRateLimiter_GetCount(t *testing.T) {
 	count = rl.GetCount("user1")
 	require.Equal(t, 3, count)
 
-	// Wait for window to expire.
-	time.Sleep(cryptoutilSharedMagic.IdentityDefaultIdleTimeoutSeconds * time.Millisecond)
+	rl.mu.Lock()
+	rl.requests["user1"] = []time.Time{time.Now().UTC().Add(-rl.windowSize - time.Millisecond)}
+	rl.mu.Unlock()
 
 	// Count should be 0 after expiration.
 	count = rl.GetCount("user1")

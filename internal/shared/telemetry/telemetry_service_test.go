@@ -92,34 +92,20 @@ func TestTrace(t *testing.T) {
 	exampleTrace := testTelemetryService.TracesProvider.Tracer("example-trace")
 	testTelemetryService.Slogger.Info("exampleTrace", "trace", exampleTrace)
 
-	// simulate time spent in parent function, before calling child 1 function
 	exampleParentSpanContext, exampleParentSpan := exampleTrace.Start(testCtx, "example-parent-span")
 
-	time.Sleep(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Millisecond)
 	exampleParentSpan.End()
 	testTelemetryService.Slogger.Info("exampleParentSpan", "testCtx", exampleParentSpanContext, "span", exampleParentSpan)
 
-	// simulate time spent in child 1 function
 	exampleChildSpanContext1, exampleChildSpan1 := exampleTrace.Start(exampleParentSpanContext, "example-child-span-1")
-
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
 
 	defer exampleChildSpan1.End()
 
 	testTelemetryService.Slogger.Info("exampleChildSpan1", "testCtx", exampleChildSpanContext1, "span", exampleChildSpan1)
 
-	// simulate time spent in parent function, before calling child 2 function
-	time.Sleep(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Millisecond)
-
-	// simulate time spent in child 2 function
 	exampleChildSpanContext2, exampleChildSpan2 := exampleTrace.Start(exampleParentSpanContext, "example-child-span-2")
-
-	time.Sleep(15 * time.Millisecond)
 
 	defer exampleChildSpan2.End()
 
 	testTelemetryService.Slogger.Info("exampleChildSpan2", "testCtx", exampleChildSpanContext2, "span", exampleChildSpan2)
-
-	// simulate time spent in parent function, before returning
-	time.Sleep(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Millisecond)
 }

@@ -20,6 +20,8 @@ type RateLimiter struct {
 	burstSize      int
 	cleanupTicker  *time.Ticker
 	stopCleanup    chan struct{}
+	cleanupDone    chan struct{}
+	stopOnce       sync.Once
 }
 
 // tokenBucket represents a token bucket for a single IP address.
@@ -42,6 +44,7 @@ func newRateLimiter(requestsPerMin, burstSize int, cleanupInterval time.Duration
 		burstSize:      burstSize,
 		cleanupTicker:  time.NewTicker(cleanupInterval),
 		stopCleanup:    make(chan struct{}),
+		cleanupDone:    make(chan struct{}),
 	}
 
 	// Start cleanup goroutine to remove stale buckets.
@@ -92,6 +95,8 @@ func (rl *RateLimiter) Allow(ipAddress string) bool {
 
 // cleanupLoop removes stale buckets that haven't been used in 10 minutes.
 func (rl *RateLimiter) cleanupLoop() {
+	defer close(rl.cleanupDone)
+
 	for {
 		select {
 		case <-rl.cleanupTicker.C:
@@ -119,6 +124,9 @@ func (rl *RateLimiter) cleanup() {
 
 // Stop stops the cleanup goroutine.
 func (rl *RateLimiter) Stop() {
-	close(rl.stopCleanup)
-	rl.cleanupTicker.Stop()
+	rl.stopOnce.Do(func() {
+		close(rl.stopCleanup)
+		rl.cleanupTicker.Stop()
+	})
+	<-rl.cleanupDone
 }

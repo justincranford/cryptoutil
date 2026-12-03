@@ -1,6 +1,6 @@
 # Test Speedup — Plan
 
-**Status**: Phase 2 and the RSA portion of Phase 3 complete; remaining work pending.
+**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete; remaining work pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -52,8 +52,8 @@ Inject hash/verify functions into MFA, clientauth, secret rotation, authz client
 
 ### Phase 5: Time and Server Fixes (T1–T4)
 
-- Add retry/delay and clock seams.
-- Sequence async tests with channels instead of sleeps.
+- Add retry/delay and deterministic time/state seams.
+- Sequence async tests with channels instead of fixed sleeps.
 - Use Fiber `app.Test`, TestMain-shared servers and a cached OpenAPI spec.
 
 ### Phase 6: Database Fixes (D1/D2)

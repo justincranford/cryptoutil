@@ -1,6 +1,6 @@
 # Test Speedup — Lessons
 
-**Status**: Phase 2 and the RSA portion of Phase 3 complete; remaining work pending.
+**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete; remaining work pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -29,6 +29,11 @@
 ## Phase 4: Filesystem and Process Seams (I1/I2/I3)
 
 ## Phase 5: Time and Server Fixes (T1–T4)
+
+- Advance expiry and rate-limit state directly; use controlled ticks and completion/readiness channels instead of elapsed-time waits.
+- Wait for cleanup goroutines to finish before closing their SQLite databases.
+- SQLite in-memory tests using multi-connection pools need uniquely named shared-memory DSNs so every connection sees migrated tables.
+- Keep intentional retry/backoff, timeout-fixture, E2E polling and production-shutdown delays outside the targeted unit-test sleep sweep.
 
 ## Phase 6: Database Fixes (D1/D2)
 

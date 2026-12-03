@@ -46,9 +46,7 @@ func startAdminServerWithClient(t *testing.T) (*cryptoutilAppsFrameworkServiceSe
 		startErr <- server.Start(ctx)
 	}()
 
-	require.Eventually(t, func() bool { return server.ActualPort() > 0 },
-		cryptoutilSharedMagic.DefaultHealthCheckTimeout, cryptoutilSharedMagic.DefaultHealthCheckInterval,
-		"server should allocate a dynamic port")
+	<-server.Started()
 
 	port := server.ActualPort()
 

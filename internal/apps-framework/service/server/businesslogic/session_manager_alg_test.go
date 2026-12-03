@@ -260,27 +260,34 @@ func TestSessionManager_StartCleanupTask(t *testing.T) {
 
 	// Create a context that we can cancel to stop the cleanup task
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-	// Start cleanup task in a goroutine
-	done := make(chan bool, 1)
+	ticks := make(chan time.Time)
+	cleanupDone := make(chan error, 1)
+	done := make(chan struct{})
 
 	go func() {
-		sm.StartCleanupTask(ctx)
-
-		done <- true
+		sm.startCleanupTask(ctx, ticks, func(err error) {
+			cleanupDone <- err
+		})
+		close(done)
 	}()
 
-	// Let it run for a brief moment
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
+	ticks <- time.Now().UTC()
 
-	// Cancel context to stop the cleanup task
+	select {
+	case err := <-cleanupDone:
+		require.NoError(t, err)
+	case <-time.After(cryptoutilSharedMagic.TestTimeoutHTTPClient):
+		t.Fatal("Cleanup did not finish within timeout")
+	}
+
 	cancel()
 
-	// Wait for cleanup task to finish
 	select {
 	case <-done:
 		// Task completed successfully
-	case <-time.After(1 * time.Second):
+	case <-time.After(cryptoutilSharedMagic.TestTimeoutHTTPClient):
 		t.Fatal("Cleanup task did not stop within timeout")
 	}
 }

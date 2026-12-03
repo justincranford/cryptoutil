@@ -37,17 +37,8 @@ func startAdminServer(t *testing.T) (*cryptoutilAppsFrameworkServiceServerListen
 		startErr <- server.Start(ctx)
 	}()
 
-	// Wait for dynamic port assignment.
-	var port int
-
-	for i := 0; i < cryptoutilSharedMagic.JoseJADefaultMaxMaterials; i++ {
-		time.Sleep(cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
-
-		port = server.ActualPort()
-		if port > 0 {
-			break
-		}
-	}
+	<-server.Started()
+	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 

@@ -64,9 +64,8 @@ func TestMain(m *testing.M) {
 	defer testHTTPSServer.Close()
 
 	// Create shared slow server for timeout tests.
-	testSlowServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		time.Sleep(cryptoutilSharedMagic.TestDefaultRateLimitServiceIP * time.Millisecond)
-		w.WriteHeader(http.StatusOK)
+	testSlowServer = httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
 	}))
 	defer testSlowServer.Close()
 

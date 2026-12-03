@@ -341,7 +341,7 @@ func TestEnrollmentTracker(t *testing.T) {
 		for i := 0; i < maxEntries; i++ {
 			ids[i] = googleUuid.New()
 			tracker.track(ids[i], cryptoutilApiCaServer.EnrollmentStatusResponseStatusIssued, "serial")
-			time.Sleep(time.Millisecond) // Ensure different timestamps.
+			tracker.requests[ids[i]].CreatedAt = time.Unix(int64(i), 0).UTC()
 		}
 
 		// Add one more (should evict oldest).

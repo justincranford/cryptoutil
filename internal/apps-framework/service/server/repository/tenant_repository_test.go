@@ -293,13 +293,11 @@ func TestTenantRepository_Update(t *testing.T) {
 		Name:        uniqueTenantName("Update"),
 		Description: cryptoutilSharedMagic.DESC_TEST_TENANT,
 		Active:      1,
-		CreatedAt:   time.Now().UTC(),
+		CreatedAt:   time.Now().UTC().Add(-time.Second),
 	}
 
 	err := repo.Create(ctx, tenant)
 	require.NoError(t, err)
-
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond) // Ensure UpdatedAt will be different.
 
 	tenant.Description = "Updated description"
 	tenant.Active = 0

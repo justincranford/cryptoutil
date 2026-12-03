@@ -531,39 +531,28 @@ func TestMaxLifetimeValuesLimit(t *testing.T) {
 }
 
 // TestMaxLifetimeDurationLimit tests that pool respects maxLifetimeDuration limit.
-// The pool's closeChannelsThread checks limits every PoolMaintenanceInterval (500ms),
-// so we need to wait long enough for the check to discover and enforce the time limit.
-// After the limit is enforced, existing buffered values can still be consumed, but
-// no new values will be generated and eventually Get() returns zero.
 func TestMaxLifetimeDurationLimit(t *testing.T) {
 	t.Parallel()
 
-	// Use a short duration (100ms) that will expire before the maintenance check
-	// Pool size 2 means up to 2 buffered values
-	poolInstance, err := NewValueGenPool(NewValueGenPoolConfig(testCtx, testTelemetryService, "MaxDurationLimit", 1, 2, cryptoutilSharedMagic.JoseJADefaultListLimit, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond, cryptoutilSharedUtilRandom.GenerateUUIDv7Function(), false))
+	cfg, err := NewValueGenPoolConfig(testCtx, testTelemetryService, "MaxDurationLimit", 1, 2, cryptoutilSharedMagic.JoseJADefaultListLimit, time.Nanosecond, cryptoutilSharedUtilRandom.GenerateUUIDv7Function(), false)
+	require.NoError(t, err)
+
+	cfg.maintenanceInterval = time.Millisecond
+
+	poolInstance, err := NewValueGenPool(cfg, nil)
 	require.NoError(t, err)
 	require.NotNil(t, poolInstance)
 
 	defer poolInstance.Cancel()
 
-	// Wait for:
-	// 1. The duration limit to expire (100ms)
-	// 2. The maintenance check to discover and enforce the limit (up to 500ms)
-	// 3. Workers to stop and channels to close
-	// Total: ~700ms should be plenty
-	time.Sleep(700 * time.Millisecond)
-
-	// After pool is cancelled due to time limit, drain any buffered values
-	// and then Get should return zero value
-	for range cryptoutilSharedMagic.JoseJADefaultMaxMaterials { // More than pool size to ensure we exhaust buffer
-		value := poolInstance.Get()
-		if value == nil {
-			// Got zero value, which is expected after pool is cancelled and buffer is empty
-			return // Test passes
-		}
+	select {
+	case <-poolInstance.stopGeneratingCtx.Done():
+	case <-time.After(cryptoutilSharedMagic.DefaultServerShutdownTimeout):
+		t.Fatal("pool did not enforce its max lifetime")
 	}
 
-	// If we got here, we retrieved 10 values which should be impossible
-	// given pool size of 2 and time limit that should have stopped generation
-	t.Fatal("Expected pool to return nil after time limit, but kept returning values")
+	for range poolInstance.generateChannel {
+	}
+
+	require.Nil(t, poolInstance.Get())
 }

@@ -80,11 +80,7 @@ func TestRateLimiter_StopCleanupLoop(t *testing.T) {
 	// Stop the limiter (triggers stopCleanup channel case).
 	limiter.Stop()
 
-	// Give goroutine time to exit via stopCleanup channel (line 95).
-	time.Sleep(200 * time.Millisecond)
-
-	// Test passes if no deadlock occurs.
-	// This verifies cleanupLoop received stopCleanup signal and exited.
+	// Stop waits for the cleanup goroutine to exit.
 }
 
 // TestRateLimiter_TokenCapAfterLongIdle tests token cap after long idle period (line 73).

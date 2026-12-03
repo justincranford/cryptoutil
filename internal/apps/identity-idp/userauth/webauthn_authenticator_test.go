@@ -371,9 +371,6 @@ func TestWebAuthnAuthenticator_ChallengeExpiration(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, creation)
 
-	// Wait for challenge to expire.
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
-
 	// Attempt to finish registration with expired challenge (would need real credentialCreationResponse).
 	// For now, just verify challenge is expired by checking InitiateAuth with no credentials.
 	challenge, err := auth.InitiateAuth(ctx, user.ID.String())

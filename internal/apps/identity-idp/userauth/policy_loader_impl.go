@@ -167,7 +167,14 @@ func (l *YAMLPolicyLoader) EnableHotReload(ctx context.Context, interval time.Du
 
 	l.hotReloadWg.Add(1)
 
-	go l.hotReloadWorker(hotReloadCtx, interval)
+	go func() {
+		defer l.hotReloadWg.Done()
+
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+
+		l.hotReloadWorker(hotReloadCtx, ticker.C, nil)
+	}()
 
 	return nil
 }
@@ -190,23 +197,22 @@ func (l *YAMLPolicyLoader) DisableHotReload() {
 }
 
 // hotReloadWorker periodically checks for policy file changes and reloads.
-func (l *YAMLPolicyLoader) hotReloadWorker(ctx context.Context, interval time.Duration) {
-	defer l.hotReloadWg.Done()
-
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-
+func (l *YAMLPolicyLoader) hotReloadWorker(ctx context.Context, ticks <-chan time.Time, onInvalidated func()) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-ticks:
 			// Invalidate caches to force reload on next access.
 			l.mu.Lock()
 			l.riskScoringPolicy = nil
 			l.stepUpPolicies = nil
 			l.adaptiveAuthPolicy = nil
 			l.mu.Unlock()
+
+			if onInvalidated != nil {
+				onInvalidated()
+			}
 		}
 	}
 }

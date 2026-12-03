@@ -2,6 +2,7 @@
 package apis
 
 import (
+	"context"
 	crand "crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -24,6 +25,10 @@ const (
 	testPasswordHashPrefix = "test$"
 	testPasswordHashParts  = 3
 )
+
+func ExportedRunCleanupForTest(ctx context.Context, cleanupService *CleanupService) {
+	cleanupService.runCleanup(ctx)
+}
 
 func ExportedNewServiceWithPasswordHashing(
 	config *cryptoutilIdentityConfig.Config,

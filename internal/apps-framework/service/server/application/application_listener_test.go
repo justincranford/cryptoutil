@@ -328,22 +328,19 @@ func TestHealthcheck_TimeoutExceeded(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name        string
-		endpoint    string
-		timeout     time.Duration
-		handlerWait time.Duration
+		name     string
+		endpoint string
+		timeout  time.Duration
 	}{
 		{
-			name:        "livez timeout - handler too slow",
-			endpoint:    testAdminAPIV1Livez,
-			timeout:     cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
-			handlerWait: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond,
+			name:     "livez timeout - handler too slow",
+			endpoint: testAdminAPIV1Livez,
+			timeout:  cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
 		},
 		{
-			name:        "readyz timeout - handler too slow",
-			endpoint:    testAdminAPIV1Readyz,
-			timeout:     cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
-			handlerWait: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond,
+			name:     "readyz timeout - handler too slow",
+			endpoint: testAdminAPIV1Readyz,
+			timeout:  cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
 		},
 	}
 
@@ -356,34 +353,55 @@ func TestHealthcheck_TimeoutExceeded(t *testing.T) {
 				DisableStartupMessage: true,
 			})
 
-			// Handler with artificial delay exceeding client timeout.
+			handlerStarted := make(chan struct{})
+
+			releaseHandler := make(chan struct{})
+			defer close(releaseHandler)
+
+			handler := func(c *fiber.Ctx, status string) error {
+				close(handlerStarted)
+				<-releaseHandler
+
+				return c.JSON(fiber.Map{cryptoutilSharedMagic.StringStatus: status})
+			}
 			api := app.Group(cryptoutilSharedMagic.DefaultPrivateAdminAPIContextPath)
 			api.Get(cryptoutilSharedMagic.PrivateAdminLivezRequestPath, func(c *fiber.Ctx) error {
-				time.Sleep(tt.handlerWait)
-
-				return c.JSON(fiber.Map{cryptoutilSharedMagic.StringStatus: testAlive})
+				return handler(c, testAlive)
 			})
 			api.Get(cryptoutilSharedMagic.PrivateAdminReadyzRequestPath, func(c *fiber.Ctx) error {
-				time.Sleep(tt.handlerWait)
-
-				return c.JSON(fiber.Map{cryptoutilSharedMagic.StringStatus: testReady})
+				return handler(c, testReady)
 			})
 
 			// Create test request.
 			req := httptest.NewRequest("GET", tt.endpoint, nil)
 
-			// Use app.Test() with timeout shorter than handler delay.
-			resp, err := app.Test(req, int(tt.timeout.Milliseconds()))
-
-			// Should timeout - either err != nil OR resp == nil.
-			if resp != nil {
-				defer func() {
-					_ = resp.Body.Close()
-				}()
+			type testResponse struct {
+				err error
 			}
 
+			result := make(chan testResponse, 1)
+
+			go func() {
+				resp, err := app.Test(req, int(tt.timeout.Milliseconds()))
+				if resp != nil {
+					if closeErr := resp.Body.Close(); err == nil {
+						err = closeErr
+					}
+				}
+
+				result <- testResponse{err: err}
+			}()
+
+			select {
+			case <-handlerStarted:
+			case <-time.After(cryptoutilSharedMagic.DefaultServerShutdownTimeout):
+				t.Fatal("handler did not start")
+			}
+
+			response := <-result
+
 			// app.Test() returns error when timeout occurs.
-			require.Error(t, err)
+			require.Error(t, response.err)
 		})
 	}
 }

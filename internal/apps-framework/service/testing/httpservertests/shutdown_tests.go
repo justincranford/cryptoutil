@@ -19,11 +19,6 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// Test-specific timing constants.
-const (
-	testPortReleaseWait = 500 * time.Millisecond
-)
-
 func waitForServerExit(t *testing.T, startErr <-chan error) error {
 	t.Helper()
 
@@ -97,8 +92,6 @@ func TestShutdownGraceful(t *testing.T, createServer func(t *testing.T) HTTPServ
 		assert.Contains(t, err.Error(), "server stopped", "Start should indicate server stopped")
 	}
 
-	// Wait for port to be fully released.
-	time.Sleep(testPortReleaseWait)
 }
 
 // TestShutdownNilContext verifies that Shutdown accepts nil context (background fallback).
@@ -125,8 +118,6 @@ func TestShutdownNilContext(t *testing.T, createServer func(t *testing.T) HTTPSe
 
 	require.NoError(t, waitForServerExit(t, startErr), "Start should return cleanly after shutdown")
 
-	// Wait for port to be fully released.
-	time.Sleep(testPortReleaseWait)
 }
 
 // TestShutdownDoubleCall verifies that calling Shutdown twice returns error.
@@ -164,8 +155,6 @@ func TestShutdownDoubleCall(t *testing.T, createServer func(t *testing.T) HTTPSe
 
 	require.NoError(t, waitForServerExit(t, startErr), "Start should return cleanly after shutdown")
 
-	// Wait for port to be fully released.
-	time.Sleep(testPortReleaseWait)
 }
 
 // TestStartNilContext verifies that Start rejects nil context.

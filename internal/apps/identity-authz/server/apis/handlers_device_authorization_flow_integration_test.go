@@ -179,8 +179,13 @@ func TestDeviceAuthorizationFlow_SlowDown(t *testing.T) {
 	pollResp2 := pollDeviceToken(t, app, testClient.ClientID, deviceCode, 400)
 	require.Equal(t, cryptoutilSharedMagic.ErrorSlowDown, pollResp2[cryptoutilSharedMagic.StringError], "Second immediate poll should return slow_down")
 
-	// Wait for polling interval to elapse.
-	time.Sleep(cryptoutilSharedMagic.DefaultPollingInterval + cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	deviceAuthRepo := repoFactory.DeviceAuthorizationRepository()
+	deviceAuth, err := deviceAuthRepo.GetByDeviceCode(ctx, deviceCode)
+	require.NoError(t, err)
+
+	lastPolledAt := time.Now().UTC().Add(-cryptoutilSharedMagic.DefaultPollingInterval - time.Millisecond)
+	deviceAuth.LastPolledAt = &lastPolledAt
+	require.NoError(t, deviceAuthRepo.Update(ctx, deviceAuth))
 
 	// Poll again after interval (should succeed with authorization_pending).
 	pollResp3 := pollDeviceToken(t, app, testClient.ClientID, deviceCode, 400)

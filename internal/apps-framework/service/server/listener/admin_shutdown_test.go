@@ -54,10 +54,7 @@ func TestAdminServer_Shutdown_Endpoint(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	// Wait for server to be ready.
-	require.Eventually(t, func() bool { return server.ActualPort() > 0 },
-		cryptoutilSharedMagic.DefaultHealthCheckTimeout, cryptoutilSharedMagic.DefaultHealthCheckInterval,
-		"server should allocate a dynamic port")
+	<-server.Started()
 
 	port := server.ActualPort()
 
@@ -113,9 +110,6 @@ func TestAdminServer_Shutdown_Endpoint(t *testing.T) {
 		t.Fatal("admin server did not stop after the HTTP shutdown request")
 	}
 
-	// Wait for OS socket cleanup (TCP TIME_WAIT state).
-	// Windows needs longer for socket release.
-	time.Sleep(3 * time.Second)
 }
 
 // TestAdminServer_Shutdown_NilContext tests Shutdown accepts nil context and uses Background().
@@ -134,9 +128,6 @@ func TestAdminServer_Shutdown_NilContext(t *testing.T) {
 
 	cryptoutilAppsFrameworkServiceTestingHttpservertests.TestShutdownNilContext(t, createServer)
 
-	// Wait for OS socket cleanup (TCP TIME_WAIT state).
-	// Windows needs longer for socket release - ConcurrentRequests runs next.
-	time.Sleep(2 * time.Second)
 }
 
 // TestAdminServer_ActualPort_BeforeStart tests ActualPort before server starts.

@@ -65,8 +65,6 @@ func TestCheckAndUseDepCache_GoModChanged(t *testing.T) {
 	err = os.WriteFile(goSumFile, []byte(""), cryptoutilSharedMagic.CacheFilePermissions)
 	require.NoError(t, err)
 
-	time.Sleep(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
-
 	goModStat, err := os.Stat(goModFile)
 	require.NoError(t, err)
 

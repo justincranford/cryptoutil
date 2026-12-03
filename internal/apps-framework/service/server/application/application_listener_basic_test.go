@@ -202,9 +202,14 @@ type mockPublicServer struct {
 	startErr    error
 	shutdownErr error
 	startDone   chan struct{}
+	started     chan struct{}
 }
 
 func (m *mockPublicServer) Start(_ context.Context) error {
+	if m.started != nil {
+		close(m.started)
+	}
+
 	if m.startDone != nil {
 		<-m.startDone
 	}
@@ -231,9 +236,14 @@ type mockAdminServer struct {
 	startErr    error
 	shutdownErr error
 	startDone   chan struct{}
+	started     chan struct{}
 }
 
 func (m *mockAdminServer) Start(_ context.Context) error {
+	if m.started != nil {
+		close(m.started)
+	}
+
 	if m.startDone != nil {
 		<-m.startDone
 	}

@@ -244,12 +244,6 @@ func TestWorker_Limits(t *testing.T) {
 
 	uuidGenFn := func() (googleUuid.UUID, error) { return googleUuid.NewV7() }
 
-	sleepyGenFn := func() (googleUuid.UUID, error) {
-		time.Sleep(2 * time.Millisecond)
-
-		return googleUuid.NewV7()
-	}
-
 	tests := []struct {
 		name                string
 		maxLifetimeValues   uint64
@@ -270,17 +264,17 @@ func TestWorker_Limits(t *testing.T) {
 			getValue: true, cancelBeforeDrain: true,
 		},
 		{
-			name: "time limit", maxLifetimeValues: cryptoutilSharedMagic.JoseJAMaxMaterials, maxLifetimeDuration: 1 * time.Millisecond,
-			generateFn:        sleepyGenFn,
+			name: "time limit", maxLifetimeValues: cryptoutilSharedMagic.JoseJAMaxMaterials, maxLifetimeDuration: time.Nanosecond,
+			generateFn:        uuidGenFn,
 			cancelBeforeDrain: true,
 		},
 		{
-			name: "time limit verbose", maxLifetimeValues: cryptoutilSharedMagic.JoseJAMaxMaterials, maxLifetimeDuration: 1 * time.Millisecond,
-			generateFn: sleepyGenFn, verbose: true,
+			name: "time limit verbose", maxLifetimeValues: cryptoutilSharedMagic.JoseJAMaxMaterials, maxLifetimeDuration: time.Nanosecond,
+			generateFn: uuidGenFn, verbose: true,
 			cancelBeforeDrain: true,
 		},
 		{
-			name: "time limit in gpr", maxLifetimeValues: cryptoutilSharedMagic.JoseJAMaxMaterials, maxLifetimeDuration: 1 * time.Nanosecond,
+			name: "time limit in gpr", maxLifetimeValues: cryptoutilSharedMagic.JoseJAMaxMaterials, maxLifetimeDuration: time.Nanosecond,
 			generateFn: uuidGenFn, verbose: true,
 		},
 		{
@@ -417,14 +411,12 @@ func TestCloseChannelsThread_TickerPath(t *testing.T) {
 	t.Parallel()
 
 	generateFn := func() (googleUuid.UUID, error) {
-		time.Sleep(2 * time.Millisecond)
-
 		return googleUuid.NewV7()
 	}
 
 	cfg, err := NewValueGenPoolConfig(
 		context.Background(), testTelemetryService,
-		"ticker-path", 1, 1, cryptoutilSharedMagic.JoseJAMaxMaterials, time.Millisecond, generateFn, false,
+		"ticker-path", 1, 1, cryptoutilSharedMagic.JoseJAMaxMaterials, time.Nanosecond, generateFn, false,
 	)
 	require.NoError(t, err)
 

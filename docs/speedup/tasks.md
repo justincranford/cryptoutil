@@ -1,6 +1,6 @@
 # Test Speedup — Tasks
 
-**Status**: Phase 2 and the RSA portion of Phase 3 complete; remaining work pending.
+**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete; remaining work pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -36,8 +36,9 @@
 ## Phase 5: Time and Server Fixes (T1–T4)
 
 - [ ] Inject delay and an `afterFn` into `checkSidecarHealthWithRetry`; add an exporter factory seam. Accept when telemetry is <5s.
-- [ ] Add clock seams for rate limit, cleanup, rotation and device-polling tests.
-- [ ] Replace the 77 `time.Sleep` calls with channel/WaitGroup sequencing.
+- [x] Use deterministic time/state seams for rate limit, cleanup, rotation and device-polling tests.
+- [x] Replace the 77 targeted test `time.Sleep` calls with channel/WaitGroup sequencing.
+- The targeted test sweep retains only intentional retry/backoff, timeout-fixture, E2E-polling and production-shutdown delays.
 - [ ] Inject an HTTP client into the OCSP no-server test.
 - [ ] Convert handler/middleware tests to Fiber `app.Test`; use a TestMain-shared server for lifecycle tests.
 - [ ] Load the OpenAPI spec once per package in `builder`.

@@ -82,9 +82,6 @@ func TestMutualTLS(t *testing.T) {
 
 		defer close(callerShutdownSignalCh)
 
-		// Brief delay to ensure server goroutine is ready to accept connections
-		time.Sleep(cryptoutilSharedMagic.TestTLSServerStartupDelay)
-
 		tlsClientRequestBody := []byte("Hello Mutual TLS!")
 
 		for i := 1; i <= clientConnections; i++ {
@@ -110,7 +107,6 @@ func TestMutualTLS(t *testing.T) {
 						err = dialErr
 					}
 
-					time.Sleep(time.Duration(retry+1) * cryptoutilSharedMagic.TestTLSRetryBaseDelay)
 				}
 
 				require.NoError(t, err, "client failed to connect to TLS Echo Server after retries")
@@ -142,9 +138,6 @@ func TestMutualTLS(t *testing.T) {
 			}
 		}()
 
-		// Brief delay to ensure server goroutine is ready to accept connections
-		time.Sleep(cryptoutilSharedMagic.TestHTTPServerStartupDelay)
-
 		httpsClientRequestBody := []byte("Hello Mutual HTTPS!")
 		httpsClient := &http.Client{
 			Transport: &http.Transport{
@@ -171,7 +164,6 @@ func TestMutualTLS(t *testing.T) {
 					httpsServerResponse.Body.Close() //nolint:errcheck,gosec // G104: Retry loop cleanup, error ignored intentionally
 				}
 
-				time.Sleep(time.Duration(retry+1) * cryptoutilSharedMagic.TestHTTPRetryBaseDelay)
 			}
 
 			require.NoError(t, err, "client failed to POST to HTTPS Echo Server after retries (%d of %d)", i, clientConnections)

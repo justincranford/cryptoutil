@@ -135,28 +135,24 @@ func TestCRLCache_GetCRL(t *testing.T) {
 	tests := []struct {
 		name        string
 		cacheMaxAge time.Duration
-		waitTime    time.Duration
 		wantCached  bool
 		wantErr     bool
 	}{
 		{
 			name:        "fetch CRL first time",
 			cacheMaxAge: 1 * time.Hour,
-			waitTime:    0,
 			wantCached:  false,
 			wantErr:     false,
 		},
 		{
 			name:        "use cached CRL",
 			cacheMaxAge: 1 * time.Hour,
-			waitTime:    0,
 			wantCached:  true,
 			wantErr:     false,
 		},
 		{
 			name:        "refetch after cache expiration",
-			cacheMaxAge: cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond,
-			waitTime:    200 * time.Millisecond,
+			cacheMaxAge: -time.Second,
 			wantCached:  false,
 			wantErr:     false,
 		},
@@ -167,10 +163,7 @@ func TestCRLCache_GetCRL(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.waitTime > 0 {
-				cache.maxAge = tc.cacheMaxAge
-				time.Sleep(tc.waitTime)
-			}
+			cache.maxAge = tc.cacheMaxAge
 
 			crl, err := cache.GetCRL(ctx, server.URL)
 

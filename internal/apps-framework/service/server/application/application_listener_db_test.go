@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -145,13 +144,17 @@ func TestListener_Start_ContextCancelled(t *testing.T) {
 
 	// Create servers that block until cancelled.
 	startDone := make(chan struct{})
+	publicStarted := make(chan struct{})
+	adminStarted := make(chan struct{})
 	publicServer := &mockPublicServer{
 		port:      cryptoutilSharedMagic.TestServerPort,
 		startDone: startDone,
+		started:   publicStarted,
 	}
 	adminServer := &mockAdminServer{
 		port:      cryptoutilSharedMagic.TestAdminPort,
 		startDone: startDone,
+		started:   adminStarted,
 	}
 
 	config := &ListenerConfig{
@@ -172,8 +175,8 @@ func TestListener_Start_ContextCancelled(t *testing.T) {
 		errChan <- listener.Start(ctx)
 	}()
 
-	// Wait a bit for Start to begin.
-	time.Sleep(cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond)
+	<-publicStarted
+	<-adminStarted
 
 	// Cancel context.
 	cancel()

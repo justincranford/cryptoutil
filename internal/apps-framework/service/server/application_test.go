@@ -28,7 +28,6 @@ type mockPublicServer struct {
 	shutdownErr    error
 	port           int
 	baseURL        string
-	startDelay     time.Duration
 	blockUntilStop bool
 	stopChan       chan struct{}
 }
@@ -45,10 +44,6 @@ func (m *mockPublicServer) Start(ctx context.Context) error {
 	m.mu.Lock()
 	m.started = true
 	m.mu.Unlock()
-
-	if m.startDelay > 0 {
-		time.Sleep(m.startDelay)
-	}
 
 	if m.startErr != nil {
 		return m.startErr
@@ -89,7 +84,6 @@ type mockAdminServer struct {
 	shutdownErr    error
 	port           int
 	baseURL        string
-	startDelay     time.Duration
 	blockUntilStop bool
 	stopChan       chan struct{}
 }
@@ -106,10 +100,6 @@ func (m *mockAdminServer) Start(ctx context.Context) error {
 	m.mu.Lock()
 	m.started = true
 	m.mu.Unlock()
-
-	if m.startDelay > 0 {
-		time.Sleep(m.startDelay)
-	}
 
 	if m.startErr != nil {
 		return m.startErr

@@ -62,8 +62,9 @@ func TestRateLimiter_Allow_TokenRefill(t *testing.T) {
 	require.True(t, rl.Allow(ipAddress))
 	require.False(t, rl.Allow(ipAddress), "Should be rate limited after using all tokens")
 
-	// Wait for 1 second (1 token should be added).
-	time.Sleep(1100 * time.Millisecond)
+	rl.mu.Lock()
+	rl.buckets[ipAddress].lastRefillTime = time.Now().UTC().Add(-time.Second - time.Millisecond)
+	rl.mu.Unlock()
 
 	// Next request should succeed (token refilled).
 	allowed := rl.Allow(ipAddress)
