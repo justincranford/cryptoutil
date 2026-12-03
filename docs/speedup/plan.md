@@ -1,6 +1,8 @@
 # Test Speedup — Plan
 
-**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete; remaining work pending.
+**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete. Windows
+full-suite measurements are recorded in REPORT.md Appendix E but show no established overall
+improvement; Linux verification and remaining implementation work are pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03

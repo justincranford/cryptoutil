@@ -1,6 +1,8 @@
 # Test Speedup — Tasks
 
-**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete; remaining work pending.
+**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete. Windows
+full-suite measurements are recorded in REPORT.md Appendix E but show no established overall
+improvement; Linux verification and remaining implementation work are pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -62,5 +64,7 @@
 
 ## Phase 9: Final Re-measure Against Budget
 
-- [ ] Run the full suite with `-json` on Linux CI and Windows; compare with the baseline in `test-output/speedup/`.
+- [x] Run full-suite `-json` measurements on Windows for both revisions; see REPORT.md Appendix E.
+- [ ] Repeat the comparison under controlled conditions; Windows run-to-run variance currently obscures any overall effect.
+- [ ] Run the full suite with `-json` on Linux CI and compare with the baseline in `test-output/speedup/`.
 - [ ] Confirm the acceptance criteria in plan.md.

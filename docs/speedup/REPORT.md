@@ -1,7 +1,8 @@
 # Test Speedup — Diagnosis and Categorization Report
 
-**Status**: Diagnosis complete (report only; no code changes). Implementation is planned in
-[plan.md](plan.md) and [tasks.md](tasks.md).
+**Status**: The diagnosis informed the PBKDF2, RSA, and sleep/time speedups. The Windows full-suite
+remeasurement is complete but does not establish an overall runtime improvement; remaining work and
+acceptance criteria are tracked in [plan.md](plan.md) and [tasks.md](tasks.md).
 
 ## 1. Evidence Sources
 
@@ -615,3 +616,32 @@ Covers top-level tests with ≥1s active time in the 2026-10-17 JSON run. Active
 | 172 | `internal/apps-tools/cicd_lint/lint_docs/check_chunk_verification` | 1.1 | 0.0 | ok | E2 | — |
 | 173 | `internal/shared/crypto/tls` | 1.1 | 2.0 | ok | C3 (10s) | — |
 | 174 | `internal/apps-tools/cicd_lint/common` | 1.0 | 0.5 | FAIL | E2 | — |
+
+## Appendix E — Full-Suite Speedup Remeasurement (2026-12-03)
+
+The same command, `go test -work -count=1 -json ./...`, was run on Windows with Go 1.27.3 against
+the pre-speedup commit (`19644ce5d85ad054da48a42fd40c0e3f550fb993`) and current speedup commit
+(`3a97e62036336ba1c1baa556061e5dc5a74f123c`). Each successful run passed all 330 test packages.
+
+| Revision | Successful wall times | Result |
+|---|---:|---|
+| Pre-speedup | 271.641s, 132.976s | Both passed |
+| Post-speedup | 151.742s, 140.740s, 135.582s | All passed |
+
+**Conclusion: an overall improvement is not demonstrated.** Comparing the first baseline run with
+the post-speedup runs suggests a 44–50% reduction, but that baseline is an outlier: the successful
+baseline repeat took 132.976s, slightly less than every successful post-speedup run (135.582–151.742s).
+The baseline's 2.04× run-to-run spread is larger than the apparent difference between revisions.
+Windows environmental and scheduling variance therefore prevents attributing the wall-time changes
+to the three speedups.
+
+Two additional attempts failed because the configured Go temporary drive ran out of space while
+retained `-work` directories accumulated. After removing the exact run-owned directories, the
+baseline repeat at 132.976s and post-speedup repeat at 135.582s both passed. Another baseline run
+failed when `TestExecRunner/echo` exceeded its 2s child-process deadline; the package passed in an
+isolated 4.109s run and in the successful post-speedup full-suite runs, indicating a load-sensitive
+test timeout rather than a reproducible baseline failure.
+
+The result is limited to Windows and is not the plan's performance acceptance result. Linux CI
+remains the platform of record; run the full suite there and compare under controlled conditions
+before claiming an overall speedup.
