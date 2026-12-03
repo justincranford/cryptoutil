@@ -66,11 +66,10 @@ func TestApplicationReadinessStartup(t *testing.T) {
 	}{
 		{name: "successful dependency readiness"},
 		{name: "successful startup marker", marker: true},
-		{name: "monitor start failure"},
-		{name: "monitor start failure with startup marker", marker: true, alreadyStarted: true},
+		{name: "monitor already started returns error", alreadyStarted: true},
+		{name: "monitor already started with startup marker returns error", marker: true, alreadyStarted: true},
 	}
 
-	tests[2].alreadyStarted = true
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

@@ -2,6 +2,7 @@
 package check_skeleton_placeholders
 
 import (
+	"bufio"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -13,7 +14,7 @@ func TestScanFile_OversizedLine(t *testing.T) {
 	t.Parallel()
 
 	file := filepath.Join(t.TempDir(), "long.go")
-	writeFile(t, file, strings.Repeat("x", 70000)+"\n")
+	writeFile(t, file, strings.Repeat("x", bufio.MaxScanTokenSize+1)+"\n")
 
 	violations, err := scanFile(file)
 	require.Empty(t, violations)

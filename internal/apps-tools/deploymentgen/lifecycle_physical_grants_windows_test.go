@@ -16,15 +16,6 @@ func TestLifecycleWindowsNativeGrantEnumeration(t *testing.T) {
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	require.NoError(t, err)
 
-	directory := t.TempDir()
-	protectLifecycleTestPath(t, directory, "")
-	file, err := os.Open(directory)
-	require.NoError(t, err)
-	info, err := file.Stat()
-	require.NoError(t, err)
-	require.NoError(t, file.Close())
-	require.Error(t, validatePhysicalLifecycleHandle(file, info, true))
-
 	tests := []struct {
 		name, sddl string
 		count      int
@@ -52,4 +43,17 @@ func TestLifecycleWindowsNativeGrantEnumeration(t *testing.T) {
 			require.NoError(t, err)
 		})
 	}
+}
+
+func TestLifecycleWindowsClosedHandleRejected(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+	protectLifecycleTestPath(t, directory, "")
+	file, err := os.Open(directory)
+	require.NoError(t, err)
+	info, err := file.Stat()
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+	require.Error(t, validatePhysicalLifecycleHandle(file, info, true))
 }

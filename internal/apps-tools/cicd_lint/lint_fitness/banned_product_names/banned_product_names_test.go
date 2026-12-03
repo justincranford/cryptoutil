@@ -2,6 +2,7 @@
 package banned_product_names
 
 import (
+	"bufio"
 	"os"
 	"path/filepath"
 	"strings"
@@ -204,7 +205,7 @@ func TestCheckInDir_WalkError(t *testing.T) {
 func TestFindViolationsInFile_ScannerError(t *testing.T) {
 	t.Parallel()
 
-	path := writeFile(t, t.TempDir(), "long.go", strings.Repeat("x", 70000)+"\n")
+	path := writeFile(t, t.TempDir(), "long.go", strings.Repeat("x", bufio.MaxScanTokenSize+1)+"\n")
 	_, err := FindViolationsInFile(path)
 	require.ErrorContains(t, err, "error reading file")
 }
@@ -213,7 +214,7 @@ func TestFindViolationsInDir_FileScanError(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	writeFile(t, root, "long.go", strings.Repeat("x", 70000)+"\n")
+	writeFile(t, root, "long.go", strings.Repeat("x", bufio.MaxScanTokenSize+1)+"\n")
 
 	violations, err := FindViolationsInDir(root)
 	require.Nil(t, violations)
