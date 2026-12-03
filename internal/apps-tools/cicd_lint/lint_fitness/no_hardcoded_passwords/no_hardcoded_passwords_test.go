@@ -253,12 +253,11 @@ func TestCheck_RepositoryBoundaryError(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	info, err := os.Stat(root)
-	require.NoError(t, err)
-
-	err = checkWithWalkDirFn(cryptoutilCmdCicdCommon.NewLogger("test"), root, func(_ string, walkFn fs.WalkDirFunc) error {
-		return walkFn(filepath.Join(root, "bad\x00directory"), fs.FileInfoToDirEntry(info), nil)
+	injected := errors.New("injected boundary error")
+	err := checkWithWalkDirDependencies(cryptoutilCmdCicdCommon.NewLogger("test"), root, filepath.WalkDir, func(string, string) (bool, error) {
+		return false, injected
 	})
+	require.ErrorIs(t, err, injected)
 	require.ErrorContains(t, err, "inspect repository scan boundary")
 }
 

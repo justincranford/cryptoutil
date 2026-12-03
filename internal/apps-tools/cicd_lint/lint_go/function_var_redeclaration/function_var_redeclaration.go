@@ -36,6 +36,15 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
 
 // CheckInDir is the testable implementation that accepts explicit fn dependencies.
 func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, walkFn func(string, filepath.WalkFunc) error) error {
+	return checkInDirWithDependencies(logger, rootDir, walkFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+}
+
+func checkInDirWithDependencies(
+	logger *cryptoutilCmdCicdCommon.Logger,
+	rootDir string,
+	walkFn func(string, filepath.WalkFunc) error,
+	shouldSkipDir func(string, string) (bool, error),
+) error {
 	logger.Log("Checking for package-level function-var redeclarations...")
 
 	var violations []violation
@@ -48,7 +57,7 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, walkFn f
 		if info.IsDir() {
 			relDir, _ := filepath.Rel(rootDir, path)
 
-			shouldSkip, skipErr := cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir(rootDir, path)
+			shouldSkip, skipErr := shouldSkipDir(rootDir, path)
 			if skipErr != nil {
 				return fmt.Errorf("inspect repository scan boundary %s: %w", path, skipErr)
 			}

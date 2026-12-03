@@ -2,6 +2,7 @@
 package file_size_limits
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -239,12 +240,11 @@ func TestCheckInDir_RepositoryBoundaryError(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	info, err := os.Stat(root)
-	require.NoError(t, err)
-
-	err = checkInDir(newTestLogger(), root, func(_ string, walkFn filepath.WalkFunc) error {
-		return walkFn(filepath.Join(root, "bad\x00directory"), info, nil)
+	injected := errors.New("injected boundary error")
+	err := checkInDirWithDependencies(newTestLogger(), root, filepath.Walk, func(string, string) (bool, error) {
+		return false, injected
 	})
+	require.ErrorIs(t, err, injected)
 	require.ErrorContains(t, err, "inspect repository scan boundary")
 }
 

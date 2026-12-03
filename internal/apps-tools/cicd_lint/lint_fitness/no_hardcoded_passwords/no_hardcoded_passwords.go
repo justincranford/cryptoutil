@@ -93,6 +93,15 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger) error {
 }
 
 func checkWithWalkDirFn(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, walkDirFn func(string, fs.WalkDirFunc) error) error {
+	return checkWithWalkDirDependencies(logger, rootDir, walkDirFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+}
+
+func checkWithWalkDirDependencies(
+	logger *cryptoutilCmdCicdCommon.Logger,
+	rootDir string,
+	walkDirFn func(string, fs.WalkDirFunc) error,
+	shouldSkipDir func(string, string) (bool, error),
+) error {
 	var testFiles []string
 
 	err := walkDirFn(rootDir, func(path string, d fs.DirEntry, walkErr error) error {
@@ -101,7 +110,7 @@ func checkWithWalkDirFn(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, 
 		}
 
 		if d.IsDir() {
-			shouldSkip, skipErr := cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir(rootDir, path)
+			shouldSkip, skipErr := shouldSkipDir(rootDir, path)
 			if skipErr != nil {
 				return fmt.Errorf("inspect repository scan boundary: %w", skipErr)
 			}

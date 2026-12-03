@@ -39,6 +39,15 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 }
 
 func checkInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, walkFn func(string, filepath.WalkFunc) error) error {
+	return checkInDirWithDependencies(logger, rootDir, walkFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+}
+
+func checkInDirWithDependencies(
+	logger *cryptoutilCmdCicdCommon.Logger,
+	rootDir string,
+	walkFn func(string, filepath.WalkFunc) error,
+	shouldSkipDir func(string, string) (bool, error),
+) error {
 	logger.Log("Checking file size limits...")
 
 	projectRoot, err := filepath.Abs(rootDir)
@@ -54,7 +63,7 @@ func checkInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, walkFn f
 		}
 
 		if info.IsDir() {
-			shouldSkip, skipErr := cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir(projectRoot, path)
+			shouldSkip, skipErr := shouldSkipDir(projectRoot, path)
 			if skipErr != nil {
 				return fmt.Errorf("inspect repository scan boundary: %w", skipErr)
 			}

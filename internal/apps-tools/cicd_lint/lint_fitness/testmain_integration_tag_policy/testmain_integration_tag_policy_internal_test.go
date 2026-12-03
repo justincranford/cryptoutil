@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	"github.com/stretchr/testify/require"
@@ -24,7 +25,7 @@ func TestCheckFile_ReadError(t *testing.T) {
 	require.ErrorContains(t, err, "injected read failure")
 }
 
-func TestFindViolationsWithReader_ReadError(t *testing.T) {
+func TestFindViolations_ReadError(t *testing.T) {
 	t.Parallel()
 
 	tempDir := t.TempDir()
@@ -32,9 +33,9 @@ func TestFindViolationsWithReader_ReadError(t *testing.T) {
 	require.NoError(t, os.MkdirAll(serverDir, cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
 	require.NoError(t, os.WriteFile(filepath.Join(serverDir, testmainFileName), []byte("package server\n"), cryptoutilSharedMagic.FilePermissionsDefault))
 
-	violations, err := findViolationsWithReader(tempDir, func(string) ([]byte, error) {
+	violations, err := findViolationsWithDependencies(tempDir, func(string) ([]byte, error) {
 		return nil, errors.New("injected read failure")
-	})
+	}, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
 	require.Nil(t, violations)
 	require.Error(t, err)
 	require.ErrorContains(t, err, "injected read failure")
@@ -74,10 +75,10 @@ func TestCheckFile_Table(t *testing.T) {
 	}
 }
 
-func TestFindViolationsWithReader_InvalidRootPath(t *testing.T) {
+func TestFindViolations_InvalidRootPath(t *testing.T) {
 	t.Parallel()
 
-	violations, err := findViolationsWithReader("bad\x00root", os.ReadFile)
+	violations, err := findViolationsWithDependencies("bad\x00root", os.ReadFile, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
 	require.Nil(t, violations)
 	require.Error(t, err)
 	require.ErrorContains(t, err, "walk")
@@ -87,7 +88,7 @@ func TestFindViolations_RepositoryBoundaryError(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(root, "internal"), 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(root, "internal"), cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupReadExecute))
 
 	injected := errors.New("injected boundary error")
 	violations, err := findViolationsWithDependencies(root, os.ReadFile, func(string, string) (bool, error) {

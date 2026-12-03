@@ -2,7 +2,7 @@
 package archive_detector
 
 import (
-	"io/fs"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -201,13 +201,12 @@ func TestFindViolationsInDir_RepositoryBoundaryError(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	info, err := os.Stat(root)
-	require.NoError(t, err)
-
-	violations, err := findViolationsWithWalk(root, func(_ string, walkFn fs.WalkDirFunc) error {
-		return walkFn(filepath.Join(root, "bad\x00directory"), fs.FileInfoToDirEntry(info), nil)
+	injected := errors.New("injected boundary error")
+	violations, err := findViolationsWithWalk(root, filepath.WalkDir, func(string, string) (bool, error) {
+		return false, injected
 	})
 	require.Nil(t, violations)
+	require.ErrorIs(t, err, injected)
 	require.ErrorContains(t, err, "inspect repository scan boundary")
 }
 

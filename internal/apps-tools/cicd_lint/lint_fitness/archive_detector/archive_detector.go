@@ -51,10 +51,14 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 
 // FindViolationsInDir walks rootDir and returns paths of any banned directories.
 func FindViolationsInDir(rootDir string) ([]string, error) {
-	return findViolationsWithWalk(rootDir, filepath.WalkDir)
+	return findViolationsWithWalk(rootDir, filepath.WalkDir, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
 }
 
-func findViolationsWithWalk(rootDir string, walkFn func(string, fs.WalkDirFunc) error) ([]string, error) {
+func findViolationsWithWalk(
+	rootDir string,
+	walkFn func(string, fs.WalkDirFunc) error,
+	shouldSkipDir func(string, string) (bool, error),
+) ([]string, error) {
 	var violations []string
 
 	bannedSet := make(map[string]struct{}, len(bannedDirNames))
@@ -68,7 +72,7 @@ func findViolationsWithWalk(rootDir string, walkFn func(string, fs.WalkDirFunc) 
 		}
 
 		if d.IsDir() {
-			shouldSkip, skipErr := cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir(rootDir, path)
+			shouldSkip, skipErr := shouldSkipDir(rootDir, path)
 			if skipErr != nil {
 				return fmt.Errorf("inspect repository scan boundary %s: %w", path, skipErr)
 			}

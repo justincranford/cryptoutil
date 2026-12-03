@@ -65,7 +65,7 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 func checkInDirWithReader(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, readFileFn readFileFunc) error {
 	logger.Log("Checking that testmain_test.go files do not carry //go:build directives...")
 
-	violations, err := findViolationsWithReader(rootDir, readFileFn)
+	violations, err := findViolationsWithDependencies(rootDir, readFileFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
 	if err != nil {
 		return fmt.Errorf("testmain-integration-tag-policy: directory walk failed: %w", err)
 	}
@@ -86,11 +86,7 @@ func checkInDirWithReader(logger *cryptoutilCmdCicdCommon.Logger, rootDir string
 
 // FindViolations returns all policy violations found under rootDir.
 func FindViolations(rootDir string) ([]Violation, error) {
-	return findViolationsWithReader(rootDir, os.ReadFile)
-}
-
-func findViolationsWithReader(rootDir string, readFileFn readFileFunc) ([]Violation, error) {
-	return findViolationsWithDependencies(rootDir, readFileFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+	return findViolationsWithDependencies(rootDir, os.ReadFile, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
 }
 
 func findViolationsWithDependencies(rootDir string, readFileFn readFileFunc, shouldSkipDir func(string, string) (bool, error)) ([]Violation, error) {
