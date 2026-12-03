@@ -75,28 +75,28 @@ func TestRunnerExecution(t *testing.T) {
 			}
 
 			operations := runnerOperations{
-				root: func(got string) (string, error) {
+				resolveRoot: func(got string) (string, error) {
 					require.Equal(t, root, got)
 
 					return root, stage(testStageRoot)
 				},
-				config: func(got string) error {
+				rejectRemoteConfig: func(got string) error {
 					require.Equal(t, root, got)
 
 					return stage("config")
 				},
-				executable: func(got string) (string, error) {
+				resolveExecutable: func(got string) (string, error) {
 					require.Equal(t, executable, got)
 
 					return executable, stage("executable")
 				},
-				mkdir: func(parent, pattern string) (string, error) {
+				createHome: func(parent, pattern string) (string, error) {
 					require.Empty(t, parent)
 					require.Equal(t, "cryptoutil-checkov-home-", pattern)
 
 					return home, stage(mkdirStage)
 				},
-				remove: func(got string) error {
+				removeHome: func(got string) error {
 					require.Equal(t, home, got)
 
 					stages = append(stages, "remove")
@@ -107,12 +107,12 @@ func TestRunnerExecution(t *testing.T) {
 
 					return nil
 				},
-				environ: func() []string {
+				getEnvironment: func() []string {
 					require.False(t, tc.explicit)
 
 					return []string{"LANG=inherited", blockedEnv}
 				},
-				verify: func(ctx context.Context, path, directory string, environment []string) error {
+				verifyExecutable: func(ctx context.Context, path, directory string, environment []string) error {
 					require.Same(t, t.Context(), ctx)
 					require.Equal(t, executable, path)
 					require.Equal(t, root, directory)
@@ -121,7 +121,7 @@ func TestRunnerExecution(t *testing.T) {
 
 					return stage("verify")
 				},
-				discover: func(directory string, args []string) ([]string, error) {
+				discoverGitRoots: func(directory string, args []string) ([]string, error) {
 					require.Equal(t, root, directory)
 					require.Equal(t, runner.Args, args)
 
@@ -131,7 +131,7 @@ func TestRunnerExecution(t *testing.T) {
 
 					return []string{"foreign"}, stage("discover")
 				},
-				command: func(_ context.Context, path string, args ...string) (*exec.Cmd, error) {
+				createCommand: func(_ context.Context, path string, args ...string) (*exec.Cmd, error) {
 					require.Equal(t, executable, path)
 					require.Contains(t, args, testSkipPath)
 					require.Contains(t, args, checkovSkipUploadFlag)
@@ -140,7 +140,7 @@ func TestRunnerExecution(t *testing.T) {
 
 					return &exec.Cmd{Args: args}, stage("command")
 				},
-				run: func(command *exec.Cmd) error {
+				runCommand: func(command *exec.Cmd) error {
 					require.Equal(t, root, command.Dir)
 
 					if tc.explicit {

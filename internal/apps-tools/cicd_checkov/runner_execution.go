@@ -21,25 +21,25 @@ type Runner struct {
 }
 
 type runnerOperations struct {
-	root       func(string) (string, error)
-	config     func(string) error
-	executable func(string) (string, error)
-	mkdir      func(string, string) (string, error)
-	remove     func(string) error
-	environ    func() []string
-	verify     func(context.Context, string, string, []string) error
-	discover   func(string, []string) ([]string, error)
-	command    func(context.Context, string, ...string) (*exec.Cmd, error)
-	run        func(*exec.Cmd) error
+	resolveRoot        func(string) (string, error)
+	rejectRemoteConfig func(string) error
+	resolveExecutable  func(string) (string, error)
+	createHome         func(string, string) (string, error)
+	removeHome         func(string) error
+	getEnvironment     func() []string
+	verifyExecutable   func(context.Context, string, string, []string) error
+	discoverGitRoots   func(string, []string) ([]string, error)
+	createCommand      func(context.Context, string, ...string) (*exec.Cmd, error)
+	runCommand         func(*exec.Cmd) error
 }
 
 // Run scans the complete repository directory with local-only Checkov settings.
 func (runner Runner) Run(ctx context.Context) error {
 	return runner.runWithOperations(ctx, runnerOperations{
-		root: canonicalRepositoryRoot, config: rejectRemoteCheckovConfiguration,
-		executable: resolveCheckovPath, mkdir: os.MkdirTemp, remove: os.RemoveAll,
-		environ: os.Environ, verify: verifyPinnedCheckov, discover: DiscoverNestedGitRoots,
-		command: pinnedCommandContext, run: (*exec.Cmd).Run,
+		resolveRoot: canonicalRepositoryRoot, rejectRemoteConfig: rejectRemoteCheckovConfiguration,
+		resolveExecutable: resolveCheckovPath, createHome: os.MkdirTemp, removeHome: os.RemoveAll,
+		getEnvironment: os.Environ, verifyExecutable: verifyPinnedCheckov, discoverGitRoots: DiscoverNestedGitRoots,
+		createCommand: pinnedCommandContext, runCommand: (*exec.Cmd).Run,
 	})
 }
 
@@ -53,41 +53,41 @@ func (runner Runner) runWithOperations(ctx context.Context, operations runnerOpe
 		return err
 	}
 
-	root, err := operations.root(runner.Root)
+	root, err := operations.resolveRoot(runner.Root)
 	if err != nil {
 		return err
 	}
 
-	if err := operations.config(root); err != nil {
+	if err := operations.rejectRemoteConfig(root); err != nil {
 		return err
 	}
 
-	checkovPath, err := operations.executable(runner.CheckovPath)
+	checkovPath, err := operations.resolveExecutable(runner.CheckovPath)
 	if err != nil {
 		return err
 	}
 
-	homeDirectory, err := operations.mkdir("", "cryptoutil-checkov-home-")
+	homeDirectory, err := operations.createHome("", "cryptoutil-checkov-home-")
 	if err != nil {
 		return fmt.Errorf("create isolated Checkov home directory: %w", err)
 	}
 	defer func() {
-		if cleanupErr := operations.remove(homeDirectory); cleanupErr != nil {
+		if cleanupErr := operations.removeHome(homeDirectory); cleanupErr != nil {
 			runErr = errors.Join(runErr, fmt.Errorf("remove isolated Checkov home directory: %w", cleanupErr))
 		}
 	}()
 
 	sourceEnvironment := runner.Environment
 	if sourceEnvironment == nil {
-		sourceEnvironment = operations.environ()
+		sourceEnvironment = operations.getEnvironment()
 	}
 
 	environment := LocalCheckovEnvironment(sourceEnvironment, homeDirectory)
-	if err := operations.verify(ctx, checkovPath, root, environment); err != nil {
+	if err := operations.verifyExecutable(ctx, checkovPath, root, environment); err != nil {
 		return err
 	}
 
-	nestedGitRoots, err := operations.discover(root, args)
+	nestedGitRoots, err := operations.discoverGitRoots(root, args)
 	if err != nil {
 		return err
 	}
@@ -97,7 +97,7 @@ func (runner Runner) runWithOperations(ctx context.Context, operations runnerOpe
 		return err
 	}
 
-	command, err := operations.command(ctx, checkovPath, args...)
+	command, err := operations.createCommand(ctx, checkovPath, args...)
 	if err != nil {
 		return err
 	}
@@ -115,7 +115,7 @@ func (runner Runner) runWithOperations(ctx context.Context, operations runnerOpe
 		command.Stderr = os.Stderr
 	}
 
-	if err := operations.run(command); err != nil {
+	if err := operations.runCommand(command); err != nil {
 		return fmt.Errorf("run local Checkov scan: %w", err)
 	}
 
