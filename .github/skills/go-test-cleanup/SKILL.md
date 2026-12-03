@@ -21,6 +21,7 @@ This is different from a failed assertion, build error, or package timeout.
 If endpoint protection quarantines a test executable or reports a threat, treat that as a separate security alert, not a cleanup failure.
 Do not restore or execute the quarantined file or disable protection; investigate through the device owner's security process.
 `-work` does not prevent detection or make a quarantined executable runnable.
+If quarantine prevents a Windows package test, record that package as unvalidated on Windows; an isolated Linux run may validate portable behavior but does not replace Windows validation.
 
 | Environment | What to check |
 |-------------|---------------|
@@ -39,6 +40,7 @@ Start with `go test -count=1 math` as a standard-library control, then try the a
 1. **Keep the work directory.** Add `-work` to the failing command, for example `go test -work -count=1 math`. Go prints `WORK=...` and keeps that directory.
    Record the exit status, then delete only that run's printed directory once any handles are released.
    Don't use `-work` as an unattended default without a cleanup plan. It does not prevent scanning or cloud submission.
+   For a full Windows test suite where cleanup locks are a concern, use `-work` and record the specific `WORK=` path for cleanup after the run.
 2. **Use an isolated environment.** Run inside a VM or container with a matching Go version and keep generated executables on its own filesystem rather than a host bind mount.
    A Linux run can unblock portable checks, but does not validate Windows- or macOS-specific behavior; use the target OS for platform-specific tests.
    If tests need to write repository-local caches, use a disposable writable checkout rather than a read-only source mount.
