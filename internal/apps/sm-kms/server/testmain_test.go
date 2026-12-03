@@ -17,6 +17,7 @@ import (
 )
 
 var (
+	testServer            *KMSServer
 	testIntegrationServer *cryptoutilAppsFrameworkServiceTestOrcIntegration.IntegrationServer
 	testHealthClient      *cryptoutilAppsFrameworkServiceTestHelperApi.HealthClient
 )
@@ -31,7 +32,7 @@ func TestMain(m *testing.M) {
 		var err error
 
 		// Create test server
-		testServer, err := NewKMSServerFromConfig(ctx, cfg)
+		testServer, err = NewKMSServerFromConfig(ctx, cfg)
 		if err != nil {
 			panic(fmt.Sprintf("TestMain: failed to create KMS server: %v", err))
 		}

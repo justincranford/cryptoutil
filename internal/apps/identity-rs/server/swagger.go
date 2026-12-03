@@ -11,7 +11,9 @@ import (
 	fiber "github.com/gofiber/fiber/v2"
 )
 
+var cachedOpenAPISpec = cryptoutilAppsFrameworkServiceServerBuilder.CacheOpenAPISpec(cryptoutilApiIdentityRs.GetSwagger)
+
 // ServeOpenAPISpec serves the embedded OpenAPI specification for the Resource Server.
 func ServeOpenAPISpec() (func(c *fiber.Ctx) error, error) {
-	return cryptoutilAppsFrameworkServiceServerBuilder.FiberHandlerOpenAPISpec(cryptoutilApiIdentityRs.GetSwagger)
+	return cryptoutilAppsFrameworkServiceServerBuilder.FiberHandlerOpenAPISpec(cachedOpenAPISpec)
 }

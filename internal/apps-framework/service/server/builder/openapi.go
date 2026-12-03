@@ -7,6 +7,7 @@ package builder
 import (
 	"fmt"
 	http "net/http"
+	"sync"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -87,6 +88,29 @@ func (c *OpenAPIConfig) ServiceMiddlewares() []fiber.Handler {
 	}
 
 	return middlewares
+}
+
+// CacheOpenAPISpec ensures a generated OpenAPI specification is parsed only once.
+func CacheOpenAPISpec(getSwagger func() (*openapi3.T, error)) func() (*openapi3.T, error) {
+	if getSwagger == nil {
+		return func() (*openapi3.T, error) {
+			return nil, fmt.Errorf("OpenAPI spec loader cannot be nil")
+		}
+	}
+
+	var (
+		once    sync.Once
+		swagger *openapi3.T
+		err     error
+	)
+
+	return func() (*openapi3.T, error) {
+		once.Do(func() {
+			swagger, err = getSwagger()
+		})
+
+		return swagger, err
+	}
 }
 
 // FiberHandlerOpenAPISpec creates a Fiber handler that serves the OpenAPI specification as JSON.

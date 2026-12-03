@@ -1,8 +1,9 @@
 # Test Speedup — Plan
 
-**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete. Windows
-full-suite measurements are recorded in REPORT.md Appendix E but show no established overall
-improvement; Linux verification and remaining implementation work are pending.
+**Status**: Phase 5 telemetry, OCSP, server and OpenAPI work is complete alongside the earlier
+Phase 2–4 implementation. Phase 1 measurement gaps, Phases 6–8, and final Linux re-measurement
+remain pending. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
+established overall improvement.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -54,8 +55,8 @@ Inject hash/verify functions into MFA, clientauth, secret rotation, authz client
 
 ### Phase 5: Time and Server Fixes (T1–T4)
 
-- Add retry/delay and deterministic time/state seams.
-- Sequence async tests with channels instead of fixed sleeps.
+- Inject retry timing and telemetry provider initializers; keep telemetry tests under five seconds.
+- Inject an HTTP client into OCSP tests to avoid real network timeouts.
 - Use Fiber `app.Test`, TestMain-shared servers and a cached OpenAPI spec.
 
 ### Phase 6: Database Fixes (D1/D2)

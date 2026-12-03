@@ -184,13 +184,15 @@ func (r *CRLRevocationChecker) CheckRevocation(ctx context.Context, cert *x509.C
 
 // OCSPRevocationChecker checks certificate revocation using OCSP.
 type OCSPRevocationChecker struct {
-	timeout time.Duration
+	timeout    time.Duration
+	httpClient *http.Client
 }
 
 // NewOCSPRevocationChecker creates a new OCSP-based revocation checker.
 func NewOCSPRevocationChecker(timeout time.Duration) *OCSPRevocationChecker {
 	return &OCSPRevocationChecker{
-		timeout: timeout,
+		timeout:    timeout,
+		httpClient: http.DefaultClient,
 	}
 }
 
@@ -219,7 +221,7 @@ func (r *OCSPRevocationChecker) CheckRevocation(ctx context.Context, cert *x509.
 
 		req.Header.Set("Content-Type", "application/ocsp-request")
 
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := r.httpClient.Do(req)
 		if err != nil {
 			continue
 		}

@@ -134,7 +134,7 @@ func TestTelemetryService_CheckSidecarHealth_OTLPEnabled(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testHTTPEndpoint // Non-existent endpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -154,7 +154,7 @@ func TestTelemetryService_GRPCEndpoint(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testGRPCEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -170,7 +170,7 @@ func TestTelemetryService_GRPCSEndpoint(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testGRPCSEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -186,7 +186,7 @@ func TestTelemetryService_HTTPSEndpoint(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testHTTPSEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -218,7 +218,12 @@ func TestTelemetryService_InvalidEndpoint(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testInvalidFTPEndpoint // Invalid protocol
 
-	_, err := NewTelemetryService(ctx, settings)
+	initializers := defaultTelemetryServiceInitializers()
+	initializers.checkSidecarHealthWithRetry = func(context.Context, *TelemetrySettings) ([]error, error) {
+		return nil, nil
+	}
+
+	_, err := newTelemetryServiceWithInitializers(ctx, settings, initializers)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "invalid OTLP endpoint protocol")
 }
@@ -233,7 +238,7 @@ func TestTelemetryService_VerboseModeWithOTLP(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testHTTPEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 	require.True(t, service.VerboseMode)

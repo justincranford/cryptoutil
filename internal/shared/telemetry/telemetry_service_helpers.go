@@ -174,6 +174,29 @@ func checkSidecarHealthWithRetry(ctx context.Context, settings *TelemetrySetting
 	maxRetries := cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries
 	retryDelay := cryptoutilSharedMagic.DefaultSidecarHealthCheckRetryDelay
 
+	return checkSidecarHealthWithRetryUsing(ctx, settings, maxRetries, retryDelay, time.After, checkSidecarHealth)
+}
+
+func checkSidecarHealthWithRetryUsing(
+	ctx context.Context,
+	settings *TelemetrySettings,
+	maxRetries int,
+	retryDelay time.Duration,
+	afterFn func(time.Duration) <-chan time.Time,
+	checkFn func(context.Context, *TelemetrySettings) error,
+) ([]error, error) {
+	if maxRetries < 0 {
+		return nil, fmt.Errorf("max retries cannot be negative")
+	}
+
+	if afterFn == nil {
+		return nil, fmt.Errorf("retry after function cannot be nil")
+	}
+
+	if checkFn == nil {
+		return nil, fmt.Errorf("sidecar health check function cannot be nil")
+	}
+
 	intermediateErrs := make([]error, 0, maxRetries+1)
 
 	for attempt := range maxRetries + 1 {
@@ -181,12 +204,12 @@ func checkSidecarHealthWithRetry(ctx context.Context, settings *TelemetrySetting
 			select {
 			case <-ctx.Done():
 				return intermediateErrs, fmt.Errorf("context cancelled during sidecar health check retry: %w", ctx.Err())
-			case <-time.After(retryDelay):
+			case <-afterFn(retryDelay):
 				// Continue with retry
 			}
 		}
 
-		err := checkSidecarHealth(ctx, settings)
+		err := checkFn(ctx, settings)
 		if err == nil {
 			return intermediateErrs, nil
 		}

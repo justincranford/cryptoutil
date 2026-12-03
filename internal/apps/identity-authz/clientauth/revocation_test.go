@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/asn1"
+	"fmt"
 	"math/big"
 	http "net/http"
 	"net/http/httptest"
@@ -18,6 +19,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 )
+
+const ocspAllServersFailureMessage = "OCSP check failed for all servers"
 
 // createTestCertificatePair returns per-test copies of the package-shared fixtures.
 func createTestCertificatePair(t *testing.T, includeCRLDistributionPoints, includeOCSP bool) (*x509.Certificate, *x509.Certificate, *rsa.PrivateKey) {
@@ -296,14 +299,54 @@ func TestCRLRevocationChecker_CheckRevocation(t *testing.T) {
 func TestOCSPRevocationChecker_CheckRevocation_NoOCSPServer(t *testing.T) {
 	t.Parallel()
 
-	caCert, clientCert, _ := createTestCertificatePair(t, false, false)
+	tests := []struct {
+		name                string
+		includeOCSPServer   bool
+		wantTransportCalls  int
+		wantErrorContaining string
+	}{
+		{
+			name:                "certificate has no OCSP server URLs",
+			wantErrorContaining: "no OCSP server URLs in certificate",
+		},
+		{
+			name:                "OCSP server is unreachable",
+			includeOCSPServer:   true,
+			wantTransportCalls:  1,
+			wantErrorContaining: ocspAllServersFailureMessage,
+		},
+	}
 
-	checker := NewOCSPRevocationChecker(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second)
-	ctx := context.Background()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	err := checker.CheckRevocation(ctx, clientCert, caCert)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "no OCSP server URLs in certificate")
+			caCert, clientCert, _ := createTestCertificatePair(t, false, tc.includeOCSPServer)
+			if tc.includeOCSPServer {
+				clientCert.OCSPServer = []string{"http://ocsp.invalid"}
+			}
+
+			transportCalls := 0
+			checker := NewOCSPRevocationChecker(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second)
+			checker.httpClient = &http.Client{
+				Transport: ocspTestRoundTripper(func(*http.Request) (*http.Response, error) {
+					transportCalls++
+
+					return nil, fmt.Errorf("injected OCSP transport failure")
+				}),
+			}
+
+			err := checker.CheckRevocation(context.Background(), clientCert, caCert)
+			require.ErrorContains(t, err, tc.wantErrorContaining)
+			require.Equal(t, tc.wantTransportCalls, transportCalls)
+		})
+	}
+}
+
+type ocspTestRoundTripper func(*http.Request) (*http.Response, error)
+
+func (roundTripper ocspTestRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	return roundTripper(req)
 }
 
 func TestOCSPRevocationChecker_CheckRevocation_Good(t *testing.T) {

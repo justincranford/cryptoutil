@@ -172,7 +172,7 @@ func TestOCSPRevocationChecker_SignedResponses(t *testing.T) {
 	}{
 		{name: "good response", status: ocsp.Good},
 		{name: "revoked response", status: ocsp.Revoked, wantErrSubstr: "certificate has been revoked (OCSP)"},
-		{name: "unknown response", status: ocsp.Unknown, wantErrSubstr: "OCSP check failed for all servers"},
+		{name: "unknown response", status: ocsp.Unknown, wantErrSubstr: ocspAllServersFailureMessage},
 	}
 
 	for _, tc := range tests {

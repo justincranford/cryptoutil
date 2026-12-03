@@ -27,7 +27,6 @@ import (
 // Sequential: uses shared state (not safe for parallel execution).
 func TestAdminServer_ConcurrentRequests(t *testing.T) {
 	// NOT parallel - all admin server tests compete for port 9090.
-
 	tlsCfg := cryptoutilAppsFrameworkServiceServerTestutil.PrivateTLS()
 	server, err := cryptoutilAppsFrameworkServiceServerListener.NewAdminHTTPServer(context.Background(), cryptoutilAppsFrameworkServiceServerTestutil.ServiceFrameworkServerSettings(), tlsCfg)
 	require.NoError(t, err)
@@ -150,7 +149,6 @@ func TestAdminServer_ConcurrentRequests(t *testing.T) {
 	if startErr != nil {
 		require.NoError(t, startErr, "server.Start() error")
 	}
-
 }
 
 // TestAdminServer_TimeoutsConfigured tests that server timeouts are properly configured.
@@ -220,7 +218,6 @@ func TestAdminServer_TimeoutsConfigured(t *testing.T) {
 	require.NoError(t, err)
 
 	wg.Wait()
-
 }
 
 // TestAdminServer_AdminBaseURL tests AdminBaseURL returns correct URL format.
@@ -263,7 +260,6 @@ func TestAdminServer_AdminBaseURL(t *testing.T) {
 	require.NoError(t, err)
 
 	wg.Wait()
-
 }
 
 // TestAdminServer_App tests App returns non-nil fiber.App instance.

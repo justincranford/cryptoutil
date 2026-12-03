@@ -1,6 +1,6 @@
 # Test Speedup — Lessons
 
-**Status**: Phase 2, the RSA portion of Phase 3, and Phase 5 sleep/time-state work complete; remaining work pending.
+**Status**: Phases 2–5 implementation work complete; measurement gaps and Phases 6–9 remain pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -39,6 +39,10 @@
 - Wait for cleanup goroutines to finish before closing their SQLite databases.
 - SQLite in-memory tests using multi-connection pools need uniquely named shared-memory DSNs so every connection sees migrated tables.
 - Keep intentional retry/backoff, timeout-fixture, E2E polling and production-shutdown delays outside the targeted unit-test sleep sweep.
+- Inject retry delay/check functions and provider initializers so telemetry tests do not wait on unavailable collectors; preserve endpoint validation in the test initializer.
+- Use a failing injected `http.RoundTripper` for OCSP no-server cases instead of network timeouts.
+- Share parsed TLS fixtures through `test_help_tls` to avoid repeated certificate generation without creating a `server` ↔ `server/testutil` import cycle.
+- Cache generated OpenAPI specs with `sync.Once`, including load errors, for the lifetime of each service package.
 
 ## Phase 6: Database Fixes (D1/D2)
 

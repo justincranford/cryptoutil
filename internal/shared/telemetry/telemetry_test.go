@@ -269,7 +269,7 @@ func TestTelemetryService_OTLPEnabled(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testHTTPEndpoint // HTTP endpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 

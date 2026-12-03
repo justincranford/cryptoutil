@@ -11,7 +11,9 @@ import (
 	fiber "github.com/gofiber/fiber/v2"
 )
 
+var cachedOpenAPISpec = cryptoutilAppsFrameworkServiceServerBuilder.CacheOpenAPISpec(cryptoutilApiSkeletonTemplateServer.GetSwagger)
+
 // ServeOpenAPISpec serves the embedded OpenAPI specification for the Skeleton Template service.
 func ServeOpenAPISpec() (func(c *fiber.Ctx) error, error) {
-	return cryptoutilAppsFrameworkServiceServerBuilder.FiberHandlerOpenAPISpec(cryptoutilApiSkeletonTemplateServer.GetSwagger)
+	return cryptoutilAppsFrameworkServiceServerBuilder.FiberHandlerOpenAPISpec(cachedOpenAPISpec)
 }

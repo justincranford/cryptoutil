@@ -355,6 +355,53 @@ func TestFiberHandlerOpenAPISpec_MultipleInvocations(t *testing.T) {
 	}
 }
 
+func TestCacheOpenAPISpec_LoadsOnce(t *testing.T) {
+	t.Parallel()
+
+	spec := &openapi3.T{
+		OpenAPI: test300,
+		Info: &openapi3.Info{
+			Title:   testTestAPI,
+			Version: cryptoutilSharedMagic.ServiceVersion,
+		},
+		Paths: &openapi3.Paths{},
+	}
+	loadCount := 0
+	getSwagger := CacheOpenAPISpec(func() (*openapi3.T, error) {
+		loadCount++
+
+		return spec, nil
+	})
+
+	first, err := getSwagger()
+	require.NoError(t, err)
+	second, err := getSwagger()
+	require.NoError(t, err)
+
+	require.Same(t, spec, first)
+	require.Same(t, first, second)
+	require.Equal(t, 1, loadCount)
+}
+
+func TestCacheOpenAPISpec_CachesLoadError(t *testing.T) {
+	t.Parallel()
+
+	loadCount := 0
+	expectedErr := fmt.Errorf("injected OpenAPI load failure")
+	getSwagger := CacheOpenAPISpec(func() (*openapi3.T, error) {
+		loadCount++
+
+		return nil, expectedErr
+	})
+
+	_, firstErr := getSwagger()
+	_, secondErr := getSwagger()
+
+	require.ErrorIs(t, firstErr, expectedErr)
+	require.Same(t, firstErr, secondErr)
+	require.Equal(t, 1, loadCount)
+}
+
 // TestOpenAPIRegistrar_Interface verifies interface can be implemented.
 func TestOpenAPIRegistrar_Interface(t *testing.T) {
 	t.Parallel()

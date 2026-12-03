@@ -69,12 +69,16 @@ const (
 )
 
 type telemetryServiceInitializers struct {
-	initMetrics func(context.Context, *stdoutLogExporter.Logger, *TelemetrySettings) (*metricSdk.MeterProvider, error)
-	initTraces  func(context.Context, *stdoutLogExporter.Logger, *TelemetrySettings) (*traceSdk.TracerProvider, error)
+	checkSidecarHealthWithRetry func(context.Context, *TelemetrySettings) ([]error, error)
+	initLogger                  func(context.Context, *TelemetrySettings) (*stdoutLogExporter.Logger, *logSdk.LoggerProvider, error)
+	initMetrics                 func(context.Context, *stdoutLogExporter.Logger, *TelemetrySettings) (*metricSdk.MeterProvider, error)
+	initTraces                  func(context.Context, *stdoutLogExporter.Logger, *TelemetrySettings) (*traceSdk.TracerProvider, error)
 }
 
 func defaultTelemetryServiceInitializers() telemetryServiceInitializers {
 	return telemetryServiceInitializers{
+		checkSidecarHealthWithRetry: checkSidecarHealthWithRetry,
+		initLogger:                  initLogger,
 		initMetrics: func(ctx context.Context, slogger *stdoutLogExporter.Logger, settings *TelemetrySettings) (*metricSdk.MeterProvider, error) {
 			return initMetrics(ctx, slogger, settings, stdoutMetricExporter.New)
 		},
@@ -104,10 +108,10 @@ func newTelemetryServiceWithInitializers(ctx context.Context, settings *Telemetr
 	var overallErr error
 
 	if settings.OTLPEnabled {
-		retryErrors, overallErr = checkSidecarHealthWithRetry(ctx, settings)
+		retryErrors, overallErr = initializers.checkSidecarHealthWithRetry(ctx, settings)
 	}
 
-	slogger, logsProvider, err := initLogger(ctx, settings)
+	slogger, logsProvider, err := initializers.initLogger(ctx, settings)
 	if err != nil {
 		return nil, fmt.Errorf("failed to init logger: %w", err)
 	}

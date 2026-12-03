@@ -3,6 +3,7 @@ package telemetry
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -76,33 +77,115 @@ func TestCheckSidecarHealthWithRetry_ContextCancellation(t *testing.T) {
 	t.Parallel()
 
 	ctx, cancel := context.WithCancel(context.Background())
-	settings := NewTestTelemetrySettings("test_sidecar_cancel")
-	settings.OTLPEndpoint = testHTTPEndpoint
-
-	// Cancel context immediately
 	cancel()
 
-	// With cancelled context, should fail quickly
-	_, err := checkSidecarHealthWithRetry(ctx, settings)
-	// May succeed (lazy connection) or fail with context cancelled
-	if err != nil {
-		// Should contain context cancelled error if it failed
-		require.Contains(t, err.Error(), "context")
-	}
+	intermediateErrs, err := checkSidecarHealthWithRetryUsing(
+		ctx,
+		NewTestTelemetrySettings("test_sidecar_cancel"),
+		1,
+		time.Millisecond,
+		func(time.Duration) <-chan time.Time {
+			return make(chan time.Time)
+		},
+		func(context.Context, *TelemetrySettings) error {
+			return fmt.Errorf("injected sidecar health failure")
+		},
+	)
+	require.ErrorIs(t, err, context.Canceled)
+	require.Len(t, intermediateErrs, 1)
 }
 
 // TestCheckSidecarHealthWithRetry_AllRetriesFail tests retry when all attempts fail.
 func TestCheckSidecarHealthWithRetry_AllRetriesFail(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
 	settings := NewTestTelemetrySettings("test_sidecar_all_fail")
-	settings.OTLPEndpoint = testInvalidFTPEndpoint // Invalid protocol will fail on all retries
+	retryCount := 0
+	delayCount := 0
+	retryDelay := cryptoutilSharedMagic.DefaultSidecarHealthCheckRetryDelay
 
-	intermediateErrs, err := checkSidecarHealthWithRetry(ctx, settings)
+	intermediateErrs, err := checkSidecarHealthWithRetryUsing(
+		context.Background(),
+		settings,
+		2,
+		retryDelay,
+		func(gotDelay time.Duration) <-chan time.Time {
+			require.Equal(t, retryDelay, gotDelay)
+
+			delayCount++
+
+			after := make(chan time.Time, 1)
+			after <- time.Time{}
+
+			return after
+		},
+		func(context.Context, *TelemetrySettings) error {
+			retryCount++
+
+			return fmt.Errorf("injected sidecar health failure")
+		},
+	)
 	require.Error(t, err)
-	require.NotEmpty(t, intermediateErrs)
+	require.Len(t, intermediateErrs, 3)
 	require.Contains(t, err.Error(), "sidecar health check failed after")
+	require.Equal(t, 3, retryCount)
+	require.Equal(t, 2, delayCount)
+}
+
+func TestCheckSidecarHealthWithRetryUsing_SuccessAfterRetry(t *testing.T) {
+	t.Parallel()
+
+	settings := NewTestTelemetrySettings("test_sidecar_success_after_retry")
+	retryCount := 0
+	delayCount := 0
+	intermediateErrs, err := checkSidecarHealthWithRetryUsing(
+		context.Background(),
+		settings,
+		2,
+		time.Millisecond,
+		func(time.Duration) <-chan time.Time {
+			delayCount++
+
+			after := make(chan time.Time, 1)
+			after <- time.Time{}
+
+			return after
+		},
+		func(context.Context, *TelemetrySettings) error {
+			retryCount++
+			if retryCount == 1 {
+				return fmt.Errorf("injected transient sidecar health failure")
+			}
+
+			return nil
+		},
+	)
+	require.NoError(t, err)
+	require.Len(t, intermediateErrs, 1)
+	require.Equal(t, 2, retryCount)
+	require.Equal(t, 1, delayCount)
+}
+
+func TestCheckSidecarHealthWithRetryUsing_ContextCancellation(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	intermediateErrs, err := checkSidecarHealthWithRetryUsing(
+		ctx,
+		NewTestTelemetrySettings("test_sidecar_retry_cancel"),
+		1,
+		time.Millisecond,
+		func(time.Duration) <-chan time.Time {
+			return make(chan time.Time)
+		},
+		func(context.Context, *TelemetrySettings) error {
+			return fmt.Errorf("injected sidecar health failure")
+		},
+	)
+	require.ErrorIs(t, err, context.Canceled)
+	require.Len(t, intermediateErrs, 1)
 }
 
 // TestTelemetryService_ExampleTracesSpans tests the example traces spans helper.
@@ -113,7 +196,7 @@ func TestTelemetryService_ExampleTracesSpans(t *testing.T) {
 	settings := NewTestTelemetrySettings("test_example_spans")
 	settings.VerboseMode = true
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -167,7 +250,7 @@ func TestTelemetryService_OTLPEnabledWithGRPC(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testGRPCEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -186,7 +269,7 @@ func TestTelemetryService_OTLPEnabledWithGRPCS(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testGRPCSEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -205,7 +288,7 @@ func TestTelemetryService_OTLPEnabledWithHTTPS(t *testing.T) {
 	settings.OTLPEnabled = true
 	settings.OTLPEndpoint = testHTTPSEndpoint
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
@@ -225,7 +308,7 @@ func TestTelemetryService_OTLPConsoleWithOTLP(t *testing.T) {
 	settings.OTLPEndpoint = testHTTPEndpoint
 	settings.OTLPConsole = true
 
-	service, err := NewTelemetryService(ctx, settings)
+	service, err := newTelemetryServiceWithInitializers(ctx, settings, newTestTelemetryServiceInitializers())
 	require.NoError(t, err)
 	require.NotNil(t, service)
 

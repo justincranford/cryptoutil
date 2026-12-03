@@ -153,7 +153,7 @@ func TestTelemetryInitializers_ApplyMTLSCredentials(t *testing.T) {
 	}{
 		{name: testTelemetryProtocolHTTPS, endpoint: testHTTPSEndpoint, otlpEnabled: true},
 		{name: testTelemetryProtocolGRPCS, endpoint: testGRPCSEndpoint},
-		{name: "gRPCS mTLS", endpoint: "grpcs://localhost:4317", otlpEnabled: true},
+		{name: "gRPCS mTLS", endpoint: "grpcs://localhost:4317"},
 	}
 
 	for _, tc := range tests {

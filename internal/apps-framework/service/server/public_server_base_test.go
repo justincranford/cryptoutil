@@ -19,29 +19,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
-	cryptoutilAppsFrameworkServiceConfigTlsGenerator "cryptoutil/internal/apps-framework/service/config/tls_generator"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	cryptoutilAppsFrameworkServiceServerMiddleware "cryptoutil/internal/apps-framework/service/server/middleware"
 	cryptoutilAppsFrameworkServiceTestHelpTls "cryptoutil/internal/apps-framework/service/test_help_tls"
 )
 
-// Helper function to create test TLS material.
+// createTestTLSMaterial returns the shared TestMain TLS fixture.
 func createTestTLSMaterial(t *testing.T) *cryptoutilAppsFrameworkServiceConfig.TLSMaterial {
 	t.Helper()
 
-	// Generate TLS settings with auto-generated CA hierarchy.
-	tlsSettings, err := cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateAutoTLSGeneratedSettings(
-		[]string{cryptoutilSharedMagic.DefaultOTLPHostnameDefault},
-		[]string{cryptoutilSharedMagic.IPv4Loopback},
-		cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year,
-	)
-	require.NoError(t, err)
-	require.NotNil(t, tlsSettings)
-
-	// Convert TLSGeneratedSettings (PEM bytes) to TLSMaterial (parsed tls.Config).
-	tlsMaterial, err := cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateTLSMaterial(tlsSettings)
-	require.NoError(t, err)
+	tlsMaterial := cryptoutilAppsFrameworkServiceTestHelpTls.SharedPublicTestTLSMaterial()
 	require.NotNil(t, tlsMaterial)
 
 	return tlsMaterial

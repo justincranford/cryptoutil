@@ -87,7 +87,6 @@ func TestPublicHTTPServer_ServiceHealth_DuringShutdown(t *testing.T) {
 	}
 
 	require.NoError(t, waitForListenerServerExit(t, startErr))
-
 }
 
 // TestPublicHTTPServer_BrowserHealth_DuringShutdown tests browser health during shutdown.
@@ -154,7 +153,6 @@ func TestPublicHTTPServer_BrowserHealth_DuringShutdown(t *testing.T) {
 	}
 
 	require.NoError(t, waitForListenerServerExit(t, startErr))
-
 }
 
 // TestPublicHTTPServer_Shutdown_DoubleCall tests calling Shutdown twice returns error.
@@ -209,7 +207,6 @@ func TestPublicHTTPServer_PublicBaseURL(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, waitForListenerServerExit(t, startErr))
-
 }
 
 // TestPublicHTTPServer_ServiceHealth_DuringShutdown_InMemory tests that /service/api/v1/health returns 503 during shutdown.

@@ -12,6 +12,7 @@ import (
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceConfigTlsGenerator "cryptoutil/internal/apps-framework/service/config/tls_generator"
 
+	cryptoutilAppsFrameworkServiceTestHelpTLS "cryptoutil/internal/apps-framework/service/test_help_tls"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	fiber "github.com/gofiber/fiber/v2"
@@ -31,14 +32,15 @@ func ConfigureTestFixtures(
 	settings *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings,
 	publicTLSSettings *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings,
 	privateTLSSettings *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings,
-	publicRootPool *x509.CertPool,
-	privateRootPool *x509.CertPool,
+	publicMaterial *cryptoutilAppsFrameworkServiceConfig.TLSMaterial,
+	privateMaterial *cryptoutilAppsFrameworkServiceConfig.TLSMaterial,
 ) {
 	serverSettings = settings
 	publicTLS = publicTLSSettings
 	privateTLS = privateTLSSettings
-	publicRootCAPool = publicRootPool
-	privateRootCAPool = privateRootPool
+	publicRootCAPool = publicMaterial.RootCAPool
+	privateRootCAPool = privateMaterial.RootCAPool
+	cryptoutilAppsFrameworkServiceTestHelpTLS.ConfigureSharedTestTLSMaterials(publicMaterial, privateMaterial)
 }
 
 // Initialize is called from TestMain to setup shared test fixtures.

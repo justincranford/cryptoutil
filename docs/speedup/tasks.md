@@ -1,9 +1,9 @@
 # Test Speedup — Tasks
 
-**Status**: Phases 2 and 3, Phase 4 filesystem/process seams, and Phase 5 sleep/time-state work are
-implemented. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
-established overall improvement; Linux verification remains pending. The `file_size_limits` test
-package is unverified on Windows because endpoint protection quarantined its generated test binary.
+**Status**: Phases 2–5 implementation work is complete. Phase 1 measurement gaps, Phases 6–8, and
+Linux verification remain pending. Windows full-suite measurements are recorded in REPORT.md
+Appendix E but show no established overall improvement. The `file_size_limits` test package is
+unverified on Windows because endpoint protection quarantined its generated test binary.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-03
@@ -39,13 +39,13 @@ package is unverified on Windows because endpoint protection quarantined its gen
 
 ## Phase 5: Time and Server Fixes (T1–T4)
 
-- [ ] Inject delay and an `afterFn` into `checkSidecarHealthWithRetry`; add an exporter factory seam. Accept when telemetry is <5s.
+- [x] Inject retry timing and an `afterFn`; inject telemetry provider initializers to avoid real exporter waits. Accept when telemetry is <5s (verified at <2s).
 - [x] Use deterministic time/state seams for rate limit, cleanup, rotation and device-polling tests.
 - [x] Replace the 77 targeted test `time.Sleep` calls with channel/WaitGroup sequencing.
 - The targeted test sweep retains only intentional retry/backoff, timeout-fixture, E2E-polling and production-shutdown delays.
-- [ ] Inject an HTTP client into the OCSP no-server test.
-- [ ] Convert handler/middleware tests to Fiber `app.Test`; use a TestMain-shared server for lifecycle tests.
-- [ ] Load the OpenAPI spec once per package in `builder`.
+- [x] Inject an HTTP client into the OCSP no-server test.
+- [x] Keep handler/middleware unit tests on Fiber `app.Test`; reuse TestMain-shared servers for lifecycle tests.
+- [x] Load and cache the OpenAPI spec once per service package in `builder`.
 
 ## Phase 6: Database Fixes (D1/D2)
 

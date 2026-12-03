@@ -17,9 +17,15 @@ import (
 	http "net/http"
 	"testing"
 
+	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceConfigTlsGenerator "cryptoutil/internal/apps-framework/service/config/tls_generator"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
+
+var sharedTestTLSMaterials struct { //nolint:gochecknoglobals // Initialized by TestMain before parallel tests.
+	public  *cryptoutilAppsFrameworkServiceConfig.TLSMaterial
+	private *cryptoutilAppsFrameworkServiceConfig.TLSMaterial
+}
 
 type generateAutoTLSSettingsFn func([]string, []string, int) (*cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings, error)
 
@@ -36,6 +42,22 @@ func NewTestTLSSettings(t *testing.T) *cryptoutilAppsFrameworkServiceConfigTlsGe
 // NewTestTLSSettingsForTestMain returns TLS settings without requiring *testing.T.
 func NewTestTLSSettingsForTestMain() *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings {
 	return mustTestTLSSettings(cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateAutoTLSGeneratedSettings)
+}
+
+// ConfigureSharedTestTLSMaterials installs TLS material shared by a package's tests.
+func ConfigureSharedTestTLSMaterials(public, private *cryptoutilAppsFrameworkServiceConfig.TLSMaterial) {
+	sharedTestTLSMaterials.public = public
+	sharedTestTLSMaterials.private = private
+}
+
+// SharedPublicTestTLSMaterial returns the public TLS material installed by TestMain.
+func SharedPublicTestTLSMaterial() *cryptoutilAppsFrameworkServiceConfig.TLSMaterial {
+	return sharedTestTLSMaterials.public
+}
+
+// SharedPrivateTestTLSMaterial returns the private TLS material installed by TestMain.
+func SharedPrivateTestTLSMaterial() *cryptoutilAppsFrameworkServiceConfig.TLSMaterial {
+	return sharedTestTLSMaterials.private
 }
 
 func mustTestTLSSettings(generatorFn generateAutoTLSSettingsFn) *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings {

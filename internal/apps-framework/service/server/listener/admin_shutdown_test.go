@@ -109,7 +109,6 @@ func TestAdminServer_Shutdown_Endpoint(t *testing.T) {
 	case <-timer.C:
 		t.Fatal("admin server did not stop after the HTTP shutdown request")
 	}
-
 }
 
 // TestAdminServer_Shutdown_NilContext tests Shutdown accepts nil context and uses Background().
@@ -127,7 +126,6 @@ func TestAdminServer_Shutdown_NilContext(t *testing.T) {
 	}
 
 	cryptoutilAppsFrameworkServiceTestingHttpservertests.TestShutdownNilContext(t, createServer)
-
 }
 
 // TestAdminServer_ActualPort_BeforeStart tests ActualPort before server starts.

@@ -10,7 +10,9 @@ import (
 	fiber "github.com/gofiber/fiber/v2"
 )
 
+var cachedOpenAPISpec = cryptoutilAppsFrameworkServiceServerBuilder.CacheOpenAPISpec(cryptoutilApiIdentityIdp.GetSwagger)
+
 // ServeOpenAPISpec serves the embedded OpenAPI specification for the identity-idp service.
 func ServeOpenAPISpec() (func(c *fiber.Ctx) error, error) {
-	return cryptoutilAppsFrameworkServiceServerBuilder.FiberHandlerOpenAPISpec(cryptoutilApiIdentityIdp.GetSwagger)
+	return cryptoutilAppsFrameworkServiceServerBuilder.FiberHandlerOpenAPISpec(cachedOpenAPISpec)
 }

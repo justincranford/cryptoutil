@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 		panic("failed to generate private TLS material: " + err.Error())
 	}
 
-	cryptoutilAppsFrameworkServiceServerTestutil.ConfigureTestFixtures(settings, publicTLS, privateTLS, publicMaterial.RootCAPool, privateMaterial.RootCAPool)
+	cryptoutilAppsFrameworkServiceServerTestutil.ConfigureTestFixtures(settings, publicTLS, privateTLS, publicMaterial, privateMaterial)
 
 	os.Exit(m.Run())
 }

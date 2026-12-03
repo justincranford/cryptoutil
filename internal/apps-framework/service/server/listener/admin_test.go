@@ -142,7 +142,6 @@ func TestAdminServer_Start_Success(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, waitForServerStartResult(t, startResult))
-
 }
 
 // TestAdminServer_Readyz_NotReady tests that readyz returns 503 when server not marked ready.
@@ -302,7 +301,6 @@ func TestAdminServer_Livez_Alive(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, waitForServerStartResult(t, startResult))
-
 }
 
 // TestAdminServer_Readyz_Ready tests /admin/api/v1/readyz endpoint when server is ready.
@@ -364,7 +362,6 @@ func TestAdminServer_Readyz_Ready(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, waitForServerStartResult(t, startResult))
-
 }
 
 // TestAdminServer_Shutdown_Endpoint tests POST /admin/api/v1/shutdown triggers graceful shutdown.
