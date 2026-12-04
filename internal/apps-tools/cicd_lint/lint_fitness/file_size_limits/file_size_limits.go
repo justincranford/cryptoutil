@@ -7,6 +7,7 @@ package file_size_limits
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -39,7 +40,14 @@ func CheckInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 }
 
 func checkInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string, walkFn func(string, filepath.WalkFunc) error) error {
-	return checkInDirWithDependencies(logger, rootDir, walkFn, cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir)
+	return checkInDirWithDependencies(
+		logger,
+		rootDir,
+		walkFn,
+		cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir,
+		countLines,
+		os.Stderr,
+	)
 }
 
 func checkInDirWithDependencies(
@@ -47,6 +55,8 @@ func checkInDirWithDependencies(
 	rootDir string,
 	walkFn func(string, filepath.WalkFunc) error,
 	shouldSkipDir func(string, string) (bool, error),
+	countLinesFn func(string) (int, error),
+	reportWriter io.Writer,
 ) error {
 	logger.Log("Checking file size limits...")
 
@@ -83,7 +93,7 @@ func checkInDirWithDependencies(
 			return nil
 		}
 
-		lines, countErr := countLines(path)
+		lines, countErr := countLinesFn(path)
 		if countErr != nil {
 			return countErr
 		}
@@ -100,7 +110,10 @@ func checkInDirWithDependencies(
 		return fmt.Errorf("filesystem walk failed: %w", walkErr)
 	}
 
-	hasErrors := reportViolations(violations, projectRoot)
+	hasErrors, reportErr := reportViolations(violations, projectRoot, reportWriter)
+	if reportErr != nil {
+		return fmt.Errorf("report file size violations: %w", reportErr)
+	}
 
 	if hasErrors {
 		errorCount := 0
@@ -143,7 +156,13 @@ func shouldExclude(path string) bool {
 
 // countLines counts the number of lines in a file.
 func countLines(filePath string) (int, error) {
-	f, err := os.Open(filePath) //nolint:gosec // filePath from filepath.Walk, controlled
+	return countLinesWithOpen(filePath, func(path string) (io.ReadCloser, error) {
+		return os.Open(path) //nolint:gosec // filePath from filepath.Walk, controlled
+	})
+}
+
+func countLinesWithOpen(filePath string, openFn func(string) (io.ReadCloser, error)) (int, error) {
+	f, err := openFn(filePath)
 	if err != nil {
 		return 0, fmt.Errorf("open %s: %w", filePath, err)
 	}
@@ -164,21 +183,29 @@ func countLines(filePath string) (int, error) {
 	return count, nil
 }
 
-// reportViolations prints violation information and returns true if any hard limit violations found.
-func reportViolations(violations []Violation, projectRoot string) bool {
+// reportViolations writes violation information and reports whether any hard limit was exceeded.
+func reportViolations(violations []Violation, projectRoot string, output io.Writer) (bool, error) {
 	hasErrors := false
 
 	for _, v := range violations {
-		rel, _ := filepath.Rel(projectRoot, v.File)
+		rel, err := filepath.Rel(projectRoot, v.File)
+		if err != nil {
+			return hasErrors, fmt.Errorf("resolve relative path for %s: %w", v.File, err)
+		}
 
 		if v.IsError {
-			fmt.Fprintf(os.Stderr, "ERROR: %s (%d lines, %d hard max)\n", rel, v.Lines, hardLimit)
-
 			hasErrors = true
-		} else {
-			fmt.Fprintf(os.Stderr, "WARN:  %s (%d lines, %d soft max)\n", rel, v.Lines, softLimit)
+			if _, err := fmt.Fprintf(output, "ERROR: %s (%d lines, %d hard max)\n", rel, v.Lines, hardLimit); err != nil {
+				return hasErrors, fmt.Errorf("write hard-limit report: %w", err)
+			}
+
+			continue
+		}
+
+		if _, err := fmt.Fprintf(output, "WARN:  %s (%d lines, %d soft max)\n", rel, v.Lines, softLimit); err != nil {
+			return hasErrors, fmt.Errorf("write soft-limit report: %w", err)
 		}
 	}
 
-	return hasErrors
+	return hasErrors, nil
 }
