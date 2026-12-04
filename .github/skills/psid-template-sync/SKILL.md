@@ -42,7 +42,7 @@ The current exact-match PS-ID template families are:
 
 1. Edit the canonical template under `api/cryptosuite-registry/templates/internal/apps/__PS_ID__/`.
 2. Propagate the equivalent instantiated change to every PS-ID file in that family.
-3. Confirm there are still 8 instantiated files when the family is intended to cover all services.
+3. Confirm the family has 7 instantiated files, one for each PS-ID; count the canonical template separately.
 4. Run `go run ./cmd/cicd-lint lint-fitness`.
 5. Fix any `apps-ps-id-template` mismatch before touching unrelated code.
 

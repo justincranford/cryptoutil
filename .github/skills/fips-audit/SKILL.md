@@ -9,8 +9,8 @@ Detect FIPS 140-3 violations in Go code and provide fix guidance.
 ## Purpose
 
 Use to audit cryptographic usage for FIPS 140-3 compliance. Goes beyond
-the `cicd lint-go` non-fips-algorithms checker by analyzing usage patterns,
-key sizes, and algorithm configurations.
+simple import checks by analyzing usage patterns, key sizes, and algorithm
+configurations.
 
 ## Key Rules
 
@@ -49,7 +49,9 @@ n := rand.Int()
 // ✅ FIX: crypto/rand
 import crand "crypto/rand"
 var buf [8]byte
-crand.Read(buf[:])
+if _, err := crand.Read(buf[:]); err != nil {
+    return err // Propagate from the enclosing function.
+}
 
 // ❌ VIOLATION: bcrypt (not FIPS compliant)
 import "golang.org/x/crypto/bcrypt"
@@ -59,29 +61,16 @@ import "golang.org/x/crypto/pbkdf2"
 key := pbkdf2.Key(password, salt, 600000, 32, sha256.New)
 
 // ❌ VIOLATION: RSA key size too small
-rsa.GenerateKey(rand, 1024)
+rsa.GenerateKey(crand.Reader, 1024)
 
 // ✅ FIX: RSA ≥2048
-rsa.GenerateKey(rand, 2048) // minimum; prefer 3072 or 4096
+rsa.GenerateKey(crand.Reader, 2048) // minimum; prefer 3072 or 4096
 ```
 
 ## Audit Checklist
 
 ```bash
-# Find math/rand usage (should be crypto/rand)
-grep -rn ""math/rand"" --include="*.go" .
-
-# Find MD5/SHA1 usage
-grep -rn "crypto/md5\|crypto/sha1" --include="*.go" .
-
-# Find bcrypt/scrypt/argon2
-grep -rn "golang.org/x/crypto/bcrypt\|golang.org/x/crypto/scrypt\|golang.org/x/crypto/argon2" --include="*.go" .
-
-# Find DES/RC4/3DES
-grep -rn ""crypto/des"\|"crypto/rc4"" --include="*.go" .
-
-# Find weak RSA key sizes
-grep -rn "GenerateKey.*1024\|GenerateKey.*512" --include="*.go" .
+rg -n 'math/rand|crypto/(md5|sha1|des|rc4)|golang.org/x/crypto/(bcrypt|scrypt|argon2)|GenerateKey.*(1024|512)' -g '*.go' .
 ```
 
-Apply the approved and banned algorithm lists above when classifying violations and suggesting fixes.
+Treat matches as review candidates, not definitive findings; aliases and runtime configuration may require manual inspection. Apply the approved and banned algorithm lists above when classifying violations and suggesting fixes.

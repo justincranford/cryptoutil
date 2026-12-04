@@ -1,6 +1,6 @@
 ---
 name: openapi-codegen
-description: "Generate oapi-codegen configuration files and OpenAPI 3.0.3 spec skeletons for cryptoutil services. Use when creating or extending service APIs to produce the three standard configs (server/model/client) and a baseline spec with dual /service/ and /browser/ paths."
+description: "Generate oapi-codegen configuration files and OpenAPI 3.0.3 spec skeletons for cryptoutil services. Use when creating or extending service APIs to produce the three standard configs (server/models/client) and a baseline spec with dual /service/ and /browser/ server URLs."
 argument-hint: "[service-name]"
 ---
 
@@ -14,11 +14,12 @@ oapi-codegen config files and a baseline OpenAPI 3.0.3 spec.
 ## Key Rules
 
 - OpenAPI version MUST be 3.0.3 (NOT 2.0/Swagger, NOT 3.1.x)
-- Generate THREE config files: server (`strict-server: true`), model, client
-- API MUST duplicate under BOTH `/service/` and `/browser/` paths
+- Generate THREE config files: server (`strict-server: true`), models, client
+- Define both `/browser/api/v1` and `/service/api/v1` server URLs in the same spec; keep paths relative to those base URLs
 - Content type: `application/json` ONLY (no form, multipart, or other types)
 - `strict-server: true` is MANDATORY in server config
 - All `openapi-gen_config*.yaml` MUST include the base initialisms in [OpenAPI instructions](../../instructions/02-04.openapi.instructions.md)
+- The snippets below show core fields only; retain the shared `output-options` and initialisms from the service template.
 
 ## Three Config Files Per Service
 
@@ -27,18 +28,20 @@ oapi-codegen config files and a baseline OpenAPI 3.0.3 spec.
 ```yaml
 package: server
 generate:
+  fiber-server: true
   strict-server: true
   embedded-spec: true
-output: api/server/server.gen.go
+  models: true
+output: server/server.gen.go
 ```
 
-### 2. Model Config: `openapi-gen_config_model.yaml`
+### 2. Models Config: `openapi-gen_config_models.yaml`
 
 ```yaml
-package: model
+package: models
 generate:
   models: true
-output: api/model/models.gen.go
+output: models/models.gen.go
 ```
 
 ### 3. Client Config: `openapi-gen_config_client.yaml`
@@ -48,20 +51,23 @@ package: client
 generate:
   client: true
   models: true
-output: api/client/client.gen.go
+output: client/client.gen.go
 ```
 
 ## OpenAPI Spec Skeleton
 
-`openapi_spec_paths.yaml`:
+`openapi_spec.yaml`:
 
 ```yaml
 openapi: "3.0.3"
 info:
   title: SERVICE-NAME API
   version: "1.0"
+servers:
+  - url: /browser/api/v1
+  - url: /service/api/v1
 paths:
-  /service/api/v1/resources:
+  /resources:
     get:
       operationId: listResources
       summary: List resources
@@ -78,7 +84,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ResourceListResponse"
+                $ref: "openapi_spec_components.yaml#/components/schemas/ResourceListResponse"
         "400":
           $ref: "openapi_spec_components.yaml#/components/responses/BadRequest"
         "500":
@@ -90,6 +96,19 @@ paths:
 ```yaml
 components:
   schemas:
+    Resource:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string, format: uuid}
+    ResourceListResponse:
+      type: object
+      required: [items, pagination]
+      properties:
+        items:
+          type: array
+          items: {$ref: "#/components/schemas/Resource"}
+        pagination: {$ref: "#/components/schemas/Pagination"}
     Error:
       type: object
       required: [code, message]
@@ -120,10 +139,10 @@ components:
 
 ## Mandatory Checklist
 
-- [ ] `openapi-gen_config_server.yaml` created with `strict-server: true`, output `api/server/server.gen.go`
-- [ ] `openapi-gen_config_model.yaml` created with `models: true`, output `api/model/models.gen.go`
-- [ ] `openapi-gen_config_client.yaml` created with `client: true`, output `api/client/client.gen.go`
-- [ ] `openapi_spec_paths.yaml` — both `/service/api/v1/` and `/browser/api/v1/` path prefixes present
+- [ ] `openapi-gen_config_server.yaml` created with `fiber-server: true` and `strict-server: true`, output `server/server.gen.go`
+- [ ] `openapi-gen_config_models.yaml` created with `models: true`, output `models/models.gen.go`
+- [ ] `openapi-gen_config_client.yaml` created with `client: true`, output `client/client.gen.go`
+- [ ] `openapi_spec.yaml` defines `/browser/api/v1` and `/service/api/v1` server URLs, with endpoint paths relative to those URLs
 - [ ] `openapi_spec_components.yaml` — `Error` schema with `code`, `message`, `details`, `requestId` present
 - [ ] All list endpoints include `page` (default 1) and `size` (default 50, max 1000) query params
 - [ ] `go generate ./api/...` exits 0 cleanly after files are created
@@ -132,10 +151,6 @@ components:
 
 ```bash
 go generate ./api/...
-# Or directly:
-oapi-codegen -config openapi-gen_config_server.yaml openapi_spec_paths.yaml
-oapi-codegen -config openapi-gen_config_model.yaml openapi_spec_paths.yaml
-oapi-codegen -config openapi-gen_config_client.yaml openapi_spec_paths.yaml
 ```
 
 Use the standard error schema above and the status code table in [OpenAPI instructions](../../instructions/02-04.openapi.instructions.md) when generating responses.

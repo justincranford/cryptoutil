@@ -18,8 +18,7 @@ Use `migration-create` for the migration file details, `openapi-codegen` for API
 
 - ALWAYS copy from `skeleton-template` — NEVER create from scratch
 - Port block: assign from `api/cryptosuite-registry/registry.yaml` and the service catalog in `docs/ENG-HANDBOOK.md`
-- Register PS-ID in `internal/apps-tools/cicd_lint/lint_fitness/registry/registry.go`
-- Add magic constants to `internal/shared/magic/magic_psids.go`
+- Add the product-service entry to `api/cryptosuite-registry/registry.yaml`; use its `MagicFile` value for applicable magic constants.
 - Compose.yml MUST have 4 service instances (2 SQLite + 2 PostgreSQL)
 - Migration numbers MUST use PS-ID range from `api/cryptosuite-registry/registry.yaml`
 - TLS client policy: ALWAYS add `server-*-tls-client-policy` alongside any `server-*-tls-ca-file` in deployment overlays
@@ -109,7 +108,7 @@ For a transitional rollout where some clients don't yet present certificates, us
 
 ### Step 7: Register in CI/CD
 
-- Add service to `.github/workflows/ci-*.yml` matrix
+- Update workflows that explicitly enumerate the services being tested. For example, `ci-e2e.yml` has explicit service test steps; only update a matrix when it actually enumerates PS-IDs.
 - Run `go run ./cmd/cicd-lint lint-deployments` to validate
 - Run `go run ./cmd/cicd-lint lint-fitness` when registry or template-instantiated files changed
 
@@ -133,5 +132,4 @@ go run ./cmd/cicd-lint lint-deployments
 - **Product deployment**: PORT + 10000 (18000–18999)
 - **Suite deployment**: PORT + 20000 (28000–28999)
 
-Select the next available port range from the service registry. Validate dual HTTPS, health checks, migrations, and telemetry.
 Use the builder registration flow and `ServiceResources`; preserve the skeleton's `lifecycle.RunService()` and `BuildUsage*()` entry-point patterns.

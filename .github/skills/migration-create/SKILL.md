@@ -1,7 +1,7 @@
 ---
 name: migration-create
 disable-model-invocation: true
-description: "Create numbered golang-migrate SQL migration files for cryptoutil services. Use when adding database schema changes to ensure correct version ranges (template 1001-1999, domain 2001+), paired up/down files, and cross-DB SQL idioms."
+description: "Create numbered golang-migrate SQL migration files for cryptoutil services. Use when adding database schema changes to ensure correct version ranges (framework 1001-1999, domain per PS-ID registry), paired up/down files, and cross-DB SQL idioms."
 argument-hint: "[NNN description of change]"
 ---
 
@@ -17,13 +17,13 @@ paired up/down files, and proper SQL idioms.
 | Type | Range | Examples |
 |------|-------|---------|
 | Template | 1001–1999 | sessions, barrier, realms, tenants (NEVER modify) |
-| Domain | 2001+ | Application-specific tables |
+| Domain | Per-PS-ID range in `api/cryptosuite-registry/registry.yaml` | Application-specific tables |
 
 ## Key Rules
 
 - ALWAYS create both `.up.sql` and `.down.sql` files
 - Filenames: `NNNN_description.up.sql` / `NNNN_description.down.sql`
-- Domain migrations START at 2001 (never overlap with template 1001-1999)
+- Domain migrations MUST use the range assigned to the target PS-ID in `api/cryptosuite-registry/registry.yaml`.
 - `.down.sql` must fully reverse `.up.sql` (idempotent rollback)
 - Use `IF NOT EXISTS` / `IF EXISTS` for safety
 - UUID columns: `TEXT` type (cross-DB: PostgreSQL + SQLite)
@@ -32,35 +32,33 @@ paired up/down files, and proper SQL idioms.
 ## File Structure
 
 ```
-internal/apps/PS-ID/repository/migrations/
-├── 2001_create_keys.up.sql
-├── 2001_create_keys.down.sql
-├── 2002_add_key_metadata.up.sql
-└── 2002_add_key_metadata.down.sql
+internal/apps/PS-ID/server/repository/migrations/
+├── 11001_template_items.up.sql
+└── 11001_template_items.down.sql
 ```
+
+The example version numbers and comment headers use `skeleton-template`; always
+use the version range and display name assigned to the target PS-ID.
 
 ## Template: up.sql
 
 ```sql
--- 2001_create_keys.up.sql
-CREATE TABLE IF NOT EXISTS keys (
+-- Skeleton Template database schema
+CREATE TABLE IF NOT EXISTS template_items (
     id          TEXT        NOT NULL,
     tenant_id   TEXT        NOT NULL,
-    algorithm   TEXT        NOT NULL,
-    key_data    TEXT        NOT NULL,
     created_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT fk_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id)
 );
-CREATE INDEX IF NOT EXISTS idx_keys_tenant_id ON keys(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_template_items_tenant ON template_items (tenant_id);
 ```
 
 ## Template: down.sql
 
 ```sql
--- 2001_create_keys.down.sql
-DROP TABLE IF EXISTS keys;
+-- Skeleton Template database schema rollback
+DROP TABLE IF EXISTS template_items;
 ```
 
 ## Registration in Go
@@ -81,6 +79,3 @@ If the new domain table requires new service configuration keys, also update:
 - `validate_schema.go` — update the hardcoded Go schema with the new key definitions
 
 Reference [validate_schema.go](/internal/apps-tools/cicd_lint/lint_deployments/validate_schema.go) for flat kebab-case YAML key naming conventions.
-
-Apply the template 1001–1999 and domain 2001+ version ranges and the `NNNN_description.up.sql` / `.down.sql` naming format.
-Register domain migrations using `WithDomainMigrations` and the merged filesystem pattern.

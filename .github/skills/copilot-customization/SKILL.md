@@ -1,6 +1,6 @@
 ---
 name: copilot-customization
-description: "Create, update, or delete repo-local customization files for agents, instructions, or skills and maintain catalog discoverability."
+description: "Create, update, or delete repo-local customization files for agents, instructions, or skills."
 argument-hint: "[agent NAME | instruction NN-NN.name | skill NAME]"
 disable-model-invocation: true
 ---
@@ -118,7 +118,7 @@ When to use this skill.
 - [ ] Frontmatter fields valid for the selected file type
 - [ ] `## Key Rules` present where required
 - [ ] Applicable repo-specific standards included where the artifact needs them
-- [ ] Discovery/catalog entries updated or removed in the relevant index files
+- [ ] Update applicable existing index references; do not create a separate skill catalog.
 - [ ] `go run ./cmd/cicd-lint lint-docs` passes
 
 ## References

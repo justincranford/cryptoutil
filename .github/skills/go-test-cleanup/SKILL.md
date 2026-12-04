@@ -39,18 +39,14 @@ Start with `go test -count=1 math` as a standard-library control, then try the a
 
 1. **Keep the work directory.** Add `-work` to the failing command, for example `go test -work -count=1 math`. Go prints `WORK=...` and keeps that directory.
    Record the exit status, then delete only that run's printed directory once any handles are released.
-   Don't use `-work` as an unattended default without a cleanup plan. It does not prevent scanning or cloud submission.
-   For a full Windows test suite where cleanup locks are a concern, use `-work` and record the specific `WORK=` path for cleanup after the run.
+   Don't use `-work` as an unattended default; pair it with a cleanup plan for the retained path.
 2. **Use an isolated environment.** Run inside a VM or container with a matching Go version and keep generated executables on its own filesystem rather than a host bind mount.
    A Linux run can unblock portable checks, but does not validate Windows- or macOS-specific behavior; use the target OS for platform-specific tests.
    If tests need to write repository-local caches, use a disposable writable checkout rather than a read-only source mount.
 3. **Compile and run one package's test binary separately.** Use `go test -c -o <output-file> <package>` with a unique, owned output file. Give the output an `.exe` extension on Windows.
    Run the binary from the package's source directory and pass flags such as `-test.v` directly. Quote dotted flags in PowerShell, for example `'-test.v'`.
    This separates launching the binary from Go's cleanup; delete the output when it is no longer in use. It is not a replacement for a multi-package or coverage run.
-4. **Adjust endpoint protection only for a confirmed scanner conflict.** Keep endpoint protection and real-time protection enabled. If the device owner or administrator approves, scope an exception to generated test artifacts only.
-   If a separate cloud-analysis or automatic-upload feature still handles the binaries, ask the administrator whether it supports a similarly scoped exception; a local build-directory exception does not necessarily cover cloud processing.
-   Only change a separate cloud-analysis feature if policy permits and endpoint protection remains enabled. Otherwise, use the workarounds above.
-   Do not exclude an entire drive or repository, and restore temporary settings after verification.
+4. **Adjust endpoint protection only for a confirmed scanner conflict.** Keep protection enabled. With device-owner or administrator approval, scope any exception to generated test artifacts; ask whether cloud analysis or automatic upload needs a separate exception. Do not exclude an entire drive or repository, and restore temporary settings after verification.
 
 ## Verify the outcome
 

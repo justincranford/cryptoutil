@@ -20,75 +20,78 @@ Benchmarks go in a separate `_bench_test.go` file.
 - `b.ReportAllocs()` for allocation-sensitive code
 - `b.SetBytes(n)` for throughput measurement on crypto operations (AES, HMAC, etc.)
 - Benchmark only the code under test; keep fixture creation, UUID generation, TLS setup, and other harness work outside the timed region unless that work is part of the behavior being measured
-- Run benchmarks: `go test -bench=. -benchmem ./pkg/crypto/...`
 - Compare baseline versus current output using the same package path, benchmark filter, and `-benchmem` settings
 
 ## Template
 
+The examples are schematic: replace every placeholder with the package's real
+setup and operation, and add the imports required by that code.
+
 ```go
 package mypkg_test
 
-import (
-"testing"
-
-googleUuid "github.com/google/uuid"
-mypkg "cryptoutil/internal/path/to/mypkg"
-)
+import "testing"
 
 func BenchmarkOperationName(b *testing.B) {
-// Setup (not timed)
-ctx := context.Background()
-svc := mypkg.NewService()
-b.ReportAllocs()
-b.ResetTimer()
+    // Replace with real setup; keep it outside the timed region.
+    b.ReportAllocs()
+    b.ResetTimer()
 
-for i := 0; i < b.N; i++ {
-_, err := svc.DoOperation(ctx, staticID)
-if err != nil {
-b.Fatal(err)
-}
-}
+    for i := 0; i < b.N; i++ {
+        if err := operationUnderTest(); err != nil {
+            b.Fatal(err)
+        }
+    }
 }
 
-// Throughput benchmark for streaming crypto operations (AES, HMAC)
+// Throughput benchmark for streaming crypto operations (AES, HMAC).
 func BenchmarkAESEncrypt(b *testing.B) {
-const msgSize = 1024
-key := make([]byte, 32)
-plaintext := make([]byte, msgSize)
-b.SetBytes(msgSize) // enables MB/s reporting
-b.ReportAllocs()
-b.ResetTimer()
+    const msgSize = 1024
+    key := make([]byte, 32)
+    plaintext := make([]byte, msgSize)
+    b.SetBytes(msgSize)
+    b.ReportAllocs()
+    b.ResetTimer()
 
-for i := 0; i < b.N; i++ {
-_, _ = encrypt(key, plaintext)
-}
+    for i := 0; i < b.N; i++ {
+        if _, err := encrypt(key, plaintext); err != nil {
+            b.Fatal(err)
+        }
+    }
 }
 
-// Benchmark with per-iteration setup (use StopTimer/StartTimer)
+// Use StopTimer/StartTimer when per-iteration setup is not part of the measurement.
 func BenchmarkWithSetup(b *testing.B) {
-b.ResetTimer()
-for i := 0; i < b.N; i++ {
-b.StopTimer()
-input := prepareInput() // per-iteration setup NOT measured
-b.StartTimer()
-_, _ = processInput(input)
-}
+    b.ResetTimer()
+    for i := 0; i < b.N; i++ {
+        b.StopTimer()
+        input := prepareInput()
+        b.StartTimer()
+        if err := processInput(input); err != nil {
+            b.Fatal(err)
+        }
+    }
 }
 
-// Benchmark table for multiple sizes/algorithms
+// Benchmark table for multiple sizes or algorithms.
 func BenchmarkKeyGen(b *testing.B) {
-cases := []struct{ name string; bits int }{
-{"RSA-2048", 2048},
-{"RSA-4096", 4096},
-}
-for _, tc := range cases {
-b.Run(tc.name, func(b *testing.B) {
-b.ResetTimer()
-for i := 0; i < b.N; i++ {
-_ = generateKey(tc.bits)
-}
-})
-}
+    cases := []struct {
+        name string
+        bits int
+    }{
+        {"RSA-2048", 2048},
+        {"RSA-4096", 4096},
+    }
+    for _, tc := range cases {
+        b.Run(tc.name, func(b *testing.B) {
+            b.ResetTimer()
+            for i := 0; i < b.N; i++ {
+                if _, err := generateKey(tc.bits); err != nil {
+                    b.Fatal(err)
+                }
+            }
+        })
+    }
 }
 ```
 

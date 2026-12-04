@@ -81,9 +81,9 @@ For expensive algorithm variant tests (RSA sizes, ECDSA curves, AES key sizes), 
 
 | Gate | `TestProb` value | Use cases |
 |------|-----------------|-----------|
-| Always | 100 | Base algorithms (RSA-2048, AES-128, P-256) |
-| Quarter | 25 | Important variants (RSA-3072, P-384) |
-| Tenth | 10 | Redundant variants (RSA-4096, P-521) |
+| Always | `1.0` | Base algorithms (RSA-2048, AES-128, P-256) |
+| Quarter | `0.25` | Important variants (RSA-3072, P-384) |
+| Tenth | `0.1` | Redundant variants (RSA-4096, P-521) |
 
 Apply this when coverage analysis reveals uncovered algorithm branches: add the appropriate probability gate rather than testing all variants unconditionally.
 

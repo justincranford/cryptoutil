@@ -1,5 +1,5 @@
 -- Skeleton Template database schema
--- Migration range 2001+: domain-specific (non-template).
+-- Domain migration range: 11001-11999 (skeleton-template).
 CREATE TABLE IF NOT EXISTS template_items (
     id TEXT NOT NULL PRIMARY KEY,
     tenant_id TEXT NOT NULL,
