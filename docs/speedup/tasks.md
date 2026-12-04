@@ -1,11 +1,13 @@
 # Test Speedup — Tasks
 
-**Status**: Phases 2–8 implementation work is complete. Phase 1 measurement gaps and Linux
-verification remain pending. Phase 6 passed shuffled tests in all 29 changed non-E2E Go
+**Status**: Phases 2–8 implementation work is complete, including the Phase 8 regression-test
+follow-up recorded in REPORT.md. CICD linters and `go vet` passed for the changed packages; test
+execution remains pending in an approved isolated environment because endpoint protection
+previously quarantined the Windows `file_size_limits` test binary. Phase 1 measurement gaps and
+Linux verification remain pending. Phase 6 passed shuffled tests in all 29 changed non-E2E Go
 packages; Docker-dependent E2E tests were not run. D2 isolated-fixture exceptions are documented
 in REPORT.md. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
-established overall improvement. The `file_size_limits` test package is unverified on Windows
-because endpoint protection quarantined its generated test binary.
+established overall improvement.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-04
@@ -67,6 +69,13 @@ because endpoint protection quarantined its generated test binary.
   and production password-hasher calls in tests.
 - [x] Detect `StartPostgres(`/`provisionDatabase(` in `no_postgres_in_non_e2e` and narrow its allowlist.
 - [x] Shrink `lint_gotest_test_sleep` exemptions to the remaining intentional case.
+- [x] Refactor `file_size_limits` threshold, exclusion, counting, and injected-error tests; assert
+  exact warning/error output and error identity through per-call seams.
+- [x] Consolidate confirmed duplicate walk/callback failure cases in the related CICD linters.
+- [x] Pass `lint-go`, `lint-go-test`, `lint-fitness`, two-pass `golangci-lint`, `go vet` for all
+  15 changed Go packages, and `git diff --check`.
+- [ ] Run shuffled tests for the changed packages in an approved isolated environment; do not
+  rebuild the quarantined `file_size_limits` Windows test executable.
 
 ## Phase 9: Final Re-measure Against Budget
 

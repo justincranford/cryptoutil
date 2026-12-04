@@ -69,5 +69,12 @@ re-measurement remain pending.
   child process so retained build trees do not exhaust the configured temporary drive.
 - Wrap delegated errors without changing successful `nil` results; `fmt.Errorf("%w", nil)` is not a
   success-preserving wrapper.
+- Build exact threshold fixtures by total physical lines, independently verify their line count,
+  and assert emitted warning/error text rather than only checking the returned error.
+- Inject diagnostic writers per call instead of swapping process-global standard streams; assert
+  sentinel propagation with `errors.Is` for both direct-walk and callback failures.
+- A prior Windows endpoint-protection quarantine still blocks execution of the
+  `file_size_limits` test binary. Use type-checking and static linters meanwhile, and do not retry
+  the quarantined executable on that host.
 
 ## Phase 9: Final Re-measure Against Budget

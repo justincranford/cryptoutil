@@ -1,9 +1,12 @@
 # Test Speedup — Plan
 
-**Status**: Phases 2–8 implementation work is complete. Phase 1 measurement gaps and final Linux
-re-measurement remain pending. Phase 6 passed shuffled tests in all 29 changed
-non-E2E Go packages; Docker-dependent E2E tests were not run. D2 retains isolated SQLite fixtures
-where package-shared state cannot preserve test isolation, as documented in REPORT.md.
+**Status**: Phases 2–8 implementation work is complete, including the Phase 8 regression-test
+follow-up recorded in REPORT.md. CICD linters and `go vet` passed for the changed packages; test
+execution for the affected Windows package remains blocked by the previously quarantined test
+binary. Phase 1 measurement gaps and final Linux re-measurement remain pending. Phase 6 passed
+shuffled tests in all 29 changed non-E2E Go packages; Docker-dependent E2E tests were not run. D2
+retains isolated SQLite fixtures where package-shared state cannot preserve test isolation, as
+documented in REPORT.md.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-04

@@ -298,6 +298,26 @@ New fitness linters to propose:
    per linter package.
 6. Ban production `HashPassword`/`VerifyPassword` calls in tests of services that expose a hasher seam.
 
+#### Phase 8 regression-test follow-up (2026-12-04)
+
+The `file_size_limits` tests now check exact physical-line boundaries (300, 301, 500, and 501),
+prove warning/error report output through an injected writer, cover both generated-file suffixes,
+and verify error identity for counting, traversal, callback, and repository-boundary failures.
+The unused `findProjectRoot` helper and dangling sequential-exemption comment in that test file
+were removed.
+
+The CICD test sweep found equivalent separate walk/callback failure tests in 14 related packages.
+Those cases were parameterized with `errors.Is` assertions where the production path wraps the
+injected error. Other package-local project-root helpers were not removed without confirming they
+were unused. No process-global standard-stream replacement was added.
+
+**Validation**: `lint-go-test`, `lint-fitness`, `lint-go`, documentation/text linters,
+`go vet -work` for all 15 changed Go packages, both `golangci-lint` passes
+(`--fix --new-from-rev=HEAD~1` followed by verification without `--fix`), and
+`git diff --check` passed. The Windows test suite was not run because the `file_size_limits` test
+executable was previously quarantined by endpoint protection. Test execution remains pending in
+an approved isolated environment.
+
 ## 5. Budget Recommendation
 
 - **Platform of record**: Linux CI (`ci-test`), as in the existing testing instructions: <15s per
