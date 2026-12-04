@@ -278,11 +278,11 @@ VS Code Copilot supports exactly 3 customization file types:
 |------|---------|---------|----------|
 | **Instructions** | `.github/instructions/*.instructions.md` | Always loaded automatically | Passive context, standards, constraints |
 | **Agents (Copilot)** | `.github/agents/*.agent.md` | `/agent-name` invocation | Complex multi-step autonomous tasks — Copilot canonical with explicit `tools:` whitelist |
-| **Skills** | `.github/skills/NAME/SKILL.md` | `/skill-name` slash command or auto-loaded | On-demand templates, code generation, analysis |
+| **Skills** | `.github/skills/NAME/SKILL.md` | `/skill-name` slash command, or auto-loaded unless `disable-model-invocation: true` | On-demand templates, code generation, analysis |
 
 **Copilot Agent Configuration**: `.github/agents/*.agent.md` files define Copilot agents. The `tools:` field is a whitelist; `handoffs:` and `skills:` provide optional Copilot-specific behavior. Use `/copilot-customization` to create, update, or delete agents, instructions, and skills.
 
-See [Section 2.1.5 Copilot Skills](#215-copilot-skills) for skill catalogue and `.github/skills/` organization.
+See [Section 2.1.5 Copilot Skills](#215-copilot-skills) for `.github/skills/` organization.
 
 **`.github/` Top-Level Files**:
 
@@ -344,7 +344,7 @@ See [06-02.agent-format.instructions.md](../.github/instructions/06-02.agent-for
 
 #### 2.1.5 Copilot Skills
 
-The [skill catalog](../.github/skills/README.md) lists the authoritative skill files. Use the [customization skill](../.github/skills/copilot-customization/SKILL.md) to maintain them.
+Skills live in [.github/skills/](../.github/skills/); Copilot discovers them from each `SKILL.md` frontmatter, so no separate catalog is maintained. Use the [customization skill](../.github/skills/copilot-customization/SKILL.md) to maintain them.
 
 #### 2.1.6 Agent Tool Discovery
 
@@ -5260,7 +5260,7 @@ This requirement also applies to credential variables in service `env_file` file
 
 ### Documentation Ownership
 
-This handbook is authoritative for architecture and engineering policy. [Instruction files](../.github/copilot-instructions.md), [skills](../.github/skills/README.md), and [agents](../.github/agents/) own their complementary guidance. Maintain each fact in its appropriate owner and link to it from the handbook rather than copying it.
+This handbook is authoritative for architecture and engineering policy. [Instruction files](../.github/copilot-instructions.md), [skills](../.github/skills/), and [agents](../.github/agents/) own their complementary guidance. Maintain each fact in its appropriate owner and link to it from the handbook rather than copying it.
 
 When changing headings, update affected links and verify the remaining documentation checks with `go run ./cmd/cicd-lint lint-docs`.
 

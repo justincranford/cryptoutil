@@ -17,8 +17,6 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-const skillsReadme = ".github/skills/README.md"
-
 var nullByte byte
 
 var policyDirectories = []string{
@@ -94,7 +92,6 @@ func collectPolicyFilesWithOperations(rootDir string, operations fileOperations)
 	files := []string{
 		filepath.Join(rootDir, cryptoutilSharedMagic.CICDDocsHandbookPath),
 		filepath.Join(rootDir, cryptoutilSharedMagic.CICDCopilotInstructionsFile),
-		filepath.Join(rootDir, skillsReadme),
 	}
 
 	for _, relativeDir := range policyDirectories {

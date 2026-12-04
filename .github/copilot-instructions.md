@@ -27,25 +27,7 @@
 
 The engineering handbook owns project architecture and engineering policy. Instruction, skill, and agent files own their respective guidance and complement the handbook without duplicating it.
 
-## Available Skills
-
-Use `/skill-name` in chat to invoke a skill, or Copilot auto-loads when relevant.
-See [.github/skills/README.md](.github/skills/README.md) for the full catalogue.
-
-| Skill | When to Use |
-|-------|-------------|
-| `/test-table-driven` | Writing or reviewing Go tests |
-| `/test-fuzz-gen` | Adding fuzz coverage for parsers or crypto inputs |
-| `/test-benchmark-gen` | Adding performance benchmarks (mandatory for crypto) |
-| `/go-test-cleanup` | Diagnosing Go test cleanup failures after tests pass |
-| `/coverage-analysis` | Identifying coverage gaps after `go test -coverprofile` |
-| `/migration-create` | Adding database schema changes |
-| `/fips-audit` | Auditing Go code for FIPS 140-3 compliance |
-| `/openapi-codegen` | Creating or extending service APIs |
-| `/copilot-customization` | Creating, updating, or deleting repo-local agents, instructions, or skills, including Copilot agent tool allowlist maintenance |
-| `/new-service` | Creating a new service from skeleton-template |
-| `/psid-template-sync` | Updating stable PS-ID template-instantiated files and keeping all 7 services exact-match lint clean |
-| `/fitness-function-gen` | Creating a new architecture fitness function (linter) |
+Skills live in `.github/skills/NAME/SKILL.md`; Copilot discovers them from frontmatter.
 
 ## Instruction Files Reference
 
