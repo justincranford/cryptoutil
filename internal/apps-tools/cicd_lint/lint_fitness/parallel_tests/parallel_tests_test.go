@@ -226,32 +226,42 @@ func TestTestingTParameter(t *testing.T) {
 	require.Empty(t, testingTParameter(&ast.FuncDecl{Type: &ast.FuncType{}}))
 }
 
-func TestCheckWalkError(t *testing.T) {
+func TestCheckWalkErrors(t *testing.T) {
 	t.Parallel()
 
-	err := checkWithWalkDir(
-		cryptoutilCmdCicdCommon.NewLogger("test-parallel-tests"),
-		func(_ string, _ fs.WalkDirFunc) error {
-			return errors.New("injected walk failure")
+	walkError := errors.New("injected walk failure")
+	callbackError := errors.New("injected callback failure")
+	tests := []struct {
+		name    string
+		walkFn  func(string, fs.WalkDirFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(_ string, _ fs.WalkDirFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
 		},
-	)
-
-	require.ErrorContains(t, err, "walking test files")
-	require.ErrorContains(t, err, "injected walk failure")
-}
-
-func TestCheckWalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	err := checkWithWalkDir(
-		cryptoutilCmdCicdCommon.NewLogger("test-parallel-tests"),
-		func(root string, walkFn fs.WalkDirFunc) error {
-			return walkFn(root, nil, errors.New("injected callback failure"))
+		{
+			name: "callback failure",
+			walkFn: func(root string, walkFn fs.WalkDirFunc) error {
+				return walkFn(root, nil, callbackError)
+			},
+			wantErr: callbackError,
 		},
-	)
+	}
 
-	require.ErrorContains(t, err, "walking test files")
-	require.ErrorContains(t, err, "injected callback failure")
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := checkWithWalkDir(cryptoutilCmdCicdCommon.NewLogger("test-parallel-tests"), tc.walkFn)
+
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, "walking test files")
+		})
+	}
 }
 
 func findProjectRoot() (string, error) {

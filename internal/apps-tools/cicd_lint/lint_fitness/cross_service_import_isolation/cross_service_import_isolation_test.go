@@ -294,34 +294,44 @@ func TestCheckInDir_SkeletonProduct_Skipped(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	stubWalkFn := func(_ string, _ filepath.WalkFunc) error {
-		return fmt.Errorf("injected walk error")
+	walkError := fmt.Errorf("injected walk error")
+	callbackError := fmt.Errorf("injected callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, filepath.WalkFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, filepath.WalkFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, fn filepath.WalkFunc) error {
+				return fn("bad/path", nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
 	}
 
-	tmp := t.TempDir()
-	mkServiceDir(t, tmp, cryptoutilSharedMagic.OTLPServiceSMKMS)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	err := checkInDir(newTestLogger(), tmp, stubWalkFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "failed to scan service")
-}
+			tmp := t.TempDir()
+			mkServiceDir(t, tmp, cryptoutilSharedMagic.OTLPServiceSMKMS)
 
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	stubWalkFn := func(_ string, fn filepath.WalkFunc) error {
-		return fn("bad/path", nil, fmt.Errorf("injected callback error"))
+			err := checkInDir(newTestLogger(), tmp, tc.walkFn)
+			require.ErrorContains(t, err, "failed to scan service")
+			require.ErrorIs(t, err, tc.wantErr)
+		})
 	}
-
-	tmp := t.TempDir()
-	mkServiceDir(t, tmp, cryptoutilSharedMagic.OTLPServiceSMKMS)
-
-	err := checkInDir(newTestLogger(), tmp, stubWalkFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "failed to scan service")
 }
 
 func findProjectRoot() (string, error) {

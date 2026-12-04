@@ -270,29 +270,39 @@ func TestCheckInDir_Violations(t *testing.T) {
 	}
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	stubWalkFn := func(_ string, _ filepath.WalkFunc) error {
-		return fmt.Errorf("injected walk error")
+	walkError := fmt.Errorf("injected walk error")
+	callbackError := fmt.Errorf("injected callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, filepath.WalkFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, filepath.WalkFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, walkFn filepath.WalkFunc) error {
+				return walkFn("injected.go", nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
 	}
 
-	logger := newLogger(t)
-	err := lintGoFunctionVarRedeclaration.CheckInDir(logger, ".", stubWalkFn)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "directory walk failed")
-}
-
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	stubWalkFn := func(_ string, walkFn filepath.WalkFunc) error {
-		return walkFn("injected.go", nil, fmt.Errorf("injected callback error"))
+			err := lintGoFunctionVarRedeclaration.CheckInDir(newLogger(t), ".", tc.walkFn)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, "directory walk failed")
+		})
 	}
-
-	err := lintGoFunctionVarRedeclaration.CheckInDir(newLogger(t), ".", stubWalkFn)
-
-	require.ErrorContains(t, err, "directory walk failed")
-	require.ErrorContains(t, err, "injected callback error")
 }

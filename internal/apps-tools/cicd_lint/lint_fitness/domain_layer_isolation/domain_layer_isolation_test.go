@@ -255,18 +255,6 @@ func TestScanDomainFile_NonexistentFile_Error(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
-	t.Parallel()
-
-	stubWalkFn := func(_ string, _ filepath.WalkFunc) error {
-		return fmt.Errorf("injected walk error")
-	}
-
-	err := checkInDir(newTestLogger(), t.TempDir(), stubWalkFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "filesystem walk failed")
-}
-
 func TestCheckInDir_AbsolutePathError(t *testing.T) {
 	t.Parallel()
 
@@ -291,16 +279,41 @@ func TestCheckInDir_DomainFileScannerError(t *testing.T) {
 	require.ErrorContains(t, err, "token too long")
 }
 
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	stubWalkFn := func(_ string, fn filepath.WalkFunc) error {
-		return fn("bad/path", nil, fmt.Errorf("injected callback error"))
+	walkError := fmt.Errorf("injected walk error")
+	callbackError := fmt.Errorf("injected callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, filepath.WalkFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, filepath.WalkFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, fn filepath.WalkFunc) error {
+				return fn("bad/path", nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
 	}
 
-	err := checkInDir(newTestLogger(), t.TempDir(), stubWalkFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "filesystem walk failed")
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := checkInDir(newTestLogger(), t.TempDir(), tc.walkFn)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, "filesystem walk failed")
+		})
+	}
 }
 
 func findProjectRoot() (string, error) {

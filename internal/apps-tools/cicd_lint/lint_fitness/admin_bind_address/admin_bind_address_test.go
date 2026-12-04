@@ -160,24 +160,41 @@ func TestCheckInDir_GitDir_Skipped(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	err := CheckInDir(newTestLogger(), t.TempDir(), func(_ string, _ filepath.WalkFunc) error {
-		return fmt.Errorf("injected walk error")
-	}, os.Open)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "filesystem walk failed")
-}
+	walkError := fmt.Errorf("injected walk error")
+	callbackError := fmt.Errorf("injected callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, filepath.WalkFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, filepath.WalkFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, fn filepath.WalkFunc) error {
+				return fn("bad/path", nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
+	}
 
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	err := CheckInDir(newTestLogger(), t.TempDir(), func(_ string, fn filepath.WalkFunc) error {
-		return fn("bad/path", nil, fmt.Errorf("injected callback error"))
-	}, os.Open)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "filesystem walk failed")
+			err := CheckInDir(newTestLogger(), t.TempDir(), tc.walkFn, os.Open)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, "filesystem walk failed")
+		})
+	}
 }
 
 func TestCheckInDir_ScanOpenError(t *testing.T) {

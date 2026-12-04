@@ -207,36 +207,47 @@ func TestFindViolationsInDir_StatError(t *testing.T) {
 	require.Contains(t, err.Error(), "injected stat error")
 }
 
-func TestFindViolationsInDir_WalkError(t *testing.T) {
+func TestFindViolationsInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	tmp := t.TempDir()
-	violations, err := lintFitnessConfigsEmptyDir.FindViolationsInDir(
-		tmp,
-		func(_ string) (os.FileInfo, error) { return os.Stat(tmp) },
-		func(_ string, _ fs.WalkDirFunc) error { return errors.New("injected walk error") },
-		os.ReadDir,
-	)
-	require.Error(t, err)
-	require.Nil(t, violations)
-	require.Contains(t, err.Error(), "injected walk error")
-}
-
-func TestFindViolationsInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	tmp := t.TempDir()
-	violations, err := lintFitnessConfigsEmptyDir.FindViolationsInDir(
-		tmp,
-		func(_ string) (os.FileInfo, error) { return os.Stat(tmp) },
-		func(root string, fn fs.WalkDirFunc) error {
-			return fn(root, nil, errors.New("injected walkdir callback error"))
+	walkError := errors.New("injected walk error")
+	callbackError := errors.New("injected walkdir callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, fs.WalkDirFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, fs.WalkDirFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
 		},
-		os.ReadDir,
-	)
-	require.Error(t, err)
-	require.Nil(t, violations)
-	require.Contains(t, err.Error(), "injected walkdir callback error")
+		{
+			name: "walk callback failure",
+			walkFn: func(root string, fn fs.WalkDirFunc) error {
+				return fn(root, nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			tmp := t.TempDir()
+			violations, err := lintFitnessConfigsEmptyDir.FindViolationsInDir(
+				tmp,
+				func(_ string) (os.FileInfo, error) { return os.Stat(tmp) },
+				tc.walkFn,
+				os.ReadDir,
+			)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Nil(t, violations)
+		})
+	}
 }
 
 func TestFindViolationsInDir_ReadDirError(t *testing.T) {

@@ -359,36 +359,43 @@ func TestCheckInDir_ManifestError(t *testing.T) {
 	require.Contains(t, err.Error(), "test-file-suffix-structure")
 }
 
-func TestCheckInDir_WalkDirError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	stubWalkDirFn := func(_ string, _ fs.WalkDirFunc) error {
-		return fmt.Errorf("simulated walk error")
+	walkError := fmt.Errorf("simulated walk error")
+	callbackError := fmt.Errorf("simulated callback error")
+	tests := []struct {
+		name   string
+		walkFn func(string, fs.WalkDirFunc) error
+		err    error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, fs.WalkDirFunc) error {
+				return walkError
+			},
+			err: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(root string, fn fs.WalkDirFunc) error {
+				return fn(root, nil, callbackError)
+			},
+			err: callbackError,
+		},
 	}
 
-	rootDir := buildSuffixRoot(t)
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err := checkInDir(logger, rootDir, os.ReadFile, stubWalkDirFn)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "simulated walk error")
-}
+			rootDir := buildSuffixRoot(t)
+			logger := cryptoutilCmdCicdCommon.NewLogger("test")
+			err := checkInDir(logger, rootDir, os.ReadFile, tc.walkFn)
 
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	callbackErr := fmt.Errorf("simulated callback error")
-	stubWalkDirFn := func(root string, fn fs.WalkDirFunc) error {
-		// Invoke the walker callback with an error to trigger the walkFileErr != nil branch.
-		return fn(root, nil, callbackErr)
+			require.ErrorIs(t, err, tc.err)
+		})
 	}
-
-	rootDir := buildSuffixRoot(t)
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	err := checkInDir(logger, rootDir, os.ReadFile, stubWalkDirFn)
-
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "simulated callback error")
 }
 
 // -----------------------------------------------------------------------

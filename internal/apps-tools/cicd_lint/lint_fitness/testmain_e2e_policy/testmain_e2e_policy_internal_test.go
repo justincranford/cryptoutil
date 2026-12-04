@@ -86,39 +86,43 @@ func TestFindViolationsWithReader_InvalidRootPath(t *testing.T) {
 	}
 }
 
-func TestFindViolationsWithDeps_WalkFnError(t *testing.T) {
+func TestFindViolationsWithDeps_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	tempDir := t.TempDir()
-	requireNoError(t, os.MkdirAll(filepath.Join(tempDir, "internal", "apps"), cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
-
-	violations, err := findViolationsWithDeps(tempDir, os.ReadFile, func(string, fs.WalkDirFunc) error {
-		return errors.New("injected walk failure")
-	})
-	if violations != nil {
-		t.Fatal("violations must be nil on walk function failure")
+	walkError := errors.New("injected walk failure")
+	callbackError := errors.New("injected callback failure")
+	tests := []struct {
+		name   string
+		walkFn func(string, fs.WalkDirFunc) error
+		err    error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, fs.WalkDirFunc) error {
+				return walkError
+			},
+			err: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(root string, walkFn fs.WalkDirFunc) error {
+				return walkFn(filepath.Join(root, "node"), nil, callbackError)
+			},
+			err: callbackError,
+		},
 	}
 
-	if err == nil {
-		t.Fatal("expected walk function failure")
-	}
-}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestFindViolationsWithDeps_WalkCallbackError(t *testing.T) {
-	t.Parallel()
+			tempDir := t.TempDir()
+			requireNoError(t, os.MkdirAll(filepath.Join(tempDir, "internal", "apps"), cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupReadExecute))
 
-	tempDir := t.TempDir()
-	requireNoError(t, os.MkdirAll(filepath.Join(tempDir, "internal", "apps"), cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
-
-	violations, err := findViolationsWithDeps(tempDir, os.ReadFile, func(_ string, walkFn fs.WalkDirFunc) error {
-		return walkFn(filepath.Join(tempDir, "internal", "apps", "node"), nil, errors.New("injected callback failure"))
-	})
-	if violations != nil {
-		t.Fatal("violations must be nil on walk callback failure")
-	}
-
-	if err == nil {
-		t.Fatal("expected walk callback failure")
+			violations, err := findViolationsWithDeps(tempDir, os.ReadFile, tc.walkFn)
+			require.Nil(t, violations)
+			require.ErrorIs(t, err, tc.err)
+		})
 	}
 }
 

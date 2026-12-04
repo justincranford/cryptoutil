@@ -382,28 +382,41 @@ func TestCheckInDir_EmptyDir_Passes(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	stubWalkDirFn := func(_ string, _ fs.WalkDirFunc) error {
-		return errors.New("simulated walk error")
+	walkError := errors.New("simulated walk error")
+	callbackError := errors.New("simulated callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, fs.WalkDirFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, fs.WalkDirFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, fn fs.WalkDirFunc) error {
+				return fn("fake.go", nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
 	}
 
-	err := checkInDir(newTestLogger(), ".", stubWalkDirFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "walking directory tree")
-}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	stubWalkDirFn := func(_ string, fn fs.WalkDirFunc) error {
-		return fn("fake.go", nil, errors.New("simulated callback error"))
+			err := checkInDir(newTestLogger(), ".", tc.walkFn)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, "walking directory tree")
+		})
 	}
-
-	err := checkInDir(newTestLogger(), ".", stubWalkDirFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "walking directory tree")
 }
 
 func TestCheckInDir_FileReadError(t *testing.T) {
@@ -450,7 +463,6 @@ func findProjectRoot() (string, error) {
 		dir = parent
 	}
 }
-
 
 // TestCheck_DirectCall verifies that Check() delegates to CheckInDir correctly.
 func TestCheck_DirectCall(t *testing.T) {

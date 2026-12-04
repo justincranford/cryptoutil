@@ -35,7 +35,6 @@ func findProjectRoot() (string, error) {
 	}
 }
 
-
 func TestCheckInDir_ReturnsMissingAppsDirectory(t *testing.T) {
 	t.Parallel()
 
@@ -295,14 +294,16 @@ func TestCheckInDir_MultiplePackages(t *testing.T) {
 	require.Contains(t, err.Error(), "prod2")
 }
 
-
 func TestCheckInDir_OperationPaths(t *testing.T) {
 	t.Parallel()
 
+	walkError := fmt.Errorf("injected walk error")
+	callbackError := fmt.Errorf("injected callback error")
 	tests := []struct {
-		name    string
-		setup   func(*testing.T, *testPresenceOperations, string)
-		wantErr string
+		name      string
+		setup     func(*testing.T, *testPresenceOperations, string)
+		wantErr   string
+		wantErrIs error
 	}{
 		{
 			name: "empty apps directory succeeds",
@@ -320,10 +321,11 @@ func TestCheckInDir_OperationPaths(t *testing.T) {
 			name: "walk error is reported",
 			setup: func(_ *testing.T, operations *testPresenceOperations, _ string) {
 				operations.walkFn = func(string, filepath.WalkFunc) error {
-					return fmt.Errorf("injected walk error")
+					return walkError
 				}
 			},
-			wantErr: testFailedToWalkAppsErrorMessage,
+			wantErr:   testFailedToWalkAppsErrorMessage,
+			wantErrIs: walkError,
 		},
 		{
 			name: "walk callback error is reported",
@@ -334,10 +336,11 @@ func TestCheckInDir_OperationPaths(t *testing.T) {
 						return err
 					}
 
-					return walkFn(root, info, fmt.Errorf("injected callback error"))
+					return walkFn(root, info, callbackError)
 				}
 			},
-			wantErr: testFailedToWalkAppsErrorMessage,
+			wantErr:   testFailedToWalkAppsErrorMessage,
+			wantErrIs: callbackError,
 		},
 		{
 			name: "read directory error is reported",
@@ -395,6 +398,10 @@ func TestCheckInDir_OperationPaths(t *testing.T) {
 			err := checkInDirWithOperations(cryptoutilCmdCicdCommon.NewLogger("test"), rootDir, operations)
 			if tc.wantErr != "" {
 				require.ErrorContains(t, err, tc.wantErr)
+
+				if tc.wantErrIs != nil {
+					require.ErrorIs(t, err, tc.wantErrIs)
+				}
 
 				return
 			}

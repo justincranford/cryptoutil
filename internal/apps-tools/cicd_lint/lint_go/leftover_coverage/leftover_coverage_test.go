@@ -182,35 +182,36 @@ func TestCheckInDir_ExceptionMatchesParentDir(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger(t.Name())
-	errWalk := func(_ string, _ filepath.WalkFunc) error {
-		return os.ErrPermission
+	tests := []struct {
+		name   string
+		walkFn func(string, filepath.WalkFunc) error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, filepath.WalkFunc) error {
+				return os.ErrPermission
+			},
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, walkFn filepath.WalkFunc) error {
+				return walkFn("injected_test.go", nil, os.ErrPermission)
+			},
+		},
 	}
 
-	err := leftoverCoverage.CheckInDir(logger, ".", errWalk)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "directory walk failed")
-}
-
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
-
-	errWalk := func(_ string, walkFn filepath.WalkFunc) error {
-		return walkFn("injected_test.go", nil, os.ErrPermission)
+			err := leftoverCoverage.CheckInDir(cryptoutilCmdCicdCommon.NewLogger(t.Name()), ".", tc.walkFn)
+			require.ErrorContains(t, err, "directory walk failed")
+			require.ErrorIs(t, err, os.ErrPermission)
+		})
 	}
-
-	err := leftoverCoverage.CheckInDir(
-		cryptoutilCmdCicdCommon.NewLogger(t.Name()),
-		".",
-		errWalk,
-	)
-
-	require.ErrorContains(t, err, "directory walk failed")
-	require.ErrorIs(t, err, os.ErrPermission)
 }
 
 // writeFile creates a file with given name and content in dir.

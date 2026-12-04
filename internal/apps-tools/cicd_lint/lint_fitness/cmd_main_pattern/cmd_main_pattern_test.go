@@ -226,41 +226,45 @@ println("bad pattern")
 	require.Contains(t, err.Error(), "cmd/ main() pattern violations")
 }
 
-func TestCheckInDir_WalkError(t *testing.T) {
+func TestCheckInDir_WalkErrors(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	tmpDir := t.TempDir()
-
-	// Create cmd/ so the stat check passes.
-	cmdDir := filepath.Join(tmpDir, "cmd")
-	require.NoError(t, os.MkdirAll(cmdDir, cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
-
-	stubWalkFn := func(_ string, _ filepath.WalkFunc) error {
-		return fmt.Errorf("injected walk error")
+	walkError := fmt.Errorf("injected walk error")
+	callbackError := fmt.Errorf("injected callback error")
+	tests := []struct {
+		name    string
+		walkFn  func(string, filepath.WalkFunc) error
+		wantErr error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, filepath.WalkFunc) error {
+				return walkError
+			},
+			wantErr: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(root string, callback filepath.WalkFunc) error {
+				return callback(filepath.Join(root, "unreadable"), nil, callbackError)
+			},
+			wantErr: callbackError,
+		},
 	}
 
-	err := checkInDir(logger, tmpDir, stubWalkFn)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "failed to walk cmd directory")
-}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestCheckInDir_WalkCallbackError(t *testing.T) {
-	t.Parallel()
+			root := t.TempDir()
+			cmdDir := filepath.Join(root, "cmd")
+			require.NoError(t, os.MkdirAll(cmdDir, cryptoutilSharedMagic.CICDTempDirPermissions))
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-walk-callback-error")
-	root := t.TempDir()
-	cmdDir := filepath.Join(root, "cmd")
-	require.NoError(t, os.MkdirAll(cmdDir, cryptoutilSharedMagic.CICDTempDirPermissions))
-
-	injectedErr := fmt.Errorf("injected callback error")
-	walkFn := func(_ string, callback filepath.WalkFunc) error {
-		return callback(filepath.Join(cmdDir, "unreadable"), nil, injectedErr)
+			err := checkInDir(cryptoutilCmdCicdCommon.NewLogger("test"), root, tc.walkFn)
+			require.ErrorIs(t, err, tc.wantErr)
+			require.ErrorContains(t, err, "failed to walk cmd directory")
+		})
 	}
-
-	err := checkInDir(logger, root, walkFn)
-	require.ErrorIs(t, err, injectedErr)
-	require.Contains(t, err.Error(), "failed to walk cmd directory")
 }
 
 func TestCheckInDir_IgnoresNonMainFiles(t *testing.T) {

@@ -243,39 +243,45 @@ func (f *fakeDirEntry) IsDir() bool                { return f.isDir }
 func (f *fakeDirEntry) Type() fs.FileMode          { return 0 }
 func (f *fakeDirEntry) Info() (fs.FileInfo, error) { return nil, nil }
 
-// TestLoadTemplatesDirFn_WalkCallbackError exercises the path where the WalkDirFunc
-// receives a non-nil error argument from the OS (e.g., permission denied on a dir entry).
-func TestLoadTemplatesDirFn_WalkCallbackError(t *testing.T) {
+func TestLoadTemplatesDirFn_WalkErrors(t *testing.T) {
 	t.Parallel()
 
 	tmpDir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(tmpDir, cryptoutilSharedMagic.CICDTemplatesRelPath), cryptoutilSharedMagic.CICDTempDirPermissions))
+	templatesDir := filepath.Join(tmpDir, cryptoutilSharedMagic.CICDTemplatesRelPath)
+	require.NoError(t, os.MkdirAll(templatesDir, cryptoutilSharedMagic.CICDTempDirPermissions))
 
-	injectedErr := errors.New("permission denied")
+	walkError := errors.New("walk failed")
+	callbackError := errors.New("permission denied")
+	tests := []struct {
+		name   string
+		walkFn func(string, fs.WalkDirFunc) error
+		err    error
+	}{
+		{
+			name: "walk failure",
+			walkFn: func(string, fs.WalkDirFunc) error {
+				return walkError
+			},
+			err: walkError,
+		},
+		{
+			name: "walk callback failure",
+			walkFn: func(_ string, fn fs.WalkDirFunc) error {
+				return fn(templatesDir, &fakeDirEntry{name: "locked-dir", isDir: true}, callbackError)
+			},
+			err: callbackError,
+		},
+	}
 
-	_, err := loadTemplatesDirFn(tmpDir, func(_ string, fn fs.WalkDirFunc) error {
-		// Simulate the OS passing a non-nil err to the WalkDirFunc callback.
-		return fn(tmpDir, &fakeDirEntry{name: "locked-dir", isDir: true}, injectedErr)
-	})
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "walk templates directory")
-}
-
-// TestLoadTemplatesDirFn_WalkError exercises the outer walk error path where
-// filepath.WalkDir itself returns an error (not via the callback).
-func TestLoadTemplatesDirFn_WalkError(t *testing.T) {
-	t.Parallel()
-
-	tmpDir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(tmpDir, cryptoutilSharedMagic.CICDTemplatesRelPath), cryptoutilSharedMagic.CICDTempDirPermissions))
-
-	_, err := loadTemplatesDirFn(tmpDir, func(_ string, _ fs.WalkDirFunc) error {
-		return errors.New("walk failed")
-	})
-
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "walk templates directory")
+			_, err := loadTemplatesDirFn(tmpDir, tc.walkFn)
+			require.ErrorIs(t, err, tc.err)
+			require.ErrorContains(t, err, "walk templates directory")
+		})
+	}
 }
 
 // TestLoadTemplatesDirFn_ReadFileError exercises the os.ReadFile error path.
