@@ -17,6 +17,7 @@ import (
 	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 
 	fiber "github.com/gofiber/fiber/v2"
 	googleUuid "github.com/google/uuid"
@@ -277,6 +278,7 @@ func TestGetProfile(t *testing.T) {
 
 func TestGetKeyInfoWithRSA4096(t *testing.T) {
 	t.Parallel()
+	cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbTenth)
 
 	// Test RSA 4096 key.
 	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSA4096KeySize)

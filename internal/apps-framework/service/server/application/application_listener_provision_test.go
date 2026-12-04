@@ -81,7 +81,7 @@ func TestProvisionDatabase_ErrorPaths(t *testing.T) {
 
 			defer basic.Shutdown()
 
-			db, cleanup, err := provisionDatabase(ctx, basic, settings)
+			db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 			if cleanup != nil {
 				defer cleanup()
 			}

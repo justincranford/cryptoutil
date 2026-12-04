@@ -240,7 +240,7 @@ func TestProvisionDatabase_UnsupportedScheme(t *testing.T) {
 
 	defer basic.Shutdown()
 
-	db, cleanup, err := provisionDatabase(ctx, basic, settings)
+	db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 	require.Error(t, err)
 	require.Nil(t, db)
 	require.Nil(t, cleanup)
@@ -277,7 +277,7 @@ func TestProvisionDatabase_SQLiteFileURL(t *testing.T) {
 
 	defer basic.Shutdown()
 
-	db, cleanup, err := provisionDatabase(ctx, basic, settings)
+	db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 	require.NoError(t, err)
 	require.NotNil(t, db)
 
@@ -311,7 +311,7 @@ func TestProvisionDatabase_SQLiteSchemePrefixURL(t *testing.T) {
 
 	defer basic.Shutdown()
 
-	db, cleanup, err := provisionDatabase(ctx, basic, settings)
+	db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 	require.NoError(t, err)
 	require.NotNil(t, db)
 
@@ -468,6 +468,7 @@ func TestProvisionDatabase_PostgreSQLContainerPolicy(t *testing.T) {
 
 	basic, err := StartBasic(ctx, basicSettings)
 	require.NoError(t, err)
+
 	defer basic.Shutdown()
 
 	tests := []struct {

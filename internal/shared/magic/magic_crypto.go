@@ -48,6 +48,7 @@ const (
 	SHA_224 = "SHA-224"
 
 	// RSAKeySize2048 is the RSA 2048-bit key size constant.
+	RSAKeySize1024 = 1024
 	RSAKeySize2048 = 2048
 	// RSAKeySize3072 is the RSA 3072-bit key size constant.
 	RSAKeySize3072 = 3072

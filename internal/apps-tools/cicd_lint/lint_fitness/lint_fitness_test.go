@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
@@ -41,6 +42,23 @@ func findProjectRoot() (string, error) {
 
 		dir = parent
 	}
+}
+
+func removeGoWorkDir(output []byte) error {
+	for _, line := range strings.Split(string(output), "\n") {
+		if !strings.HasPrefix(line, "WORK=") {
+			continue
+		}
+
+		workDir := strings.TrimSpace(strings.TrimPrefix(line, "WORK="))
+		if !filepath.IsAbs(workDir) || !strings.HasPrefix(filepath.Base(workDir), "go-build") {
+			return fmt.Errorf("unexpected Go work directory %q", workDir)
+		}
+
+		return os.RemoveAll(workDir)
+	}
+
+	return fmt.Errorf("Go command did not report its retained work directory")
 }
 
 // TestLint_ErrorPropagation verifies that Lint aggregates and returns errors from failing linters.
@@ -94,5 +112,6 @@ func TestLint_Integration(t *testing.T) {
 	cmd := exec.Command("go", cryptoutilSharedMagic.WorkflowSubCmdRun, "-work", "./cmd/cicd-lint", "lint-fitness")
 	cmd.Dir = projectRoot
 	output, err := cmd.CombinedOutput()
+	require.NoError(t, removeGoWorkDir(output))
 	require.NoError(t, err, "Project should pass all architecture fitness checks: %s", output)
 }

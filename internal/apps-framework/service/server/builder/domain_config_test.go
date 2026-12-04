@@ -7,7 +7,6 @@ import (
 	"errors"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	cryptoutilAppsFrameworkServiceServer "cryptoutil/internal/apps-framework/service/server"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -39,7 +38,7 @@ func TestDomainConfig_Build_NilSettings(t *testing.T) {
 func TestDomainConfig_Build_NilDomain(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	resources, err := Build(ctx, getMinimalSettings(), nil)
@@ -55,7 +54,7 @@ func TestDomainConfig_Build_NilDomain(t *testing.T) {
 func TestDomainConfig_Build_WithMigrations(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	domainFS := fstest.MapFS{
@@ -81,7 +80,7 @@ func TestDomainConfig_Build_WithMigrations(t *testing.T) {
 func TestDomainConfig_Build_MigrationPreflightRunsBeforeMigrations(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	preflightErr := errors.New("preflight rejected migration")
@@ -118,7 +117,7 @@ func TestDomainConfig_Build_MigrationPreflightRunsBeforeMigrations(t *testing.T)
 func TestDomainConfig_Build_WithRouteRegistration(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	routeRegistered := false
@@ -141,7 +140,7 @@ func TestDomainConfig_Build_WithRouteRegistration(t *testing.T) {
 func TestDomainConfig_Build_Error(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	settings := getMinimalSettings()

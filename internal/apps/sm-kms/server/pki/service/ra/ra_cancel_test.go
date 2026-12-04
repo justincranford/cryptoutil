@@ -374,7 +374,7 @@ func TestRAService_ValidateKeyStrength_RSA(t *testing.T) {
 	require.Equal(t, "key_strength", result.CheckName)
 
 	// Invalid RSA 1024-bit key (below minimum).
-	rsaKey1024, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultLogsBatchSize) //nolint:gosec // G403: intentionally weak RSA key to test minimum size rejection
+	rsaKey1024, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize1024) //nolint:gosec // G403: intentionally weak RSA key to test minimum size rejection
 	require.NoError(t, err)
 
 	result = svc.validateKeyStrength(&rsaKey1024.PublicKey, timestamp)

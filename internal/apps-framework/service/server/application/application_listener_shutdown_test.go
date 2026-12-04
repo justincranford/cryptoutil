@@ -105,7 +105,7 @@ func TestProvisionDatabase_SQLiteVariations(t *testing.T) {
 
 			defer basic.Shutdown()
 
-			db, cleanup, err := provisionDatabase(ctx, basic, settings)
+			db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 			if cleanup != nil {
 				defer cleanup()
 			}
@@ -345,7 +345,7 @@ func TestProvisionDatabase_PostgreSQLContainerModes(t *testing.T) {
 
 			defer basic.Shutdown()
 
-			db, cleanup, err := provisionDatabase(ctx, basic, settings)
+			db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 			if cleanup != nil {
 				defer cleanup()
 			}
@@ -411,7 +411,7 @@ func TestMaskPasswordVariations(t *testing.T) {
 				defer basic.Shutdown()
 
 				// Try to provision - this will call maskPassword internally.
-				db, cleanup, dbErr := provisionDatabase(ctx, basic, settings)
+				db, cleanup, dbErr := provisionDatabaseForTest(ctx, basic, settings)
 				if cleanup != nil {
 					defer cleanup()
 				}

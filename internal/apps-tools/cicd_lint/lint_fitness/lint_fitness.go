@@ -67,10 +67,14 @@ import (
 	lintFitnessMigrationCommentHeaders "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/migration_comment_headers"
 	lintFitnessMigrationNumbering "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/migration_numbering"
 	lintFitnessMigrationRangeCompliance "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/migration_range_compliance"
+	lintFitnessNoCICDTestChdir "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_cicd_test_chdir"
+	lintFitnessNoExpensiveRSATestKeys "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_expensive_rsa_test_keys"
 	lintFitnessNoHardcodedPasswords "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_hardcoded_passwords"
 	lintFitnessNoLocalClosedDBHelper "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_local_closed_db_helper"
 	lintFitnessNoLocalPSIDServerStubs "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_local_ps_id_server_stubs"
+	lintFitnessNoMagicTestDurations "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_magic_test_durations"
 	lintFitnessNoPostgresInNonE2E "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_postgres_in_non_e2e"
+	lintFitnessNoProductionHasherInTests "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_production_hasher_in_tests"
 	lintFitnessNoUnitTestRealDB "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_unit_test_real_db"
 	lintFitnessNoUnitTestRealServer "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/no_unit_test_real_server"
 	lintFitnessOTLPServiceNamePattern "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/otlp_service_name_pattern"
@@ -82,11 +86,13 @@ import (
 	lintFitnessRequireAPIDir "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/require_api_dir"
 	lintFitnessRequireFrameworkNaming "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/require_framework_naming"
 	lintFitnessRootJunkDetection "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/root_junk_detection"
+	lintFitnessRSAKeySizeConstants "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/rsa_test_keysize_constants"
 	lintFitnessSecretContent "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/secret_content"
 	lintFitnessSecretNaming "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/secret_naming"
 	lintFitnessSecretsCompliance "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/secrets_compliance"
 	lintFitnessServiceContractCompliance "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/service_contract_compliance"
 	lintFitnessServiceStructure "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/service_structure"
+	lintFitnessSingleLinterIntegrationTest "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/single_linter_integration_test"
 	lintFitnessStandaloneConfigOTLPNames "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/standalone_config_otlp_names"
 	lintFitnessStandaloneConfigPresence "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/standalone_config_presence"
 	lintFitnessSubcommandCompleteness "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/subcommand_completeness"
@@ -137,6 +143,12 @@ var registeredLinters = []struct {
 	{"migration-range-compliance", lintFitnessMigrationRangeCompliance.Check},
 	{"no-local-closed-db-helper", lintFitnessNoLocalClosedDBHelper.Check},
 	{"no-postgres-in-non-e2e", lintFitnessNoPostgresInNonE2E.Check},
+	{"no-cicd-test-chdir", lintFitnessNoCICDTestChdir.Check},
+	{"no-expensive-rsa-test-keys", lintFitnessNoExpensiveRSATestKeys.Check},
+	{"rsa-test-keysize-constants", lintFitnessRSAKeySizeConstants.Check},
+	{"no-magic-test-durations", lintFitnessNoMagicTestDurations.Check},
+	{"single-linter-integration-test", lintFitnessSingleLinterIntegrationTest.Check},
+	{"no-production-hasher-in-tests", lintFitnessNoProductionHasherInTests.Check},
 	{"no-unit-test-real-db", lintFitnessNoUnitTestRealDB.Check},
 	{"no-unit-test-real-server", lintFitnessNoUnitTestRealServer.Check},
 	{"gen-config-initialisms", lintFitnessGenConfigInitialisms.Check},

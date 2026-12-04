@@ -1,7 +1,7 @@
 # Test Speedup — Tasks
 
-**Status**: Phases 2–7 implementation work is complete. Phase 1 measurement gaps, Phase 8, and
-Linux verification remain pending. Phase 6 passed shuffled tests in all 29 changed non-E2E Go
+**Status**: Phases 2–8 implementation work is complete. Phase 1 measurement gaps and Linux
+verification remain pending. Phase 6 passed shuffled tests in all 29 changed non-E2E Go
 packages; Docker-dependent E2E tests were not run. D2 isolated-fixture exceptions are documented
 in REPORT.md. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
 established overall improvement. The `file_size_limits` test package is unverified on Windows
@@ -62,9 +62,11 @@ because endpoint protection quarantined its generated test binary.
 
 ## Phase 8: Regression Fitness Linters (X)
 
-- [ ] Add the six new linters from REPORT.md §4 X.
-- [ ] Add `StartPostgres(`/`provisionDatabase(` to `no_postgres_in_non_e2e` and narrow its allowlist.
-- [ ] Shrink the `lint_gotest_test_sleep` exemptions.
+- [x] Add six regression fitness checks: ban CICD-test `os.Chdir`, expensive RSA test keys,
+  unnamed RSA key sizes, invalid timeout multipliers, duplicate real-repository integration tests,
+  and production password-hasher calls in tests.
+- [x] Detect `StartPostgres(`/`provisionDatabase(` in `no_postgres_in_non_e2e` and narrow its allowlist.
+- [x] Shrink `lint_gotest_test_sleep` exemptions to the remaining intentional case.
 
 ## Phase 9: Final Re-measure Against Budget
 

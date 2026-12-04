@@ -47,6 +47,18 @@ var (
 	requireNewPostgresViolation       = requireNewPostgresViolationPrefix + requireNewPostgresViolationSuffix
 )
 
+var (
+	startPostgresViolationPrefix = "package repo_test\n\nfunc TestFoo(t *testing.T) {\n\t_, _, err := cryptoutilSharedContainer."
+	startPostgresViolationSuffix = "StartPostgres(ctx, telemetry, \"db\", \"user\", \"password\")\n\t_ = err\n}\n"
+	startPostgresViolation       = startPostgresViolationPrefix + startPostgresViolationSuffix
+)
+
+var (
+	provisionDatabaseViolationPrefix = "package repo_test\n\nfunc TestFoo(t *testing.T) {\n\t_, _, err := provision"
+	provisionDatabaseViolationSuffix = "Database(ctx, basic, settings)\n\t_ = err\n}\n"
+	provisionDatabaseViolation       = provisionDatabaseViolationPrefix + provisionDatabaseViolationSuffix
+)
+
 var cleanUnitTestContent = "package repo_test\n\nfunc TestFoo(t *testing.T) {\n\tdb := test_help_db.NewInMemorySQLiteDB(t)\n\t_ = db\n}\n"
 
 var commentedOutViolationContent = "package repo_test\n\nfunc TestFoo(t *testing.T) {\n\t// postgres.RunContainer(ctx) -- do not use\n}\n"
@@ -84,6 +96,16 @@ func TestCheckFile_Violations(t *testing.T) {
 		{
 			name:      "RequireNewPostgresTestContainer violation",
 			content:   requireNewPostgresViolation,
+			wantCount: 1,
+		},
+		{
+			name:      "StartPostgres violation",
+			content:   startPostgresViolation,
+			wantCount: 1,
+		},
+		{
+			name:      "provisionDatabase violation",
+			content:   provisionDatabaseViolation,
 			wantCount: 1,
 		},
 		{
@@ -175,7 +197,7 @@ func TestCheckInDir_FlagsIntegrationFiles(t *testing.T) {
 	require.Contains(t, err.Error(), "violation")
 }
 
-func TestCheckInDir_SkipsAllowedPathFragments(t *testing.T) {
+func TestCheckInDir_SkipsAllowedPaths(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -183,8 +205,9 @@ func TestCheckInDir_SkipsAllowedPathFragments(t *testing.T) {
 		dirPath  string
 		filename string
 	}{
-		{"container package", "shared/container", testPostgresGoFilename},
-		{"lint_fitness package", "lint_fitness/some_linter", testPostgresGoFilename},
+		{"container error-path tests", "shared/container", "container_error_paths_test.go"},
+		{"PostgreSQL linter fixture", "internal/apps-tools/cicd_lint/lint_fitness/no_postgres_in_non_e2e", "no_postgres_in_non_e2e_test.go"},
+		{"database linter fixture", "internal/apps-tools/cicd_lint/lint_fitness/no_unit_test_real_db", "no_unit_test_real_db_test.go"},
 	}
 
 	for _, tc := range tests {
@@ -207,6 +230,51 @@ func TestCheckInDir_SkipsAllowedPathFragments(t *testing.T) {
 			require.NoError(t, err)
 		})
 	}
+}
+
+func TestCheckInDir_FlagsOtherFitnessTest(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	subDir := filepath.Join(dir, filepath.FromSlash("internal/apps-tools/cicd_lint/lint_fitness/some_linter"))
+	require.NoError(t, os.MkdirAll(subDir, cryptoutilSharedMagic.DirPermissions))
+
+	filePath := filepath.Join(subDir, testPostgresGoFilename)
+	require.NoError(t, os.WriteFile(filePath, []byte(postgresRunContainerViolation), cryptoutilSharedMagic.FilePermissionsDefault))
+
+	err := CheckInDir(cryptoutilCmdCicdCommon.NewLogger(t.Name()), dir)
+
+	require.ErrorContains(t, err, "found 1 PostgreSQL container violation(s)")
+}
+
+func TestCheckInDir_FlagsOtherSharedContainerTest(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	subDir := filepath.Join(dir, filepath.FromSlash("shared/container"))
+	require.NoError(t, os.MkdirAll(subDir, cryptoutilSharedMagic.DirPermissions))
+
+	filePath := filepath.Join(subDir, testPostgresGoFilename)
+	require.NoError(t, os.WriteFile(filePath, []byte(startPostgresViolation), cryptoutilSharedMagic.FilePermissionsDefault))
+
+	err := CheckInDir(cryptoutilCmdCicdCommon.NewLogger(t.Name()), dir)
+
+	require.ErrorContains(t, err, "found 1 PostgreSQL container violation(s)")
+}
+
+func TestCheckInDir_FlagsSharedDatabasePath(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	subDir := filepath.Join(dir, filepath.FromSlash("shared/database"))
+	require.NoError(t, os.MkdirAll(subDir, cryptoutilSharedMagic.DirPermissions))
+
+	filePath := filepath.Join(subDir, testPostgresGoFilename)
+	require.NoError(t, os.WriteFile(filePath, []byte(startPostgresViolation), cryptoutilSharedMagic.FilePermissionsDefault))
+
+	err := CheckInDir(cryptoutilCmdCicdCommon.NewLogger(t.Name()), dir)
+
+	require.ErrorContains(t, err, "found 1 PostgreSQL container violation(s)")
 }
 
 func TestCheckInDir_FlagsBusinesslogicFiles(t *testing.T) {
@@ -335,26 +403,6 @@ func generateLines(n int) string {
 	}
 
 	return result
-}
-
-func findProjectRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", fmt.Errorf("failed to get working directory: %w", err)
-	}
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", os.ErrNotExist
-		}
-
-		dir = parent
-	}
 }
 
 // Sequential: uses os.Chdir (global process state, cannot run in parallel).

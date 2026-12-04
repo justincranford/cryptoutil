@@ -1,7 +1,7 @@
 # Test Speedup — Plan
 
-**Status**: Phases 2–7 implementation work is complete. Phase 1 measurement gaps, Phase 8, and
-final Linux re-measurement remain pending. Phase 6 passed shuffled tests in all 29 changed
+**Status**: Phases 2–8 implementation work is complete. Phase 1 measurement gaps and final Linux
+re-measurement remain pending. Phase 6 passed shuffled tests in all 29 changed
 non-E2E Go packages; Docker-dependent E2E tests were not run. D2 retains isolated SQLite fixtures
 where package-shared state cannot preserve test isolation, as documented in REPORT.md.
 
@@ -71,9 +71,12 @@ Inject hash/verify functions into MFA, clientauth, secret rotation, authz client
 Replace misused constants with semantic constants. Completed across the S3 inventory in
 [REPORT.md](REPORT.md).
 
-### Phase 8: Regression Fitness Linters (X)
+### Phase 8: Regression Fitness Linters (X) — Complete
 
-Add the new linters and tighten the existing ones as listed in REPORT.md §4 X.
+Added the six new checks listed in REPORT.md §4 X and tightened the PostgreSQL and test-sleep
+checks. The new checks cover CICD-test working-directory mutation, expensive RSA test keys,
+named RSA key sizes, invalid timeout multipliers, duplicate real-repository integration tests,
+and production password-hasher calls in tests.
 
 ### Phase 9: Final Re-measure Against Budget
 

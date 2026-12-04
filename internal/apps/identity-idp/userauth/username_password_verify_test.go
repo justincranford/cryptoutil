@@ -118,10 +118,10 @@ func TestUsernamePasswordAuthenticator_VerifyAuthEmptyPassword(t *testing.T) {
 	auth := newTestUsernamePasswordAuthenticator(t, credStore, challengeStore, userStore)
 
 	// Hash and store password.
-	hash, err := auth.HashPassword(testValidPassword123)
+	hash, err := fastHashPassword(testValidPassword123)
 	require.NoError(t, err, "HashPassword should succeed")
 
-	err = credStore.StoreCredential(ctx, userID.String(), hash)
+	err = credStore.StoreCredential(ctx, userID.String(), []byte(hash))
 	require.NoError(t, err, "StoreCredential should succeed")
 
 	// Initiate auth.

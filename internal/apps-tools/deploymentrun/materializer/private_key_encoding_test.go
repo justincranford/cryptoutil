@@ -41,7 +41,7 @@ func TestSupportedPrivateKeyPEMEncodings(t *testing.T) {
 		pem  []byte
 	}{name: "SEC1 ECDSA", pem: pem.EncodeToMemory(&pem.Block{Type: cryptoutilSharedMagic.StringPEMTypeECPrivateKey, Bytes: ecDER})})
 
-	rsaKey, err := rsa.GenerateKey(crand.Reader, 2048)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	tests = append(tests, struct {

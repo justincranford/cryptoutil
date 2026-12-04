@@ -91,6 +91,23 @@ func findProjectRoot() (string, error) {
 	}
 }
 
+func removeGoWorkDir(output []byte) error {
+	for _, line := range strings.Split(string(output), "\n") {
+		if !strings.HasPrefix(line, "WORK=") {
+			continue
+		}
+
+		workDir := strings.TrimSpace(strings.TrimPrefix(line, "WORK="))
+		if !filepath.IsAbs(workDir) || !strings.HasPrefix(filepath.Base(workDir), "go-build") {
+			return fmt.Errorf("unexpected Go work directory %q", workDir)
+		}
+
+		return os.RemoveAll(workDir)
+	}
+
+	return fmt.Errorf("Go command did not report its retained work directory")
+}
+
 func TestLint_Integration(t *testing.T) {
 	t.Parallel()
 
@@ -103,6 +120,8 @@ func TestLint_Integration(t *testing.T) {
 	cmd.Dir = projectRoot
 
 	output, err := cmd.CombinedOutput()
+	require.NoError(t, removeGoWorkDir(output))
+
 	if err != nil && strings.Contains(string(output), "literal-use-string [blocking]") {
 		t.Skipf("Skipping integration assertion while repository has magic-usage debt: %s", output)
 	}

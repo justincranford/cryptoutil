@@ -18,6 +18,21 @@ import (
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 )
 
+func provisionDatabaseForTest(
+	ctx context.Context,
+	basic *Basic,
+	settings *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings,
+) (*gorm.DB, func(), error) {
+	startPostgresFn := func(context.Context, *cryptoutilSharedTelemetry.TelemetryService, string, string, string) (string, func(), error) {
+		return "", nil, fmt.Errorf("unexpected PostgreSQL container start in unit test")
+	}
+	gormOpenFn := func(dialector gorm.Dialector, config *gorm.Config) (*gorm.DB, error) {
+		return gorm.Open(dialector, config)
+	}
+
+	return provisionDatabaseInternal(ctx, basic, settings, startPostgresFn, sql.Open, gormOpenFn)
+}
+
 // TestProvisionDatabase_FileMemoryNamedFormat tests the file::memory:NAME format.
 // Covers application_core.go:278-281 (file::memory:NAME branch).
 func TestProvisionDatabase_FileMemoryNamedFormat(t *testing.T) {
@@ -42,7 +57,7 @@ func TestProvisionDatabase_FileMemoryNamedFormat(t *testing.T) {
 
 	defer basic.Shutdown()
 
-	db, cleanup, err := provisionDatabase(ctx, basic, settings)
+	db, cleanup, err := provisionDatabaseForTest(ctx, basic, settings)
 	require.NoError(t, err)
 	require.NotNil(t, db)
 

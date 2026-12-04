@@ -262,6 +262,16 @@ sub_linters:
     description: Validates that each service's migration numbers fall within its assigned range.
     category: migration
 
+  - name: no-cicd-test-chdir
+    directory: no_cicd_test_chdir
+    description: Prevents CICD linter tests from changing the process working directory.
+    category: testing
+
+  - name: no-expensive-rsa-test-keys
+    directory: no_expensive_rsa_test_keys
+    description: Requires reduced-probability gating for expensive RSA key generation in tests.
+    category: testing
+
   - name: no-hardcoded-passwords
     directory: no_hardcoded_passwords
     description: Detects hardcoded passwords and secrets in non-test source files.
@@ -272,9 +282,19 @@ sub_linters:
     description: Detects use of test database helpers that create per-test DB instances.
     category: testing
 
+  - name: no-magic-test-durations
+    directory: no_magic_test_durations
+    description: Prevents test timeout expressions from multiplying unrelated values by time units.
+    category: testing
+
   - name: no-postgres-in-non-e2e
     directory: no_postgres_in_non_e2e
-    description: Ensures PostgreSQL drivers are not imported outside E2E test files.
+    description: Prevents PostgreSQL containers and production database provisioning in non-E2E tests.
+    category: testing
+
+  - name: no-production-hasher-in-tests
+    directory: no_production_hasher_in_tests
+    description: Requires tests to inject password-hasher seams instead of calling production hashers.
     category: testing
 
   - name: no-unit-test-real-db
@@ -317,6 +337,11 @@ sub_linters:
     description: Validates that framework-level packages use required naming conventions.
     category: architecture
 
+  - name: rsa-test-keysize-constants
+    directory: rsa_test_keysize_constants
+    description: Requires named constants for RSA key sizes used by tests.
+    category: testing
+
   - name: root-junk-detection
     directory: root_junk_detection
     description: Detects stray files in the project root that should be in subdirectories.
@@ -349,6 +374,11 @@ sub_linters:
     directory: service_structure
     description: Validates that service packages follow the required internal layer structure.
     category: architecture
+
+  - name: single-linter-integration-test
+    directory: single_linter_integration_test
+    description: Limits each fitness-linter package to one real-workspace integration test.
+    category: testing
 
   - name: precommit-cicd-architecture
     directory: precommit_cicd_architecture

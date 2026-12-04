@@ -1,7 +1,7 @@
 # Test Speedup — Lessons
 
-**Status**: Phases 2–7 implementation work complete; Phase 1 measurement gaps, Phases 8–9, and
-Linux re-measurement remain pending.
+**Status**: Phases 2–8 implementation work complete; Phase 1 measurement gaps, Phase 9, and Linux
+re-measurement remain pending.
 
 **Created**: 2026-12-03
 **Last Updated**: 2026-12-04
@@ -59,5 +59,15 @@ Linux re-measurement remain pending.
   iteration count), not an unrelated value that happens to be numerically equal.
 
 ## Phase 8: Regression Fitness Linters (X)
+
+- Share AST scanning, project-root discovery, and violation reporting across related fitness
+  checks, while keeping shared support outside `lint_fitness/` so registry discovery does not
+  mistake it for a registered checker.
+- Keep allowlists path-specific and test that nearby packages remain checked; directory-wide
+  exceptions can silently weaken architecture rules.
+- For Go subprocess tests using `-work`, remove only the validated work path reported by that
+  child process so retained build trees do not exhaust the configured temporary drive.
+- Wrap delegated errors without changing successful `nil` results; `fmt.Errorf("%w", nil)` is not a
+  success-preserving wrapper.
 
 ## Phase 9: Final Re-measure Against Budget

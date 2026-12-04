@@ -16,20 +16,9 @@ import (
 	"gorm.io/gorm/logger"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
-	cryptoutilSharedContainer "cryptoutil/internal/shared/container"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 )
-
-// provisionDatabase handles all database provisioning scenarios:
-// 1. Internal managed SQLite instance (file::memory:?cache=shared)
-// 2. Internal managed PostgreSQL testcontainer (DatabaseContainer=required/preferred)
-// 3. External DB connection (postgres:// or file:// scheme).
-func provisionDatabase(ctx context.Context, basic *Basic, settings *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings) (*gorm.DB, func(), error) {
-	return provisionDatabaseInternal(ctx, basic, settings, cryptoutilSharedContainer.StartPostgres, sql.Open, func(dialector gorm.Dialector, config *gorm.Config) (*gorm.DB, error) {
-		return gorm.Open(dialector, config)
-	})
-}
 
 func provisionDatabaseInternal(
 	ctx context.Context,

@@ -412,7 +412,7 @@ func TestPublicServerBase_StartAndShutdown(t *testing.T) {
 	// Wait for server to bind port using polling (not sleep) to avoid race.
 	require.Eventually(t, func() bool {
 		return server.ActualPort() > 0
-	}, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Second, cryptoutilSharedMagic.TestUnitShortTimeout, "server should allocate port")
+	}, cryptoutilSharedMagic.TestUnitDefaultTimeout, cryptoutilSharedMagic.TestUnitShortTimeout, "server should allocate port")
 
 	waitCtx, waitCancel := context.WithTimeout(ctx, cryptoutilSharedMagic.TestDefaultServerShutdownTimeout)
 	defer waitCancel()
@@ -444,7 +444,7 @@ func TestPublicServerBase_StartAndShutdown(t *testing.T) {
 	case err := <-errChan:
 		// Expected: context cancelled error.
 		require.Error(t, err)
-	case <-time.After(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Second):
+	case <-time.After(cryptoutilSharedMagic.DefaultDataServerShutdownTimeout):
 		t.Fatal("server did not stop within timeout")
 	}
 }

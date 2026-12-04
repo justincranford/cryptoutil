@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -215,7 +214,7 @@ func TestApplyMigrations_PostgreSQLDatabaseURL(t *testing.T) {
 func TestBuild_PublicRouteRegistrationError(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	settings := getMinimalSettings()
@@ -240,7 +239,7 @@ func TestBuild_PublicRouteRegistrationError(t *testing.T) {
 func TestBuild_PublicTLSError(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	settings := getMinimalSettings()
@@ -262,7 +261,7 @@ func TestBuild_PublicTLSError(t *testing.T) {
 func TestBuild_MigrationError(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	settings := getMinimalSettings()
@@ -288,7 +287,7 @@ func TestBuild_MigrationError(t *testing.T) {
 func TestBuild_Success(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
 	settings := getMinimalSettings()
@@ -411,7 +410,7 @@ func TestBuild_AutoConfig(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 			defer cancel()
 
 			settings := getMinimalSettings()
@@ -484,7 +483,7 @@ func TestBuild_ExplicitConfigPreserved(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 			defer cancel()
 
 			settings := getMinimalSettings()
