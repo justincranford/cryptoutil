@@ -5,6 +5,7 @@ import (
 	"context"
 	"math/big"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -31,9 +32,7 @@ const (
 func TestGORMStore_TenantScopedLifecycle(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}, &StoredAuthority{}))
-
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -111,9 +110,7 @@ func TestGORMStore_TenantScopedLifecycle(t *testing.T) {
 func TestGORMStore_RequiresTenantContext(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
-
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -126,8 +123,9 @@ func TestGORMStore_RequiresTenantContext(t *testing.T) {
 func TestGORMAuthorityStore_RoundTrip(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredAuthority{}))
+	db := lockAndResetAuthorityTestDB(t)
+
+	defer unlockAuthorityTestDB()
 
 	store, err := NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -181,9 +179,7 @@ func TestGORMAuthorityStore_RoundTrip(t *testing.T) {
 func TestGORMStore_RequestIDUniquenessIsTenantScopedAndRequiresRequestID(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
-
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -220,9 +216,7 @@ func TestGORMStore_RequestIDUniquenessIsTenantScopedAndRequiresRequestID(t *test
 func TestGORMStore_UpdateCannotUndoRevocation(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
-
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -251,12 +245,11 @@ func TestGORMStore_UpdateCannotUndoRevocation(t *testing.T) {
 func TestGORMStore_GetRevokedByIssuerKeyIDAggregatesTenants(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
-
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
+	issuerKeyID := googleUuid.Must(googleUuid.NewV7()).String()
 	ctxA := cryptoutilSharedDatabase.WithTenantContext(context.Background(), &cryptoutilSharedDatabase.TenantContext{TenantID: googleUuid.Must(googleUuid.NewV7())})
 	ctxB := cryptoutilSharedDatabase.WithTenantContext(context.Background(), &cryptoutilSharedDatabase.TenantContext{TenantID: googleUuid.Must(googleUuid.NewV7())})
 	ctxC := cryptoutilSharedDatabase.WithTenantContext(context.Background(), &cryptoutilSharedDatabase.TenantContext{TenantID: googleUuid.Must(googleUuid.NewV7())})
@@ -267,8 +260,8 @@ func TestGORMStore_GetRevokedByIssuerKeyIDAggregatesTenants(t *testing.T) {
 		issuerKeyID string
 		issuerDN    string
 	}{
-		{ctxA, "issuer-scope-a", gormTestIssuerKeyA, gormTestSharedIssuerDN},
-		{ctxB, "issuer-scope-b", gormTestIssuerKeyA, "CN=different-dn"},
+		{ctxA, "issuer-scope-a", issuerKeyID, gormTestSharedIssuerDN},
+		{ctxB, "issuer-scope-b", issuerKeyID, "CN=different-dn"},
 		{ctxC, "issuer-scope-c", "issuer-key-b", gormTestSharedIssuerDN},
 	} {
 		certificate := newTestCert(testCase.serial, gormTestProfileID, gormTestRequesterA, testCase.issuerDN, newTestExpiration())
@@ -277,20 +270,20 @@ func TestGORMStore_GetRevokedByIssuerKeyIDAggregatesTenants(t *testing.T) {
 		require.NoError(t, store.Revoke(testCase.ctx, certificate.ID, ReasonKeyCompromise))
 	}
 
-	revoked, err := store.GetRevokedByIssuerKeyID(context.Background(), "ISSUER-KEY-A")
+	revoked, err := store.GetRevokedByIssuerKeyID(context.Background(), strings.ToUpper(issuerKeyID))
 	require.NoError(t, err)
 	require.Len(t, revoked, 2)
-	require.Equal(t, gormTestIssuerKeyA, revoked[0].AuthorityKeyID)
-	require.Equal(t, gormTestIssuerKeyA, revoked[1].AuthorityKeyID)
+	require.Equal(t, issuerKeyID, revoked[0].AuthorityKeyID)
+	require.Equal(t, issuerKeyID, revoked[1].AuthorityKeyID)
 
 	issuerScopedCertificate, err := store.GetBySerialNumberForIssuer(
 		context.Background(),
 		"issuer-scope-b",
-		gormTestIssuerKeyA,
+		issuerKeyID,
 	)
 	require.NoError(t, err)
 	require.Equal(t, "issuer-scope-b", issuerScopedCertificate.SerialNumber)
-	require.Equal(t, gormTestIssuerKeyA, issuerScopedCertificate.AuthorityKeyID)
+	require.Equal(t, issuerKeyID, issuerScopedCertificate.AuthorityKeyID)
 
 	_, err = store.GetBySerialNumberForIssuer(context.Background(), "issuer-scope-b", "unknown-issuer")
 	require.ErrorIs(t, err, ErrCertificateNotFound)

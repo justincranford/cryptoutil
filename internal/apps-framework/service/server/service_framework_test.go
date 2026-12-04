@@ -8,8 +8,6 @@ import (
 	"context"
 	"testing"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
-
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
@@ -22,7 +20,7 @@ import (
 func initTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	return cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	return testDB
 }
 
 // defaultTestConfig creates minimal valid ServiceFrameworkServerSettings for tests.

@@ -7,9 +7,6 @@ import (
 	"testing"
 	"time"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
-	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
-
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -17,18 +14,10 @@ import (
 	cryptoutilAppsFrameworkServiceServerDomain "cryptoutil/internal/apps-framework/service/server/domain"
 )
 
-// setupJoinRequestTestDB creates an isolated in-memory SQLite database for join request tests.
-// Each call creates a unique database to prevent test interference.
 func setupJoinRequestTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-
-	// Run migrations for all required tables.
-	err := db.AutoMigrate(&Tenant{}, &User{}, &cryptoutilAppsFrameworkServiceServerDomain.TenantJoinRequest{})
-	require.NoError(t, err)
-
-	return db
+	return newRepositoryTestDB(t)
 }
 
 func TestNewTenantJoinRequestRepository(t *testing.T) {
@@ -52,7 +41,7 @@ func TestTenantJoinRequestRepository_Create(t *testing.T) {
 	// Create tenant.
 	tenant := &Tenant{
 		ID:          googleUuid.Must(googleUuid.NewV7()),
-		Name:        cryptoutilSharedMagic.NAME_TEST_TENANT,
+		Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 		Description: "Test tenant for join request tests",
 		Active:      1,
 		CreatedAt:   time.Now().UTC(),
@@ -64,7 +53,7 @@ func TestTenantJoinRequestRepository_Create(t *testing.T) {
 	user := &User{
 		ID:           googleUuid.Must(googleUuid.NewV7()),
 		TenantID:     tenant.ID,
-		Username:     "joinrequestuser",
+		Username:     googleUuid.Must(googleUuid.NewV7()).String(),
 		PasswordHash: testHashedpassword,
 		Active:       1,
 		CreatedAt:    time.Now().UTC(),
@@ -103,7 +92,7 @@ func TestTenantJoinRequestRepository_Update(t *testing.T) {
 	// Create tenant.
 	tenant := &Tenant{
 		ID:          googleUuid.Must(googleUuid.NewV7()),
-		Name:        cryptoutilSharedMagic.NAME_TEST_TENANT,
+		Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 		Description: testTestTenantForUpdateTests,
 		Active:      1,
 		CreatedAt:   time.Now().UTC(),
@@ -115,7 +104,7 @@ func TestTenantJoinRequestRepository_Update(t *testing.T) {
 	user := &User{
 		ID:           googleUuid.Must(googleUuid.NewV7()),
 		TenantID:     tenant.ID,
-		Username:     "updateuser",
+		Username:     googleUuid.Must(googleUuid.NewV7()).String(),
 		PasswordHash: testHashedpassword,
 		Active:       1,
 		CreatedAt:    time.Now().UTC(),
@@ -176,7 +165,7 @@ func TestTenantJoinRequestRepository_ListByTenant(t *testing.T) {
 	// Create tenant.
 	tenant := &Tenant{
 		ID:          googleUuid.Must(googleUuid.NewV7()),
-		Name:        cryptoutilSharedMagic.NAME_TEST_TENANT,
+		Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 		Description: "Test tenant for list tests",
 		Active:      1,
 		CreatedAt:   time.Now().UTC(),
@@ -188,7 +177,7 @@ func TestTenantJoinRequestRepository_ListByTenant(t *testing.T) {
 	user := &User{
 		ID:           googleUuid.Must(googleUuid.NewV7()),
 		TenantID:     tenant.ID,
-		Username:     "listbytenantuser",
+		Username:     googleUuid.Must(googleUuid.NewV7()).String(),
 		PasswordHash: testHashedpassword,
 		Active:       1,
 		CreatedAt:    time.Now().UTC(),
@@ -227,7 +216,7 @@ func TestTenantJoinRequestRepository_ListByStatus(t *testing.T) {
 	// Create tenant.
 	tenant := &Tenant{
 		ID:          googleUuid.Must(googleUuid.NewV7()),
-		Name:        cryptoutilSharedMagic.NAME_TEST_TENANT,
+		Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 		Description: "Test tenant for status tests",
 		Active:      1,
 		CreatedAt:   time.Now().UTC(),
@@ -239,7 +228,7 @@ func TestTenantJoinRequestRepository_ListByStatus(t *testing.T) {
 	user := &User{
 		ID:           googleUuid.Must(googleUuid.NewV7()),
 		TenantID:     tenant.ID,
-		Username:     "listbystatususer",
+		Username:     googleUuid.Must(googleUuid.NewV7()).String(),
 		PasswordHash: testHashedpassword,
 		Active:       1,
 		CreatedAt:    time.Now().UTC(),

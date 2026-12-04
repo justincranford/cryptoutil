@@ -70,8 +70,6 @@ func TestConsentDecisionRepository_GetByID(t *testing.T) {
 func TestConsentDecisionRepository_GetByUserClientScope(t *testing.T) {
 	t.Parallel()
 
-	userID := googleUuid.Must(googleUuid.NewV7())
-	clientID := "client-id-456"
 	scope := scopeOpenIDProfile
 
 	tests := []struct {
@@ -125,6 +123,8 @@ func TestConsentDecisionRepository_GetByUserClientScope(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			userID := googleUuid.Must(googleUuid.NewV7())
+			clientID := googleUuid.Must(googleUuid.NewV7()).String()
 			testDB := setupTestDB(t)
 			repo := NewConsentDecisionRepository(testDB.db)
 			ctx := context.Background()

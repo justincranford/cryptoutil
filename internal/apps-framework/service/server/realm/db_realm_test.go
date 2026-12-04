@@ -11,23 +11,14 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-
-	return db
+	return testDB
 }
 
 func TestNewDBRealmRepository(t *testing.T) {
@@ -106,9 +97,7 @@ func TestDBRealmRepository_CreateUser(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
-
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
 	tests := []struct {
 		name     string
 		user     *DBRealmUser
@@ -124,9 +113,9 @@ func TestDBRealmRepository_CreateUser(t *testing.T) {
 		{
 			name: "empty password",
 			user: &DBRealmUser{
-				ID:       "user-1",
-				RealmID:  testRealm1,
-				Username: testTestuser,
+				ID:       googleUuid.Must(googleUuid.NewV7()).String(),
+				RealmID:  googleUuid.Must(googleUuid.NewV7()).String(),
+				Username: googleUuid.Must(googleUuid.NewV7()).String(),
 				Enabled:  true,
 			},
 			password: "",
@@ -135,9 +124,9 @@ func TestDBRealmRepository_CreateUser(t *testing.T) {
 		{
 			name: "valid user",
 			user: &DBRealmUser{
-				ID:       "user-2",
-				RealmID:  testRealm1,
-				Username: "validuser",
+				ID:       googleUuid.Must(googleUuid.NewV7()).String(),
+				RealmID:  realmID,
+				Username: googleUuid.Must(googleUuid.NewV7()).String(),
 				Email:    "valid@example.com",
 				Roles:    `["user"]`,
 				Enabled:  true,
@@ -148,6 +137,12 @@ func TestDBRealmRepository_CreateUser(t *testing.T) {
 	}
 
 	for _, tc := range tests {
+		if tc.user != nil {
+			tc.user.ID = googleUuid.Must(googleUuid.NewV7()).String()
+			tc.user.RealmID = realmID
+			tc.user.Username = googleUuid.Must(googleUuid.NewV7()).String()
+		}
+
 		t.Run(tc.name, func(t *testing.T) {
 			err := repo.CreateUser(ctx, tc.user, tc.password)
 			if tc.wantErr {
@@ -171,24 +166,22 @@ func TestDBRealmRepository_GetUser(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
-
 	// Create test user.
+	userID := googleUuid.Must(googleUuid.NewV7()).String()
 	user := &DBRealmUser{
-		ID:       "get-user-1",
-		RealmID:  testRealm1,
-		Username: "getuser",
+		ID:       userID,
+		RealmID:  googleUuid.Must(googleUuid.NewV7()).String(),
+		Username: googleUuid.Must(googleUuid.NewV7()).String(),
 		Enabled:  true,
 	}
 	err = repo.CreateUser(ctx, user, "password")
 	require.NoError(t, err)
 
 	// Get existing user.
-	found, err := repo.GetUser(ctx, "get-user-1")
+	found, err := repo.GetUser(ctx, userID)
 	require.NoError(t, err)
 	require.NotNil(t, found)
-	require.Equal(t, "getuser", found.Username)
+	require.Equal(t, user.Username, found.Username)
 
 	// Get non-existent user.
 	notFound, err := repo.GetUser(ctx, testNonexistent)
@@ -206,24 +199,23 @@ func TestDBRealmRepository_GetUserByUsername(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
-
 	// Create test user.
+	userID := googleUuid.Must(googleUuid.NewV7()).String()
+	username := googleUuid.Must(googleUuid.NewV7()).String()
 	user := &DBRealmUser{
-		ID:       "username-user-1",
-		RealmID:  testRealm1,
-		Username: "byusername",
+		ID:       userID,
+		RealmID:  googleUuid.Must(googleUuid.NewV7()).String(),
+		Username: username,
 		Enabled:  true,
 	}
 	err = repo.CreateUser(ctx, user, "password")
 	require.NoError(t, err)
 
 	// Get existing user.
-	found, err := repo.GetUserByUsername(ctx, testRealm1, "byusername")
+	found, err := repo.GetUserByUsername(ctx, user.RealmID, username)
 	require.NoError(t, err)
 	require.NotNil(t, found)
-	require.Equal(t, "username-user-1", found.ID)
+	require.Equal(t, userID, found.ID)
 
 	// Get non-existent user.
 	notFound, err := repo.GetUserByUsername(ctx, testRealm1, testNonexistent)
@@ -246,23 +238,23 @@ func TestDBRealmRepository_Authenticate(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
-
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
+	activeUsername := googleUuid.Must(googleUuid.NewV7()).String()
+	disabledUsername := googleUuid.Must(googleUuid.NewV7()).String()
 	// Create test users.
 	activeUser := &DBRealmUser{
-		ID:       "auth-user-1",
-		RealmID:  testRealm1,
-		Username: testActiveuser,
+		ID:       googleUuid.Must(googleUuid.NewV7()).String(),
+		RealmID:  realmID,
+		Username: activeUsername,
 		Enabled:  true,
 	}
 	err = repo.CreateUser(ctx, activeUser, "correctpassword")
 	require.NoError(t, err)
 
 	disabledUser := &DBRealmUser{
-		ID:       "auth-user-2",
-		RealmID:  testRealm1,
-		Username: testDisableduser,
+		ID:       googleUuid.Must(googleUuid.NewV7()).String(),
+		RealmID:  realmID,
+		Username: disabledUsername,
 		Enabled:  false,
 	}
 	err = repo.CreateUser(ctx, disabledUser, "password")
@@ -278,23 +270,23 @@ func TestDBRealmRepository_Authenticate(t *testing.T) {
 	}{
 		{
 			name:        testSuccessfulAuthentication,
-			realmID:     testRealm1,
-			username:    testActiveuser,
+			realmID:     realmID,
+			username:    activeUsername,
 			password:    "correctpassword",
 			wantAuth:    true,
 			wantErrCode: AuthErrorNone,
 		},
 		{
 			name:        testWrongPassword,
-			realmID:     testRealm1,
-			username:    testActiveuser,
+			realmID:     realmID,
+			username:    activeUsername,
 			password:    "wrongpassword",
 			wantAuth:    false,
 			wantErrCode: AuthErrorPasswordMismatch,
 		},
 		{
 			name:        errMsgUserNotFound,
-			realmID:     testRealm1,
+			realmID:     realmID,
 			username:    testNonexistent,
 			password:    googleUuid.Must(googleUuid.NewV7()).String(),
 			wantAuth:    false,
@@ -302,8 +294,8 @@ func TestDBRealmRepository_Authenticate(t *testing.T) {
 		},
 		{
 			name:        testDisabledUser,
-			realmID:     testRealm1,
-			username:    testDisableduser,
+			realmID:     realmID,
+			username:    disabledUsername,
 			password:    googleUuid.Must(googleUuid.NewV7()).String(),
 			wantAuth:    false,
 			wantErrCode: AuthErrorUserDisabled,

@@ -12,9 +12,7 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -24,14 +22,7 @@ var tenantTestUUID = googleUuid.Must(googleUuid.NewV7()).String()
 func setupTenantTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-
-	return db
+	return testDB
 }
 
 func TestNewTenantManager(t *testing.T) {

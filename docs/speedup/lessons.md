@@ -1,9 +1,10 @@
 # Test Speedup — Lessons
 
-**Status**: Phases 2–5 implementation work complete; measurement gaps and Phases 6–9 remain pending.
+**Status**: Phases 2–6 implementation work complete; Phase 1 measurement gaps, Phases 7–9, and
+Linux re-measurement remain pending.
 
 **Created**: 2026-12-03
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-04
 
 ## Diagnosis Lessons
 
@@ -45,6 +46,12 @@
 - Cache generated OpenAPI specs with `sync.Once`, including load errors, for the lifetime of each service package.
 
 ## Phase 6: Database Fixes (D1/D2)
+
+- Share package SQLite fixtures only when tests scope their data to owned identifiers and do not
+  depend on globally empty or mutable shared state.
+- Keep isolated SQLite fixtures for tests whose global key-store assumptions, fixed identifiers,
+  destructive lifecycle, or parallel transaction contention cannot be safely scoped.
+- Error-path cleanup must use each model's `TableName()`; tests must never close a package-shared DB.
 
 ## Phase 7: Magic-Constant Semantic Sweep (S3)
 

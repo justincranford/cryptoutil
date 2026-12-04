@@ -5,14 +5,13 @@ package barrier_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
-	joseJwk "github.com/lestrrat-go/jwx/v3/jwk"
+	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
-	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 )
 
@@ -41,13 +40,7 @@ func TestRootKeysService_DecryptKey_ErrorPaths(t *testing.T) {
 				require.NoError(t, err)
 				t.Cleanup(func() { repo.Shutdown() })
 
-				_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-				require.NoError(t, err)
-				unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-				require.NoError(t, err)
-				t.Cleanup(func() { unsealSvc.Shutdown() })
-
-				rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
+				rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, testUnsealService)
 				require.NoError(t, err)
 				t.Cleanup(func() { rootKeysSvc.Shutdown() })
 
@@ -82,13 +75,7 @@ func TestRootKeysService_DecryptKey_ErrorPaths(t *testing.T) {
 				require.NoError(t, err)
 				t.Cleanup(func() { repo.Shutdown() })
 
-				_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-				require.NoError(t, err)
-				unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-				require.NoError(t, err)
-				t.Cleanup(func() { unsealSvc.Shutdown() })
-
-				rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
+				rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, testUnsealService)
 				require.NoError(t, err)
 				t.Cleanup(func() { rootKeysSvc.Shutdown() })
 
@@ -123,13 +110,7 @@ func TestRootKeysService_DecryptKey_ErrorPaths(t *testing.T) {
 				require.NoError(t, err)
 				t.Cleanup(func() { repo.Shutdown() })
 
-				_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-				require.NoError(t, err)
-				unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-				require.NoError(t, err)
-				t.Cleanup(func() { unsealSvc.Shutdown() })
-
-				rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
+				rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, testUnsealService)
 				require.NoError(t, err)
 				t.Cleanup(func() { rootKeysSvc.Shutdown() })
 
@@ -174,44 +155,12 @@ func TestRootKeysService_EncryptKey_GetLatestFails(t *testing.T) {
 	jwkGenSvc, err := newBarrierTestJWKGenService(t, telemetrySvc)
 	require.NoError(t, err)
 
-	// Create DB but DON'T initialize any root keys
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-
-	// Create ONLY the schema, don't insert any keys
-	schema := `
-	CREATE TABLE IF NOT EXISTS barrier_root_keys (
-		uuid TEXT PRIMARY KEY,
-		encrypted TEXT NOT NULL,
-		kek_uuid TEXT,
-		created_at INTEGER NOT NULL,
-		updated_at INTEGER NOT NULL
-	);
-	`
-	_, err = sqlDB.ExecContext(ctx, schema)
-	require.NoError(t, err)
-
-	repo, err := cryptoutilAppsFrameworkServiceServerBarrier.NewGormRepository(db)
-	require.NoError(t, err)
-	t.Cleanup(func() { repo.Shutdown() })
-
-	_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-	unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealSvc.Shutdown() })
-
-	// Create a proper service and then manually delete the root key from DB
-	rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
+	repo := &latestRootErrorRepository{}
+	rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, testUnsealService)
 	require.NoError(t, err)
 	t.Cleanup(func() { rootKeysSvc.Shutdown() })
 
-	// Delete the root key that was just created
-	_, err = sqlDB.ExecContext(ctx, "DELETE FROM barrier_root_keys")
-	require.NoError(t, err)
-
-	// Now try to encrypt - should fail because no root key exists
+	// The injected repository reports no latest root key after service initialization.
 	_, testKey, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
 	require.NoError(t, err)
 
@@ -225,6 +174,52 @@ func TestRootKeysService_EncryptKey_GetLatestFails(t *testing.T) {
 
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "failed to get encrypted root JWK latest from DB")
+}
+
+type latestRootErrorRepository struct{}
+
+func (*latestRootErrorRepository) WithTransaction(ctx context.Context, fn func(cryptoutilAppsFrameworkServiceServerBarrier.Transaction) error) error {
+	return fn(&latestRootErrorTransaction{ctx: ctx})
+}
+
+func (*latestRootErrorRepository) Shutdown() {}
+
+type latestRootErrorTransaction struct {
+	ctx context.Context
+}
+
+func (tx *latestRootErrorTransaction) Context() context.Context { return tx.ctx }
+
+func (*latestRootErrorTransaction) GetRootKeyLatest() (*cryptoutilAppsFrameworkServiceServerBarrier.RootKey, error) {
+	return nil, cryptoutilAppsFrameworkServiceServerBarrier.ErrNoRootKeyFound
+}
+
+func (*latestRootErrorTransaction) GetRootKey(*googleUuid.UUID) (*cryptoutilAppsFrameworkServiceServerBarrier.RootKey, error) {
+	return nil, errors.New("root key not found")
+}
+
+func (*latestRootErrorTransaction) AddRootKey(*cryptoutilAppsFrameworkServiceServerBarrier.RootKey) error {
+	return nil
+}
+
+func (*latestRootErrorTransaction) GetIntermediateKeyLatest() (*cryptoutilAppsFrameworkServiceServerBarrier.IntermediateKey, error) {
+	return nil, cryptoutilAppsFrameworkServiceServerBarrier.ErrNoIntermediateKeyFound
+}
+
+func (*latestRootErrorTransaction) GetIntermediateKey(*googleUuid.UUID) (*cryptoutilAppsFrameworkServiceServerBarrier.IntermediateKey, error) {
+	return nil, errors.New("intermediate key not found")
+}
+
+func (*latestRootErrorTransaction) AddIntermediateKey(*cryptoutilAppsFrameworkServiceServerBarrier.IntermediateKey) error {
+	return nil
+}
+
+func (*latestRootErrorTransaction) GetContentKey(*googleUuid.UUID) (*cryptoutilAppsFrameworkServiceServerBarrier.ContentKey, error) {
+	return nil, errors.New("content key not found")
+}
+
+func (*latestRootErrorTransaction) AddContentKey(*cryptoutilAppsFrameworkServiceServerBarrier.ContentKey) error {
+	return nil
 }
 
 // TestIntermediateKeysService_DecryptKey_ErrorPaths tests error paths in intermediate key decryption.

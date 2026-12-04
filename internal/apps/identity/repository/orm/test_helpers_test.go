@@ -8,8 +8,6 @@ import (
 	"context"
 	"testing"
 
-	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
-
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -33,21 +31,15 @@ type testDB struct {
 func setupTestDB(t *testing.T) *testDB {
 	t.Helper()
 
+	return &testDB{db: sharedTestDB}
+}
+
+func setupClosedTestDB(t *testing.T) *testDB {
+	t.Helper()
+
 	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
 	db.Logger = logger.Default.LogMode(logger.Silent)
-
-	// Get underlying sql.DB for connection pool configuration.
-	gormDB, err := db.DB()
-	require.NoError(t, err)
-
-	// Configure connection pool for GORM transaction pattern.
-	gormDB.SetMaxOpenConns(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries) // Allows transaction + operations concurrently.
-	gormDB.SetMaxIdleConns(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
-	gormDB.SetConnMaxLifetime(0) // In-memory DB: never close connections.
-	gormDB.SetConnMaxIdleTime(0)
-
-	// Auto-migrate test schemas.
-	err = db.AutoMigrate(
+	err := db.AutoMigrate(
 		&cryptoutilIdentityDomain.User{},
 		&cryptoutilIdentityDomain.Client{},
 		&cryptoutilIdentityDomain.Token{},
@@ -63,6 +55,10 @@ func setupTestDB(t *testing.T) *testDB {
 		&cryptoutilIdentityDomain.ClientSecretVersion{},
 		&cryptoutilIdentityDomain.ClientSecretHistory{},
 		&cryptoutilIdentityDomain.KeyRotationEvent{},
+		&cryptoutilIdentityDomain.DeviceAuthorization{},
+		&cryptoutilIdentityDomain.EmailOTP{},
+		&cryptoutilIdentityDomain.PushedAuthorizationRequest{},
+		&cryptoutilIdentityDomain.RecoveryCode{},
 	)
 	require.NoError(t, err)
 
@@ -79,8 +75,8 @@ func seedTestUser(ctx context.Context, t *testing.T, db *gorm.DB, userID string)
 	user := &cryptoutilIdentityDomain.User{
 		ID:                uid,
 		Sub:               userID,
-		PreferredUsername: "testuser",
-		Email:             testTestExampleCom,
+		PreferredUsername: userID,
+		Email:             userID + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      "dummy-hash",
 		Enabled:           true,

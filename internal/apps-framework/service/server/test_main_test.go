@@ -1,32 +1,54 @@
 // Copyright (c) 2025-2026 Justin Cranford.
-package server_test
+package server
 
 import (
+	"log"
 	"os"
 	"testing"
 
 	cryptoutilAppsFrameworkServiceConfigTlsGenerator "cryptoutil/internal/apps-framework/service/config/tls_generator"
-	cryptoutilAppsFrameworkServiceServerTestutil "cryptoutil/internal/apps-framework/service/server/testutil"
-	cryptoutilAppsFrameworkServiceTestHelpBootstrap "cryptoutil/internal/apps-framework/service/test_help_bootstrap"
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilAppsFrameworkServiceTestHelpTLS "cryptoutil/internal/apps-framework/service/test_help_tls"
+
+	"gorm.io/gorm"
 )
 
+var testDB *gorm.DB
+
 func TestMain(m *testing.M) {
-	settings := cryptoutilAppsFrameworkServiceTestHelpBootstrap.NewTestServerSettingsForTestMain()
-	publicTLS := cryptoutilAppsFrameworkServiceTestHelpTLS.NewTestTLSSettingsForTestMain()
-	privateTLS := cryptoutilAppsFrameworkServiceTestHelpTLS.NewTestTLSSettingsForTestMain()
+	var (
+		cleanup func() error
+		err     error
+	)
 
-	publicMaterial, err := cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateTLSMaterial(publicTLS)
+	testDB, cleanup, err = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDBForTestMain()
 	if err != nil {
-		panic("failed to generate public TLS material: " + err.Error())
+		panic("failed to create shared server test database: " + err.Error())
 	}
 
-	privateMaterial, err := cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateTLSMaterial(privateTLS)
+	publicTLSSettings := cryptoutilAppsFrameworkServiceTestHelpTLS.NewTestTLSSettingsForTestMain()
+
+	publicTLSMaterial, err := cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateTLSMaterial(publicTLSSettings)
 	if err != nil {
-		panic("failed to generate private TLS material: " + err.Error())
+		panic("failed to create shared public TLS material: " + err.Error())
 	}
 
-	cryptoutilAppsFrameworkServiceServerTestutil.ConfigureTestFixtures(settings, publicTLS, privateTLS, publicMaterial, privateMaterial)
+	privateTLSSettings := cryptoutilAppsFrameworkServiceTestHelpTLS.NewTestTLSSettingsForTestMain()
 
-	os.Exit(m.Run())
+	privateTLSMaterial, err := cryptoutilAppsFrameworkServiceConfigTlsGenerator.GenerateTLSMaterial(privateTLSSettings)
+	if err != nil {
+		panic("failed to create shared private TLS material: " + err.Error())
+	}
+
+	cryptoutilAppsFrameworkServiceTestHelpTLS.ConfigureSharedTestTLSMaterials(publicTLSMaterial, privateTLSMaterial)
+
+	exitCode := m.Run()
+
+	if cleanupErr := cleanup(); cleanupErr != nil {
+		log.Printf("failed to close shared server test database: %v", cleanupErr)
+
+		exitCode = 1
+	}
+
+	os.Exit(exitCode)
 }

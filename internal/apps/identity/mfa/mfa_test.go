@@ -70,7 +70,7 @@ func TestEmailOTPService_SendOTP_CreateError(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	err := service.SendOTP(ctx, userID, email)
@@ -89,7 +89,7 @@ func TestEmailOTPService_SendOTP_EmailSendError(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, failEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	err := service.SendOTP(ctx, userID, email)
@@ -106,7 +106,7 @@ func TestEmailOTPService_VerifyOTP_NotFound(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New() // User with no OTP.
+	userID := googleUuid.Must(googleUuid.NewV7()) // User with no OTP.
 
 	err := service.VerifyOTP(ctx, userID, "123456")
 	require.Error(t, err)
@@ -122,7 +122,7 @@ func TestEmailOTPService_VerifyOTP_UpdateError(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP successfully.
@@ -185,7 +185,7 @@ func TestRecoveryCodeService_Verify_AllCodesUsed(t *testing.T) {
 	service := newTestRecoveryCodeService(t, repo)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate codes.
 	plaintextCodes, err := service.GenerateForUser(ctx, userID, 3)
@@ -212,7 +212,7 @@ func TestRecoveryCodeService_Verify_AllCodesExpired(t *testing.T) {
 	service := newTestRecoveryCodeService(t, repo)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate codes.
 	plaintextCodes, err := service.GenerateForUser(ctx, userID, 3)

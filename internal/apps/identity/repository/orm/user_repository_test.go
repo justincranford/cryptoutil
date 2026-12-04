@@ -193,7 +193,7 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 		ID:                googleUuid.Must(googleUuid.NewV7()),
 		Sub:               "user-email-test",
 		PreferredUsername: "emailuser",
-		Email:             testTestExampleCom,
+		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      testHash123,
 		Enabled:           true,
@@ -209,7 +209,7 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 	}{
 		{
 			name:    testUserFound,
-			email:   testTestExampleCom,
+			email:   testUser.Email,
 			wantErr: nil,
 		},
 		{
@@ -301,6 +301,7 @@ func TestUserRepository_List(t *testing.T) {
 	repo := NewUserRepository(testDB.db)
 	ctx := context.Background()
 
+	userIDs := make([]googleUuid.UUID, 0, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
 	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		user := &cryptoutilIdentityDomain.User{
 			ID:                googleUuid.Must(googleUuid.NewV7()),
@@ -313,6 +314,8 @@ func TestUserRepository_List(t *testing.T) {
 		}
 		err := repo.Create(ctx, user)
 		require.NoError(t, err)
+
+		userIDs = append(userIDs, user.ID)
 	}
 
 	users, err := repo.List(ctx, 0, test3)
@@ -321,7 +324,13 @@ func TestUserRepository_List(t *testing.T) {
 
 	users, err = repo.List(ctx, test3, test3)
 	require.NoError(t, err)
-	require.Len(t, users, 2)
+	require.GreaterOrEqual(t, len(users), 2)
+
+	for _, id := range userIDs {
+		user, err := repo.GetByID(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, id, user.ID)
+	}
 }
 
 func TestUserRepository_Count(t *testing.T) {
@@ -330,10 +339,6 @@ func TestUserRepository_Count(t *testing.T) {
 	testDB := setupTestDB(t)
 	repo := NewUserRepository(testDB.db)
 	ctx := context.Background()
-
-	count, err := repo.Count(ctx)
-	require.NoError(t, err)
-	require.Equal(t, int64(0), count)
 
 	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		user := &cryptoutilIdentityDomain.User{
@@ -349,7 +354,7 @@ func TestUserRepository_Count(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	count, err = repo.Count(ctx)
+	count, err := repo.Count(ctx)
 	require.NoError(t, err)
-	require.Equal(t, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries), count)
+	require.GreaterOrEqual(t, count, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries))
 }

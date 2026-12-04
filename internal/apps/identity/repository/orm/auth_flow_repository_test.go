@@ -34,7 +34,7 @@ func TestAuthFlowRepository_Create(t *testing.T) {
 			name: "successful_creation",
 			setup: func() *cryptoutilIdentityDomain.AuthFlow {
 				return &cryptoutilIdentityDomain.AuthFlow{
-					Name:        testTestFlow,
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
@@ -81,7 +81,7 @@ func TestAuthFlowRepository_GetByID(t *testing.T) {
 			name: testAuthFlowFound,
 			setup: func() googleUuid.UUID {
 				flow := &cryptoutilIdentityDomain.AuthFlow{
-					Name:        testTestFlow,
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
@@ -141,8 +141,9 @@ func TestAuthFlowRepository_GetByName(t *testing.T) {
 		{
 			name: testAuthFlowFound,
 			setup: func() string {
+				flowName := googleUuid.Must(googleUuid.NewV7()).String()
 				flow := &cryptoutilIdentityDomain.AuthFlow{
-					Name:        testTestFlow,
+					Name:        flowName,
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
@@ -205,7 +206,7 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 			name: "successful update",
 			setup: func() *cryptoutilIdentityDomain.AuthFlow {
 				flow := &cryptoutilIdentityDomain.AuthFlow{
-					Name:        "update_test_flow",
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
@@ -282,7 +283,7 @@ func TestAuthFlowRepository_Delete(t *testing.T) {
 			name: "successful deletion",
 			setup: func() googleUuid.UUID {
 				flow := &cryptoutilIdentityDomain.AuthFlow{
-					Name:        "delete_test_flow",
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,

@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
-
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -18,6 +16,7 @@ import (
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
@@ -29,20 +28,17 @@ func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
 	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-
-	// Auto-migrate session tables.
-	err := db.AutoMigrate(
+	require.NoError(t, db.AutoMigrate(
 		&cryptoutilAppsFrameworkServiceServerRepository.BrowserSession{},
 		&cryptoutilAppsFrameworkServiceServerRepository.ServiceSession{},
 		&cryptoutilAppsFrameworkServiceServerRepository.BrowserSessionJWK{},
 		&cryptoutilAppsFrameworkServiceServerRepository.ServiceSessionJWK{},
-	)
-	require.NoError(t, err)
+	))
 
 	// Verify tables were created.
 	var tableCount int
 
-	err = db.Raw("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('browser_sessions', 'service_sessions', 'browser_session_jwks', 'service_session_jwks')").Scan(&tableCount).Error
+	err := db.Raw("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('browser_sessions', 'service_sessions', 'browser_session_jwks', 'service_session_jwks')").Scan(&tableCount).Error
 	require.NoError(t, err)
 	require.Equal(t, 4, tableCount, "All 4 session tables should be created")
 

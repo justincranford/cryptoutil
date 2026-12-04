@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedDatabase "cryptoutil/internal/shared/database"
 
 	googleUuid "github.com/google/uuid"
@@ -131,9 +130,7 @@ func TestGORMStore_GetBySerialNumberForIssuer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-			require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
-			store, err := NewGORMStore(db)
+			store, err := NewGORMStore(testDB)
 			require.NoError(t, err)
 
 			serialNumber := googleUuid.Must(googleUuid.NewV7()).String()
@@ -203,9 +200,7 @@ func TestGORMStore_GetByRequestID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-			require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
-			store, err := NewGORMStore(db)
+			store, err := NewGORMStore(testDB)
 			require.NoError(t, err)
 
 			tenantID := googleUuid.Must(googleUuid.NewV7())

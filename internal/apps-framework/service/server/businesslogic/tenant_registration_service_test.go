@@ -5,21 +5,20 @@ package businesslogic
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
+	"log"
 	"os"
 	"testing"
 	"time"
 
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	_ "modernc.org/sqlite" // CGO-free SQLite driver
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceServerDomain "cryptoutil/internal/apps-framework/service/server/domain"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
@@ -41,61 +40,36 @@ const testPasswordHash = "hashed_password_placeholder"
 func TestMain(m *testing.M) {
 	ctx := context.Background()
 
-	var err error
+	var (
+		err     error
+		cleanup func() error
+	)
 
 	testRSA2048KeyPair, err = cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	if err != nil {
 		panic(fmt.Sprintf("failed to generate shared RSA test key: %v", err))
 	}
 
-	// Per the 3-tier test strategy, integration tests MUST use SQLite in-memory only.
-	// PostgreSQL is reserved exclusively for E2E tests via Docker Compose.
-	sqlDB, err := sql.Open(cryptoutilSharedMagic.TestDatabaseSQLite, cryptoutilSharedMagic.SQLiteInMemoryDSN)
+	testDB, cleanup, err = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDBForTestMain()
 	if err != nil {
-		panic(fmt.Sprintf("failed to open sqlite: %v", err))
+		panic(fmt.Sprintf("failed to create shared SQLite test database: %v", err))
 	}
 
-	// Configure SQLite for concurrent operations.
-	if _, err := sqlDB.ExecContext(ctx, "PRAGMA journal_mode=WAL;"); err != nil {
-		panic(fmt.Sprintf("failed to enable WAL mode: %v", err))
-	}
-
-	if _, err := sqlDB.ExecContext(ctx, "PRAGMA busy_timeout = 30000;"); err != nil {
-		panic(fmt.Sprintf("failed to set busy timeout: %v", err))
-	}
-
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	sqlDB.SetConnMaxLifetime(0)
-
-	// Wrap with GORM using Dialector pattern.
-	db, err := gorm.Open(sqlite.Dialector{Conn: sqlDB}, &gorm.Config{
-		SkipDefaultTransaction: true,
-	})
-	if err != nil {
-		panic(fmt.Sprintf("failed to wrap with GORM: %v", err))
-	}
-
-	testDB = db
-
-	// Auto-migrate template tables.
 	if err := testDB.AutoMigrate(
 		&cryptoutilAppsFrameworkServiceServerRepository.Tenant{},
 		&cryptoutilAppsFrameworkServiceServerRepository.TenantRealm{},
 		&cryptoutilAppsFrameworkServiceServerRepository.User{},
 		&cryptoutilAppsFrameworkServiceServerDomain.TenantJoinRequest{},
-	); err != nil {
-		panic(fmt.Sprintf("failed to run migrations: %v", err))
-	}
-
-	// Auto-migrate session tables for SessionManager tests.
-	if err := testDB.AutoMigrate(
 		&cryptoutilAppsFrameworkServiceServerRepository.BrowserSession{},
 		&cryptoutilAppsFrameworkServiceServerRepository.ServiceSession{},
 		&cryptoutilAppsFrameworkServiceServerRepository.BrowserSessionJWK{},
 		&cryptoutilAppsFrameworkServiceServerRepository.ServiceSessionJWK{},
 	); err != nil {
-		panic(fmt.Sprintf("failed to migrate session tables: %v", err))
+		if cleanupErr := cleanup(); cleanupErr != nil {
+			log.Printf("failed to close businesslogic test database after migration failure: %v", cleanupErr)
+		}
+
+		panic(fmt.Sprintf("failed to migrate shared database: %v", err))
 	}
 
 	// Create shared SessionManager for session tests.
@@ -149,6 +123,12 @@ func TestMain(m *testing.M) {
 
 	// Run all tests.
 	exitCode := m.Run()
+
+	if cleanupErr := cleanup(); cleanupErr != nil {
+		log.Printf("failed to close shared businesslogic test database: %v", cleanupErr)
+
+		exitCode = 1
+	}
 
 	os.Exit(exitCode)
 }

@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityORM "cryptoutil/internal/apps/identity/repository/orm"
@@ -77,50 +76,16 @@ func TestPushedAuthorizationRequestRepository_GetByRequestURI(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		setupPARs   func() []*cryptoutilIdentityDomain.PushedAuthorizationRequest
-		queryURI    string
 		expectErr   error
 		expectFound bool
 	}{
 		{
-			name: testFound,
-			setupPARs: func() []*cryptoutilIdentityDomain.PushedAuthorizationRequest {
-				return []*cryptoutilIdentityDomain.PushedAuthorizationRequest{
-					{
-						ID:                  googleUuid.Must(googleUuid.NewV7()),
-						RequestURI:          testUrnIetfParamsOAuthRequestURIFound,
-						ClientID:            googleUuid.Must(googleUuid.NewV7()),
-						ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
-						RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
-						CodeChallenge:       testChallenge,
-						CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-						ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.StrictCertificateMaxAgeDays * time.Second),
-						CreatedAt:           time.Now().UTC(),
-					},
-				}
-			},
-			queryURI:    testUrnIetfParamsOAuthRequestURIFound,
+			name:        testFound,
 			expectErr:   nil,
 			expectFound: true,
 		},
 		{
-			name: testNotFound,
-			setupPARs: func() []*cryptoutilIdentityDomain.PushedAuthorizationRequest {
-				return []*cryptoutilIdentityDomain.PushedAuthorizationRequest{
-					{
-						ID:                  googleUuid.Must(googleUuid.NewV7()),
-						RequestURI:          "urn:ietf:params:oauth:request_uri:different",
-						ClientID:            googleUuid.Must(googleUuid.NewV7()),
-						ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
-						RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
-						CodeChallenge:       testChallenge,
-						CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-						ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.StrictCertificateMaxAgeDays * time.Second),
-						CreatedAt:           time.Now().UTC(),
-					},
-				}
-			},
-			queryURI:    testUrnIetfParamsOAuthRequestURINotfound,
+			name:        testNotFound,
 			expectErr:   cryptoutilIdentityAppErr.ErrPushedAuthorizationRequestNotFound,
 			expectFound: false,
 		},
@@ -134,12 +99,29 @@ func TestPushedAuthorizationRequestRepository_GetByRequestURI(t *testing.T) {
 			db := setupPARTestDB(t)
 			repo := cryptoutilIdentityORM.NewPushedAuthorizationRequestRepository(db)
 
-			pars := tt.setupPARs()
-			for _, par := range pars {
-				require.NoError(t, repo.Create(ctx, par))
+			suffix := googleUuid.Must(googleUuid.NewV7()).String()
+			queryURI := testUrnIetfParamsOAuthRequestURIFound + ":" + suffix
+
+			requestURI := queryURI
+			if !tt.expectFound {
+				queryURI = testUrnIetfParamsOAuthRequestURINotfound + ":" + suffix
+				requestURI = "urn:ietf:params:oauth:request_uri:different:" + suffix
 			}
 
-			result, err := repo.GetByRequestURI(ctx, tt.queryURI)
+			par := &cryptoutilIdentityDomain.PushedAuthorizationRequest{
+				ID:                  googleUuid.Must(googleUuid.NewV7()),
+				RequestURI:          requestURI,
+				ClientID:            googleUuid.Must(googleUuid.NewV7()),
+				ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
+				RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
+				CodeChallenge:       testChallenge,
+				CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
+				ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.StrictCertificateMaxAgeDays * time.Second),
+				CreatedAt:           time.Now().UTC(),
+			}
+			require.NoError(t, repo.Create(ctx, par))
+
+			result, err := repo.GetByRequestURI(ctx, queryURI)
 
 			if tt.expectErr != nil {
 				require.ErrorIs(t, err, tt.expectErr)
@@ -149,7 +131,7 @@ func TestPushedAuthorizationRequestRepository_GetByRequestURI(t *testing.T) {
 
 			if tt.expectFound {
 				require.NotNil(t, result)
-				require.Equal(t, tt.queryURI, result.RequestURI)
+				require.Equal(t, queryURI, result.RequestURI)
 			} else {
 				require.Nil(t, result)
 			}
@@ -287,9 +269,8 @@ func TestPushedAuthorizationRequestRepository_Update(t *testing.T) {
 }
 
 // TestPushedAuthorizationRequestRepository_DeleteExpired tests DeleteExpired paths.
+// Sequential: the table-driven cases delete expired rows across the shared table.
 func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
-	t.Parallel()
-
 	tests := []struct {
 		name           string
 		setupPARs      func() []*cryptoutilIdentityDomain.PushedAuthorizationRequest
@@ -364,13 +345,17 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
 			ctx := context.Background()
 			db := setupPARTestDB(t)
 			repo := cryptoutilIdentityORM.NewPushedAuthorizationRequestRepository(db)
 
 			pars := tt.setupPARs()
+
+			t.Cleanup(func() {
+				for _, par := range pars {
+					require.NoError(t, db.Unscoped().Delete(&cryptoutilIdentityDomain.PushedAuthorizationRequest{}, "id = ?", par.ID).Error)
+				}
+			})
 			for _, par := range pars {
 				require.NoError(t, repo.Create(ctx, par))
 			}
@@ -392,8 +377,5 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 func setupPARTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.PushedAuthorizationRequest{}))
-
-	return db
+	return cryptoutilIdentityORM.ExportedTestDB()
 }

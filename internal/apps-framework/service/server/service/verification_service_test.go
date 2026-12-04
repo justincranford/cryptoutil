@@ -19,7 +19,6 @@ import (
 	"testing"
 	"time"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -33,22 +32,7 @@ import (
 func setupVerificationTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-
-	// Auto-migrate all required tables.
-	err := db.AutoMigrate(
-		&cryptoutilAppsFrameworkServiceServerRepository.Tenant{},
-		&cryptoutilAppsFrameworkServiceServerRepository.User{},
-		&cryptoutilAppsFrameworkServiceServerRepository.Client{},
-		&cryptoutilAppsFrameworkServiceServerRepository.UnverifiedUser{},
-		&cryptoutilAppsFrameworkServiceServerRepository.UnverifiedClient{},
-		&cryptoutilAppsFrameworkServiceServerRepository.Role{},
-		&cryptoutilAppsFrameworkServiceServerRepository.UserRole{},
-		&cryptoutilAppsFrameworkServiceServerRepository.ClientRole{},
-	)
-	require.NoError(t, err)
-
-	return db
+	return testDB
 }
 
 // setupVerificationService creates a VerificationService with all dependencies for testing.

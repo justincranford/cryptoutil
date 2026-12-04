@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
+	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityMfa "cryptoutil/internal/apps/identity/mfa"
 )
 
@@ -22,8 +22,10 @@ func createWebAuthnTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
 	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityMfa.WebAuthnCredential{}, &cryptoutilIdentityMfa.WebAuthnSession{}))
+	require.NoError(t, db.AutoMigrate(
+		&cryptoutilIdentityMfa.WebAuthnCredential{},
+		&cryptoutilIdentityMfa.WebAuthnSession{},
+	))
 
 	return db
 }

@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityORM "cryptoutil/internal/apps/identity/repository/orm"
@@ -21,12 +20,7 @@ import (
 func createTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-
-	// Auto-migrate schema.
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.RecoveryCode{}))
-
-	return db
+	return testDB
 }
 
 func TestRecoveryCodeService_GenerateForUser(t *testing.T) {
@@ -36,7 +30,7 @@ func TestRecoveryCodeService_GenerateForUser(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	count := cryptoutilSharedMagic.JoseJADefaultMaxMaterials
 
 	codes, err := service.GenerateForUser(context.Background(), userID, count)
@@ -71,7 +65,7 @@ func TestRecoveryCodeService_Verify_Success(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate codes.
 	codes, err := service.GenerateForUser(context.Background(), userID, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
@@ -106,7 +100,7 @@ func TestRecoveryCodeService_Verify_InvalidCode(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate codes.
 	_, err := service.GenerateForUser(context.Background(), userID, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
@@ -124,7 +118,7 @@ func TestRecoveryCodeService_Verify_AlreadyUsed(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate codes.
 	codes, err := service.GenerateForUser(context.Background(), userID, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
@@ -146,7 +140,7 @@ func TestRecoveryCodeService_Verify_Expired(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Create expired code manually using PBKDF2 hash (FIPS-compliant).
 	plaintext := "TEST-CODE-XXXX-XXXX"
@@ -154,7 +148,7 @@ func TestRecoveryCodeService_Verify_Expired(t *testing.T) {
 	require.NoError(t, err)
 
 	expiredCode := &cryptoutilIdentityDomain.RecoveryCode{
-		ID:        googleUuid.New(),
+		ID:        googleUuid.Must(googleUuid.NewV7()),
 		UserID:    userID,
 		CodeHash:  hash,
 		Used:      false,
@@ -178,7 +172,7 @@ func TestRecoveryCodeService_RegenerateForUser(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate initial codes.
 	oldCodes, err := service.GenerateForUser(context.Background(), userID, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
@@ -208,7 +202,7 @@ func TestRecoveryCodeService_GetRemainingCount(t *testing.T) {
 	repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
 	service := newTestRecoveryCodeService(t, repo)
 
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 
 	// Generate codes.
 	codes, err := service.GenerateForUser(context.Background(), userID, cryptoutilSharedMagic.JoseJADefaultMaxMaterials)

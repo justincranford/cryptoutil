@@ -48,10 +48,10 @@ func TestDatabaseReadinessCheck(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilAppsFrameworkServiceTestHelpDB.NewInMemorySQLiteDB(t)
-
-			if testCase.createTable {
-				require.NoError(t, db.Exec("CREATE TABLE barrier_root_keys (uuid TEXT PRIMARY KEY)").Error)
+			db := testDB
+			if !testCase.createTable {
+				// This test specifically needs a database with a missing schema.
+				db = cryptoutilAppsFrameworkServiceTestHelpDB.NewInMemorySQLiteDB(t)
 			}
 
 			err := databaseReadinessCheck(db)(context.Background())
@@ -79,11 +79,10 @@ func TestDatabaseReadinessCheckUnavailableDatabase(t *testing.T) {
 	t.Run("canceled database ping", func(t *testing.T) {
 		t.Parallel()
 
-		db := cryptoutilAppsFrameworkServiceTestHelpDB.NewInMemorySQLiteDB(t)
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 
-		err := databaseReadinessCheck(db)(ctx)
+		err := databaseReadinessCheck(testDB)(ctx)
 		require.ErrorContains(t, err, "ping application database")
 	})
 }
@@ -161,9 +160,8 @@ func TestNewReadinessMonitorRequiresConfiguredDependencies(t *testing.T) {
 func TestNewReadinessMonitorRejectsInvalidAdditionalChecks(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkServiceTestHelpDB.NewInMemorySQLiteDB(t)
 	_, err := newReadinessMonitor(
-		db,
+		testDB,
 		&cryptoutilAppsFrameworkServiceServer.PublicServerBase{},
 		&cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{},
 		[]cryptoutilAppsFrameworkServiceServerReadiness.Check{
@@ -321,8 +319,7 @@ func TestCollectorHealthCheckUsesVerifiedMutualTLSAndRequiresHTTP200(t *testing.
 		OTLPTLSCertFile:    certPath,
 		OTLPTLSKeyFile:     keyPath,
 	}
-	db := cryptoutilAppsFrameworkServiceTestHelpDB.NewInMemorySQLiteDB(t)
-	monitor, err := newReadinessMonitor(db, &cryptoutilAppsFrameworkServiceServer.PublicServerBase{}, settings, nil)
+	monitor, err := newReadinessMonitor(testDB, &cryptoutilAppsFrameworkServiceServer.PublicServerBase{}, settings, nil)
 	require.NoError(t, err)
 	require.NotNil(t, monitor)
 

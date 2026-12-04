@@ -14,7 +14,6 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityORM "cryptoutil/internal/apps/identity/repository/orm"
@@ -24,10 +23,7 @@ import (
 func setupDeviceAuthTestDB(t *testing.T) *cryptoutilIdentityORM.DeviceAuthorizationRepository {
 	t.Helper()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.DeviceAuthorization{}))
-
-	return cryptoutilIdentityORM.NewDeviceAuthorizationRepository(db)
+	return cryptoutilIdentityORM.NewDeviceAuthorizationRepository(cryptoutilIdentityORM.ExportedTestDB())
 }
 
 func TestDeviceAuthorizationRepository_Create(t *testing.T) {

@@ -47,6 +47,7 @@ var (
 	testSQLDB            *sql.DB // Keep reference to prevent GC - in-memory SQLite requires open connection
 	testService          *cryptoutilAppsFrameworkServiceServerBarrier.Service
 	testJWKGenService    *cryptoutilSharedCryptoJose.JWKGenService
+	testUnsealService    cryptoutilUnsealKeysService.UnsealKeysService
 	testTelemetryService *cryptoutilSharedTelemetry.TelemetryService
 )
 
@@ -237,6 +238,7 @@ func TestService_Shutdown(t *testing.T) {
 	shutdownDB := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 	shutdownSQLDB, err := shutdownDB.DB()
 	require.NoError(t, err)
+	require.NoError(t, createBarrierTables(shutdownSQLDB))
 
 	shutdownSQLDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
 	shutdownSQLDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)

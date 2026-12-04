@@ -11,7 +11,6 @@ import (
 
 	cryptoutilSkeletonTemplateServer "cryptoutil/api/skeleton-template/server"
 	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
-	cryptoutilAppsSkeletonTemplateServerModel "cryptoutil/internal/apps/skeleton-template/server/model"
 	cryptoutilAppsSkeletonTemplateServerRepository "cryptoutil/internal/apps/skeleton-template/server/repository"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -24,10 +23,7 @@ import (
 func newHandlerTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilAppsSkeletonTemplateServerModel.TemplateItem{}))
-
-	return db
+	return testDB
 }
 
 // newHandlerNoTableDB creates a DB with no migrations — queries will fail with

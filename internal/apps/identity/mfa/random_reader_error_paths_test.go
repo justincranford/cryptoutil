@@ -53,8 +53,7 @@ func TestMFA_RandomReaderErrors(t *testing.T) {
 	_, err = recoveryService.GenerateForUser(ctx, userID, 1)
 	require.ErrorContains(t, err, "failed to generate recovery codes")
 
-	db := createTestDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityMfa.TOTPSecret{}, &cryptoutilIdentityMfa.BackupCode{}))
+	db := testDB
 	totpService := cryptoutilIdentityMfa.NewTOTPService(db)
 	_, _, _, err = totpService.EnrollTOTP(ctx, userID, "Example", "user@example.com")
 	require.ErrorContains(t, err, "failed to generate TOTP secret")

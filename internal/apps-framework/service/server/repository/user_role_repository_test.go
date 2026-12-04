@@ -18,7 +18,6 @@ import (
 	"context"
 	"testing"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -29,12 +28,7 @@ import (
 func setupUserRoleTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-
-	err := db.AutoMigrate(&Tenant{}, &User{}, &Role{}, &UserRole{})
-	require.NoError(t, err)
-
-	return db
+	return newRepositoryTestDB(t)
 }
 
 func TestUserRoleRepository_Assign_HappyPath(t *testing.T) {

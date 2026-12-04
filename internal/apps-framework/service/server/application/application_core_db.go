@@ -108,7 +108,7 @@ func provisionDatabaseInternal(
 		db, err = openSQLiteInternal(ctx, databaseURL, settings.VerboseMode, sqlOpenFn, gormOpenSQLiteFn)
 	} else {
 		basic.TelemetryService.Slogger.Debug("opening PostgreSQL database", "url", maskPassword(databaseURL))
-		db, err = openPostgreSQL(ctx, databaseURL, settings.VerboseMode, settings.DatabaseSSLMode, settings.DatabaseSSLCert, settings.DatabaseSSLKey, settings.DatabaseSSLRootCert)
+		db, err = openPostgreSQLInternal(databaseURL, settings.VerboseMode, settings.DatabaseSSLMode, settings.DatabaseSSLCert, settings.DatabaseSSLKey, settings.DatabaseSSLRootCert, gormOpenSQLiteFn)
 	}
 
 	if err != nil {

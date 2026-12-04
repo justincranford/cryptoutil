@@ -22,7 +22,6 @@ import (
 	cryptoutilAppsFrameworkServiceServerMiddleware "cryptoutil/internal/apps-framework/service/server/middleware"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
 	cryptoutilAppsFrameworkServiceServerService "cryptoutil/internal/apps-framework/service/server/service"
-	cryptoutilAppsFrameworkServiceTestHelpDb "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedApperr "cryptoutil/internal/shared/apperr"
 	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -337,21 +336,7 @@ func newClientAuthRegistrationService(
 func newClientAuthTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkServiceTestHelpDb.NewInMemorySQLiteDB(t)
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	require.NoError(
-		t,
-		cryptoutilAppsFrameworkServiceServerRepository.ApplyMigrations(
-			sqlDB,
-			cryptoutilAppsFrameworkServiceServerRepository.DatabaseTypeSQLite,
-			cryptoutilAppsFrameworkServiceServerRepository.MigrationsFS,
-		),
-	)
-
-	return db
+	return testGormDB
 }
 
 func seedServiceClientForAuthTest(

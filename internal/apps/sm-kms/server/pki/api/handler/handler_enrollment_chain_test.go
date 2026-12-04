@@ -16,7 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cryptoutilApiCaServer "cryptoutil/api/sm-kms/pki/server"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilCAStorage "cryptoutil/internal/apps/sm-kms/server/pki/storage"
 	cryptoutilSharedDatabase "cryptoutil/internal/shared/database"
 )
@@ -164,10 +163,7 @@ func TestGetEnrollmentStatus_PersistedAfterTrackerRestart(t *testing.T) {
 func TestGetEnrollmentStatus_IsTenantScopedByDatabase(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilCAStorage.StoredCertificate{}))
-
-	storage, err := cryptoutilCAStorage.NewGORMStore(db)
+	storage, err := cryptoutilCAStorage.NewGORMStore(testDB)
 	require.NoError(t, err)
 
 	tenantA := googleUuid.Must(googleUuid.NewV7())

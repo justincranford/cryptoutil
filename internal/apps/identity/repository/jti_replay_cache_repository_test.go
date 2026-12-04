@@ -44,12 +44,12 @@ func setupTestDB(t *testing.T) *gorm.DB {
 func TestJTIReplayCacheRepository_Store(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := testDB
 	repo := NewJTIReplayCacheRepository(db)
 
 	ctx := context.Background()
-	jti := "test-jti-" + googleUuid.NewString()
-	clientID := googleUuid.New()
+	jti := "test-jti-" + googleUuid.Must(googleUuid.NewV7()).String()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 	expiresAt := time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute)
 
 	// First store should succeed
@@ -66,12 +66,12 @@ func TestJTIReplayCacheRepository_Store(t *testing.T) {
 func TestJTIReplayCacheRepository_Exists(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := testDB
 	repo := NewJTIReplayCacheRepository(db)
 
 	ctx := context.Background()
-	jti := "test-jti-" + googleUuid.NewString()
-	clientID := googleUuid.New()
+	jti := "test-jti-" + googleUuid.Must(googleUuid.NewV7()).String()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 	expiresAt := time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute)
 
 	// JTI should not exist initially
@@ -93,19 +93,19 @@ func TestJTIReplayCacheRepository_Exists(t *testing.T) {
 func TestJTIReplayCacheRepository_DeleteExpired(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := testDB
 	repo := NewJTIReplayCacheRepository(db)
 
 	ctx := context.Background()
-	clientID := googleUuid.New()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 
 	// Store expired JTI (already expired)
-	expiredJTI := "expired-jti-" + googleUuid.NewString()
+	expiredJTI := "expired-jti-" + googleUuid.Must(googleUuid.NewV7()).String()
 	err := repo.Store(ctx, expiredJTI, clientID, time.Now().UTC().Add(-time.Minute))
 	require.NoError(t, err)
 
 	// Store valid JTI (expires in future)
-	validJTI := "valid-jti-" + googleUuid.NewString()
+	validJTI := "valid-jti-" + googleUuid.Must(googleUuid.NewV7()).String()
 	err = repo.Store(ctx, validJTI, clientID, time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Minute))
 	require.NoError(t, err)
 
@@ -136,7 +136,7 @@ func TestJTIReplayCacheRepository_DatabaseErrors(t *testing.T) {
 	repo := NewJTIReplayCacheRepository(db)
 	ctx := context.Background()
 
-	err = repo.Store(ctx, "closed-db-jti", googleUuid.New(), time.Now().UTC())
+	err = repo.Store(ctx, "closed-db-jti", googleUuid.Must(googleUuid.NewV7()), time.Now().UTC())
 	require.ErrorContains(t, err, "failed to store JTI")
 
 	exists, err := repo.Exists(ctx, "closed-db-jti")

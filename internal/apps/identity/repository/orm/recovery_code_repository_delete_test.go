@@ -99,8 +99,8 @@ func TestRecoveryCodeRepository_DeleteByUserID(t *testing.T) {
 	}
 }
 
+// Sequential: the table-driven cases delete expired rows across the shared table.
 func TestRecoveryCodeRepository_DeleteExpired(t *testing.T) {
-	t.Parallel()
 
 	tests := []struct {
 		name                 string
@@ -157,8 +157,6 @@ func TestRecoveryCodeRepository_DeleteExpired(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
 			repo := setupRecoveryCodeTestDB(t)
 
 			if tt.setupCodes != nil {

@@ -13,10 +13,7 @@ import (
 
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 )
 
@@ -116,11 +113,13 @@ func TestCleanupExpiredSecrets(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		// Capture range variable.
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := setupTestDB(t)
+			db := lockAndResetTestDB(t)
+
+			defer unlockTestDB()
+
 			ctx := context.Background()
 
 			// Seed test data.
@@ -144,23 +143,6 @@ func TestCleanupExpiredSecrets(t *testing.T) {
 			}
 		})
 	}
-}
-
-// setupTestDB creates an in-memory SQLite database for testing.
-func setupTestDB(t *testing.T) *gorm.DB {
-	t.Helper()
-
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-
-	// Auto-migrate schema (clients, client_secret_versions, key_rotation_events).
-	require.NoError(t, db.AutoMigrate(
-		&cryptoutilIdentityDomain.Client{},
-		&cryptoutilIdentityDomain.ClientSecretVersion{},
-		&cryptoutilIdentityDomain.KeyRotationEvent{},
-	))
-
-	return db
 }
 
 // ptrTime returns a pointer to the given time.Time value.

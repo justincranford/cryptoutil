@@ -3,6 +3,7 @@ package e2e
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -11,13 +12,13 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityJobs "cryptoutil/internal/apps/identity/jobs"
 	cryptoutilIdentityRotation "cryptoutil/internal/apps/identity/rotation"
 )
+
+var rotationCleanupMu sync.Mutex
 
 // TestCompleteRotationLifecycle verifies end-to-end rotation flow:
 // 1. Create client with version 1 secret
@@ -27,6 +28,9 @@ import (
 // 5. Verify versions 1 (expired), 2 (active), 3 (active).
 func TestCompleteRotationLifecycle(t *testing.T) {
 	t.Parallel()
+
+	rotationCleanupMu.Lock()
+	defer rotationCleanupMu.Unlock()
 
 	ctx := context.Background()
 	db := setupTestDB(t)
@@ -154,6 +158,9 @@ func TestMultiClientConcurrentRotation(t *testing.T) {
 func TestGracePeriodOverlap(t *testing.T) {
 	t.Parallel()
 
+	rotationCleanupMu.Lock()
+	defer rotationCleanupMu.Unlock()
+
 	ctx := context.Background()
 	db := setupTestDB(t)
 	rotationService := cryptoutilIdentityRotation.NewSecretRotationService(db)
@@ -212,29 +219,11 @@ func TestGracePeriodOverlap(t *testing.T) {
 	require.Equal(t, 2, activeSecrets[1].Version)
 }
 
-// setupTestDB creates isolated in-memory SQLite database for each test.
+// setupTestDB returns the TestMain-shared in-memory SQLite database.
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-
-	// Match the production SQLite pool: database/sql serializes transactions on its single connection.
-	// The caller-level goroutines in TestMultiClientConcurrentRotation remain concurrent.
-	dbSQL, err := db.DB()
-	require.NoError(t, err)
-	dbSQL.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	dbSQL.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	dbSQL.SetConnMaxLifetime(0) // In-memory DB: never close connections.
-
-	// Apply migrations
-	require.NoError(t, db.AutoMigrate(
-		&cryptoutilIdentityDomain.Client{},
-		&cryptoutilIdentityDomain.ClientSecretVersion{},
-		&cryptoutilIdentityDomain.KeyRotationEvent{},
-	))
-
-	return db
+	return testDB
 }
 
 // createTestClient creates test client with unique ClientID.
@@ -242,8 +231,8 @@ func createTestClient(t *testing.T, db *gorm.DB, name string) *cryptoutilIdentit
 	t.Helper()
 
 	client := &cryptoutilIdentityDomain.Client{
-		ID:            googleUuid.New(),
-		ClientID:      googleUuid.NewString(),
+		ID:            googleUuid.Must(googleUuid.NewV7()),
+		ClientID:      googleUuid.Must(googleUuid.NewV7()).String(),
 		Name:          name,
 		AllowedScopes: []string{cryptoutilSharedMagic.ScopeRead, cryptoutilSharedMagic.ScopeWrite},
 	}
@@ -259,7 +248,7 @@ func createTestSecret(t *testing.T, db *gorm.DB, clientID googleUuid.UUID, versi
 	t.Helper()
 
 	secret := &cryptoutilIdentityDomain.ClientSecretVersion{
-		ID:         googleUuid.New(),
+		ID:         googleUuid.Must(googleUuid.NewV7()),
 		ClientID:   clientID,
 		Version:    version,
 		SecretHash: "$2a$10$...", // Placeholder hash (not validated in E2E tests)

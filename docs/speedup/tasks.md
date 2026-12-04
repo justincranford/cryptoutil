@@ -1,12 +1,14 @@
 # Test Speedup — Tasks
 
-**Status**: Phases 2–5 implementation work is complete. Phase 1 measurement gaps, Phases 6–8, and
-Linux verification remain pending. Windows full-suite measurements are recorded in REPORT.md
-Appendix E but show no established overall improvement. The `file_size_limits` test package is
-unverified on Windows because endpoint protection quarantined its generated test binary.
+**Status**: Phases 2–6 implementation work is complete. Phase 1 measurement gaps, Phases 7–8, and
+Linux verification remain pending. Phase 6 passed shuffled tests in all 29 changed non-E2E Go
+packages; Docker-dependent E2E tests were not run. D2 isolated-fixture exceptions are documented
+in REPORT.md. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
+established overall improvement. The `file_size_limits` test package is unverified on Windows
+because endpoint protection quarantined its generated test binary.
 
 **Created**: 2026-12-03
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-04
 
 ## Phase 1: Measurement Baseline and Environment (E1/E2)
 
@@ -49,10 +51,10 @@ unverified on Windows because endpoint protection quarantined its generated test
 
 ## Phase 6: Database Fixes (D1/D2)
 
-- [ ] Rewrite the `application` provisioning tests as a seam table. Accept when Docker is not used and the package is <5s.
-- [ ] Move schema-sharding tests to `//go:build e2e`.
-- [ ] Replace per-test `setupTestDB` in `identity/repository/orm` with a TestMain-shared DB.
-- [ ] Sweep the 113 `NewInMemorySQLiteDB(t)` call sites, keeping only closed/corrupt-DB cases.
+- [x] Rewrite the `application` provisioning tests as a seam table. Tests do not use Docker.
+- [x] Move schema-sharding tests to `//go:build e2e`.
+- [x] Replace per-test `setupTestDB` in `identity/repository/orm` with a TestMain-shared DB.
+- [x] Sweep the 113 `NewInMemorySQLiteDB(t)` call sites. Share package DBs where tests can use orthogonal rows; retain isolated fixtures where shared state breaks test isolation, as documented in REPORT.md.
 
 ## Phase 7: Magic-Constant Semantic Sweep (S3)
 

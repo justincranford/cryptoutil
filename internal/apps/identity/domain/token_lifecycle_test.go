@@ -8,12 +8,10 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
+	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
+
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm/logger"
-
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
-	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 )
 
 // TestTokenExpirationEnforcement validates token expiration logic across all token types.
@@ -84,9 +82,7 @@ func TestTokenExpirationEnforcement(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-			db.Logger = logger.Default.LogMode(logger.Silent)
-			require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.Token{}))
+			db := testDB
 
 			// Create test token with specified expiration time.
 			tokenID, err := googleUuid.NewV7()
@@ -192,9 +188,7 @@ func TestTokenRevocationEnforcement(t *testing.T) {
 			t.Parallel()
 
 			// Create unique in-memory database per test.
-			db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-			db.Logger = logger.Default.LogMode(logger.Silent)
-			require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.Token{}))
+			db := testDB
 
 			// Create test token with revocation status.
 			tokenID, err := googleUuid.NewV7()

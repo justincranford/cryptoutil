@@ -22,7 +22,7 @@ import (
 func TestClientRepository_RotateSecret(t *testing.T) {
 	t.Parallel()
 
-	testDB := setupTestDB(t)
+	testDB := setupClosedTestDB(t)
 	repo := NewClientRepository(testDB.db)
 	ctx := context.Background()
 
@@ -132,7 +132,7 @@ func TestClientRepository_RotateSecret(t *testing.T) {
 func TestClientRepository_GetSecretHistory(t *testing.T) {
 	t.Parallel()
 
-	testDB := setupTestDB(t)
+	testDB := setupClosedTestDB(t)
 	repo := NewClientRepository(testDB.db)
 	ctx := context.Background()
 

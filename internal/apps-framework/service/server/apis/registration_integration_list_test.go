@@ -23,31 +23,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cryptoutilAppsFrameworkServiceServerBusinesslogic "cryptoutil/internal/apps-framework/service/server/businesslogic"
-	cryptoutilAppsFrameworkServiceServerDomain "cryptoutil/internal/apps-framework/service/server/domain"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 )
 
 func TestIntegration_ListJoinRequests_NoRequests(t *testing.T) {
 	t.Parallel()
 
-	// Create empty database for this test only
-	emptyDB := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	// Scope the empty result to a fresh tenant ID in the shared TestMain database.
+	testTenantID := googleUuid.New()
+	joinRequestRepo := cryptoutilAppsFrameworkServiceServerRepository.NewTenantJoinRequestRepository(testDB)
+	tenantRepo := cryptoutilAppsFrameworkServiceServerRepository.NewTenantRepository(testDB)
+	userRepo := cryptoutilAppsFrameworkServiceServerRepository.NewUserRepository(testDB)
 
-	// Run migrations on empty DB
-	require.NoError(t, emptyDB.AutoMigrate(&cryptoutilAppsFrameworkServiceServerDomain.TenantJoinRequest{}))
-
-	// Create repositories with empty DB
-	joinRequestRepo := cryptoutilAppsFrameworkServiceServerRepository.NewTenantJoinRequestRepository(emptyDB)
-	tenantRepo := cryptoutilAppsFrameworkServiceServerRepository.NewTenantRepository(emptyDB)
-	userRepo := cryptoutilAppsFrameworkServiceServerRepository.NewUserRepository(emptyDB)
-
-	// Create service with empty DB
-	svc := cryptoutilAppsFrameworkServiceServerBusinesslogic.NewTenantRegistrationService(emptyDB, tenantRepo, userRepo, joinRequestRepo)
+	svc := cryptoutilAppsFrameworkServiceServerBusinesslogic.NewTenantRegistrationService(testDB, tenantRepo, userRepo, joinRequestRepo)
 
 	// Create isolated Fiber app with auth middleware
 	app := fiber.New()
-	testTenantID := googleUuid.New()
 	authMiddleware := func(c *fiber.Ctx) error {
 		c.Locals("tenant_id", testTenantID)
 

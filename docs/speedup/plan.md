@@ -1,12 +1,12 @@
 # Test Speedup — Plan
 
-**Status**: Phase 5 telemetry, OCSP, server and OpenAPI work is complete alongside the earlier
-Phase 2–4 implementation. Phase 1 measurement gaps, Phases 6–8, and final Linux re-measurement
-remain pending. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
-established overall improvement.
+**Status**: Phases 2–6 implementation work is complete. Phase 1 measurement gaps, Phases 7–8, and
+final Linux re-measurement remain pending. Phase 6 passed shuffled tests in all 29 changed
+non-E2E Go packages; Docker-dependent E2E tests were not run. D2 retains isolated SQLite fixtures
+where package-shared state cannot preserve test isolation, as documented in REPORT.md.
 
 **Created**: 2026-12-03
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-04
 
 ## Problem
 
@@ -63,7 +63,8 @@ Inject hash/verify functions into MFA, clientauth, secret rotation, authz client
 
 - Use the `provisionDatabaseInternal` stubs.
 - Move PostgreSQL-specific sharding tests behind the `e2e` tag.
-- Share a TestMain SQLite DB per package.
+- Share a TestMain SQLite DB per package where tests can use isolated UUIDv7-owned rows; retain
+  isolated SQLite fixtures when shared state breaks test isolation.
 
 ### Phase 7: Magic-Constant Semantic Sweep (S3)
 

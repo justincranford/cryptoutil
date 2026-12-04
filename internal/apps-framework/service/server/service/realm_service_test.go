@@ -18,7 +18,6 @@ import (
 	"context"
 	"testing"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -33,16 +32,7 @@ import (
 func setupRealmTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-
-	// Auto-migrate all required tables.
-	err := db.AutoMigrate(
-		&cryptoutilAppsFrameworkServiceServerRepository.Tenant{},
-		&cryptoutilAppsFrameworkServiceServerRepository.TenantRealm{},
-	)
-	require.NoError(t, err)
-
-	return db
+	return testDB
 }
 
 // setupRealmService creates a RealmService with all dependencies for testing.

@@ -14,20 +14,14 @@ import (
 
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
-	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// createIsolatedDB creates an isolated in-memory SQLite database for repository tests.
 func createIsolatedDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
 	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.JoseJADefaultMaxMaterials)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.JoseJADefaultMaxMaterials)
-
-	// Create barrier tables.
 	require.NoError(t, createBarrierTables(sqlDB))
 
 	return db
@@ -46,17 +40,16 @@ func TestGormRepository_RootKey_Lifecycle(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { barrierRepo.Shutdown() })
 
-	// Test: GetRootKeyLatest should return ErrNoRootKeyFound when no keys exist.
+	// Create first root key.
 	err = barrierRepo.WithTransaction(ctx, func(tx cryptoutilAppsFrameworkServiceServerBarrier.Transaction) error {
 		latest, err := tx.GetRootKeyLatest()
-		require.ErrorIs(t, err, cryptoutilAppsFrameworkServiceServerBarrier.ErrNoRootKeyFound, "Should get ErrNoRootKeyFound when no root keys exist")
-		require.Nil(t, latest, "Latest should be nil when error occurs")
+		require.ErrorIs(t, err, cryptoutilAppsFrameworkServiceServerBarrier.ErrNoRootKeyFound)
+		require.Nil(t, latest)
 
 		return nil
 	})
 	require.NoError(t, err)
 
-	// Create first root key.
 	key1UUID, _ := googleUuid.NewV7()
 	key1 := &cryptoutilAppsFrameworkServiceServerBarrier.RootKey{
 		UUID:      key1UUID,
@@ -73,6 +66,7 @@ func TestGormRepository_RootKey_Lifecycle(t *testing.T) {
 	err = barrierRepo.WithTransaction(ctx, func(tx cryptoutilAppsFrameworkServiceServerBarrier.Transaction) error {
 		latest, err := tx.GetRootKeyLatest()
 		require.NoError(t, err)
+		require.NotNil(t, latest)
 		require.NotNil(t, latest)
 		require.Equal(t, key1.UUID, latest.UUID)
 		require.Equal(t, key1.Encrypted, latest.Encrypted)
@@ -160,17 +154,16 @@ func TestGormRepository_IntermediateKey_Lifecycle(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// Test: GetIntermediateKeyLatest should return ErrNoIntermediateKeyFound when no intermediate keys exist.
+	// Create first intermediate key.
 	err = barrierRepo.WithTransaction(ctx, func(tx cryptoutilAppsFrameworkServiceServerBarrier.Transaction) error {
 		latest, err := tx.GetIntermediateKeyLatest()
-		require.ErrorIs(t, err, cryptoutilAppsFrameworkServiceServerBarrier.ErrNoIntermediateKeyFound, "Should get ErrNoIntermediateKeyFound when no intermediate keys exist")
-		require.Nil(t, latest, "Latest should be nil when error occurs")
+		require.ErrorIs(t, err, cryptoutilAppsFrameworkServiceServerBarrier.ErrNoIntermediateKeyFound)
+		require.Nil(t, latest)
 
 		return nil
 	})
 	require.NoError(t, err)
 
-	// Create first intermediate key.
 	key1UUID, _ := googleUuid.NewV7()
 	key1 := &cryptoutilAppsFrameworkServiceServerBarrier.IntermediateKey{
 		UUID:      key1UUID,
@@ -187,6 +180,7 @@ func TestGormRepository_IntermediateKey_Lifecycle(t *testing.T) {
 	err = barrierRepo.WithTransaction(ctx, func(tx cryptoutilAppsFrameworkServiceServerBarrier.Transaction) error {
 		latest, err := tx.GetIntermediateKeyLatest()
 		require.NoError(t, err)
+		require.NotNil(t, latest)
 		require.NotNil(t, latest)
 		require.Equal(t, key1.UUID, latest.UUID)
 		require.Equal(t, key1.Encrypted, latest.Encrypted)

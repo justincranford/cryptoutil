@@ -4,21 +4,17 @@ package barrier_test
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
+	"log"
 	"os"
 	"testing"
 
-	googleUuid "github.com/google/uuid"
 	joseJwk "github.com/lestrrat-go/jwx/v3/jwk"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
-
-	_ "modernc.org/sqlite" // CGO-free SQLite driver
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
@@ -68,37 +64,23 @@ func TestMain(m *testing.M) {
 	ctx := context.Background()
 
 	// Setup: Create shared heavyweight resources ONCE.
-	dbID, err := googleUuid.NewV7()
+	var (
+		dbCleanup func() error
+		err       error
+	)
+
+	testDB, dbCleanup, err = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDBForTestMain()
 	if err != nil {
-		panic("TestMain: failed to create SQLite database ID: " + err.Error())
+		panic("TestMain: failed to create shared SQLite test database: " + err.Error())
 	}
 
-	dsn := "file:" + dbID.String() + "?mode=memory&cache=shared"
-
-	testSQLDB, err = sql.Open(cryptoutilSharedMagic.TestDatabaseSQLite, dsn)
+	testSQLDB, err = testDB.DB()
 	if err != nil {
-		panic("TestMain: failed to open SQLite: " + err.Error())
-	}
+		if cleanupErr := dbCleanup(); cleanupErr != nil {
+			log.Printf("failed to close barrier test database after setup failure: %v", cleanupErr)
+		}
 
-	// Configure SQLite for concurrent operations.
-	if _, err := testSQLDB.ExecContext(ctx, "PRAGMA journal_mode=WAL;"); err != nil {
-		panic("TestMain: failed to enable WAL: " + err.Error())
-	}
-
-	if _, err := testSQLDB.ExecContext(ctx, "PRAGMA busy_timeout = 30000;"); err != nil {
-		panic("TestMain: failed to set busy timeout: " + err.Error())
-	}
-
-	testSQLDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	testSQLDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	testSQLDB.SetConnMaxLifetime(0)
-
-	// Wrap with GORM.
-	testDB, err = gorm.Open(sqlite.Dialector{Conn: testSQLDB}, &gorm.Config{
-		SkipDefaultTransaction: true,
-	})
-	if err != nil {
-		panic("TestMain: failed to create GORM DB: " + err.Error())
+		panic("TestMain: failed to get shared SQL DB: " + err.Error())
 	}
 
 	// Create barrier tables.
@@ -126,11 +108,12 @@ func TestMain(m *testing.M) {
 		panic("TestMain: failed to generate unseal JWK: " + err.Error())
 	}
 
-	unsealService, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
+	testUnsealService, err = cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
 	if err != nil {
 		panic("TestMain: failed to create unseal service: " + err.Error())
 	}
-	defer unsealService.Shutdown()
+
+	cryptoutilAppsFrameworkServiceServerBarrier.ExportedSetBarrierTestResources(testDB, testTelemetryService, testJWKGenService, testUnsealService)
 
 	// Create barrier repository.
 	barrierRepo, err := cryptoutilAppsFrameworkServiceServerBarrier.NewGormRepository(testDB)
@@ -145,31 +128,25 @@ func TestMain(m *testing.M) {
 		testTelemetryService,
 		testJWKGenService,
 		barrierRepo,
-		unsealService,
+		testUnsealService,
 	)
 	if err != nil {
 		panic("TestMain: failed to create barrier service: " + err.Error())
 	}
 
 	defer testService.Shutdown()
-	defer func() {
-		if closeErr := testSQLDB.Close(); closeErr != nil {
-			panic("TestMain: failed to close test SQL DB: " + closeErr.Error())
-		}
-	}()
 
 	// Run all tests and release shared resources before os.Exit skips defers.
 	exitCode := m.Run()
 
 	testService.Shutdown()
 	barrierRepo.Shutdown()
-	unsealService.Shutdown()
+	testUnsealService.Shutdown()
 	cryptoutilAppsFrameworkServiceServerBarrier.ExportedShutdownBarrierTestJWKGenService(testJWKGenService)
 	testTelemetryService.Shutdown()
 
-	if closeErr := testSQLDB.Close(); closeErr != nil {
-		fmt.Fprintf(os.Stderr, "TestMain: failed to close test SQL DB: %v\n", closeErr)
-
+	if closeErr := dbCleanup(); closeErr != nil {
+		fmt.Fprintf(os.Stderr, "TestMain: failed to close shared SQLite test DB: %v\n", closeErr)
 		exitCode = 1
 	}
 

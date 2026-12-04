@@ -335,12 +335,12 @@ func TestHealthcheck_TimeoutExceeded(t *testing.T) {
 		{
 			name:     "livez timeout - handler too slow",
 			endpoint: testAdminAPIV1Livez,
-			timeout:  cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			timeout:  cryptoutilSharedMagic.TestUnitMediumTimeout,
 		},
 		{
 			name:     "readyz timeout - handler too slow",
 			endpoint: testAdminAPIV1Readyz,
-			timeout:  cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			timeout:  cryptoutilSharedMagic.TestUnitMediumTimeout,
 		},
 	}
 

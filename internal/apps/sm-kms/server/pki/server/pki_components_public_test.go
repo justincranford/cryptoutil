@@ -72,7 +72,7 @@ func TestPKIComponentConstructorsAndRegistrationValidation(t *testing.T) {
 		_, err = NewPKIComponents(context.Background(), nil, nil)
 		require.ErrorContains(t, err, "database is required")
 
-		db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+		db := testDB
 		_, err = NewPKIComponentsWithAuthorityConfig(
 			context.Background(),
 			nil,

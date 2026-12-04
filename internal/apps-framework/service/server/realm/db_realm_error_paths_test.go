@@ -8,6 +8,7 @@ import (
 	"context"
 	"testing"
 
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -19,7 +20,7 @@ import (
 func setupClosedDBRepo(t *testing.T) (*DBRealmRepository, context.Context) {
 	t.Helper()
 
-	db := setupTestDB(t)
+	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 	policy := DefaultPasswordPolicy()
 
 	repo, err := NewDBRealmRepository(db, &policy)
@@ -37,7 +38,7 @@ func setupClosedDBRepo(t *testing.T) (*DBRealmRepository, context.Context) {
 func setupMigratedClosedDBRepo(t *testing.T) (*DBRealmRepository, context.Context) {
 	t.Helper()
 
-	db := setupTestDB(t)
+	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 	policy := DefaultPasswordPolicy()
 
 	repo, err := NewDBRealmRepository(db, &policy)

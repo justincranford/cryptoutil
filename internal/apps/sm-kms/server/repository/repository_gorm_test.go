@@ -32,11 +32,6 @@ func newRepositoryTestDB(t *testing.T) *gorm.DB {
 		&cryptoutilAppsSmKmsModel.MessageRecipientJWK{},
 	))
 
-	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(1)
-	sqlDB.SetMaxIdleConns(1)
-
 	return db
 }
 

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
+	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilCACrypto "cryptoutil/internal/apps/sm-kms/server/pki/crypto"
 	cryptoutilCAStorage "cryptoutil/internal/apps/sm-kms/server/pki/storage"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -23,8 +23,9 @@ import (
 func TestGetOrCreateCA_PersistsAuthorityAcrossRestart(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilCAStorage.StoredAuthority{}))
+	db := lockAndResetPKITestDB(t)
+
+	defer unlockPKITestDB()
 
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -41,18 +42,20 @@ func TestGetOrCreateCA_PersistsAuthorityAcrossRestart(t *testing.T) {
 		return cleartext, nil
 	}
 
-	certificate, privateKey, err := getOrCreateCA(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), crand.Reader, authorityStore, encrypt, decrypt)
+	config := DefaultPKIAuthorityConfig()
+	config.ID = googleUuid.Must(googleUuid.NewV7()).String()
+	certificate, privateKey, err := getOrCreateCAWithConfig(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), crand.Reader, authorityStore, encrypt, decrypt, config)
 	require.NoError(t, err)
 	require.NotNil(t, certificate)
 	require.NotNil(t, privateKey)
 
-	persisted, err := authorityStore.Get(context.Background(), cryptoutilSharedMagic.PKIDefaultAuthorityID)
+	persisted, err := authorityStore.Get(context.Background(), config.ID)
 	require.NoError(t, err)
 	require.Equal(t, certificate.Raw, persisted.CertificateDER)
 	require.NotEmpty(t, persisted.PrivateKeyEncrypted)
 	require.Equal(t, cryptoutilSharedMagic.PKIPrivateKeyEnvelopeVersionV1, persisted.PrivateKeyEnvelopeVersion)
 
-	restartedCertificate, restartedKey, err := getOrCreateCA(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), nil, authorityStore, encrypt, decrypt)
+	restartedCertificate, restartedKey, err := getOrCreateCAWithConfig(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), nil, authorityStore, encrypt, decrypt, config)
 	require.NoError(t, err)
 	require.Equal(t, certificate.Raw, restartedCertificate.Raw)
 
@@ -70,13 +73,15 @@ func TestGetOrCreateCA_PersistsAuthorityAcrossRestart(t *testing.T) {
 func TestGetOrCreateCA_DistributionURLsAreDeploymentConfiguration(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilCAStorage.StoredAuthority{}))
+	db := lockAndResetPKITestDB(t)
+
+	defer unlockPKITestDB()
 
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
 
 	config := DefaultPKIAuthorityConfig()
+	config.ID = googleUuid.Must(googleUuid.NewV7()).String()
 	config.CRLURL = "https://pki.example.test/pki/cas/" + config.ID + "/crl"
 	config.OCSPURL = "https://pki.example.test/pki/ocsp/" + config.ID
 
@@ -117,8 +122,9 @@ func TestGetOrCreateCA_DistributionURLsAreDeploymentConfiguration(t *testing.T) 
 func TestGetOrCreateCA_EncryptionFailureDoesNotPersistKey(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilCAStorage.StoredAuthority{}))
+	db := lockAndResetPKITestDB(t)
+
+	defer unlockPKITestDB()
 
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -131,19 +137,22 @@ func TestGetOrCreateCA_EncryptionFailureDoesNotPersistKey(t *testing.T) {
 		return nil, errors.New("unexpected decrypt")
 	}
 
-	_, _, err = getOrCreateCA(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), crand.Reader, authorityStore, encrypt, decrypt)
+	config := DefaultPKIAuthorityConfig()
+	config.ID = googleUuid.Must(googleUuid.NewV7()).String()
+	_, _, err = getOrCreateCAWithConfig(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), crand.Reader, authorityStore, encrypt, decrypt, config)
 	require.ErrorIs(t, err, encryptErr)
 
 	var count int64
-	require.NoError(t, db.Model(&cryptoutilCAStorage.StoredAuthority{}).Count(&count).Error)
+	require.NoError(t, db.Model(&cryptoutilCAStorage.StoredAuthority{}).Where("id = ?", config.ID).Count(&count).Error)
 	require.Zero(t, count)
 }
 
 func TestGetOrCreateCA_PersistenceFailureDoesNotReturnUnpersistedAuthority(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilCAStorage.StoredAuthority{}))
+	db := lockAndResetPKITestDB(t)
+
+	defer unlockPKITestDB()
 
 	baseStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -162,11 +171,13 @@ func TestGetOrCreateCA_PersistenceFailureDoesNotReturnUnpersistedAuthority(t *te
 		return nil, errors.New("unexpected decrypt")
 	}
 
-	_, _, err = getOrCreateCA(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), crand.Reader, authorityStore, encrypt, decrypt)
+	config := DefaultPKIAuthorityConfig()
+	config.ID = googleUuid.Must(googleUuid.NewV7()).String()
+	_, _, err = getOrCreateCAWithConfig(context.Background(), cryptoutilCACrypto.NewSoftwareProvider(), crand.Reader, authorityStore, encrypt, decrypt, config)
 	require.ErrorIs(t, err, persistErr)
 
 	var count int64
-	require.NoError(t, db.Model(&cryptoutilCAStorage.StoredAuthority{}).Count(&count).Error)
+	require.NoError(t, db.Model(&cryptoutilCAStorage.StoredAuthority{}).Where("id = ?", config.ID).Count(&count).Error)
 	require.Zero(t, count)
 }
 
@@ -231,8 +242,9 @@ func TestGetOrCreateCA_ConcurrentCreationUsesPersistedAuthority(t *testing.T) {
 func TestGetOrCreateCA_ConfigurableIdentitySupportsRollover(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilCAStorage.StoredAuthority{}))
+	db := lockAndResetPKITestDB(t)
+
+	defer unlockPKITestDB()
 
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -245,7 +257,7 @@ func TestGetOrCreateCA_ConfigurableIdentitySupportsRollover(t *testing.T) {
 	}
 
 	config := DefaultPKIAuthorityConfig()
-	config.ID = "sm-kms-pki-test-authority"
+	config.ID = googleUuid.Must(googleUuid.NewV7()).String()
 	config.Subject.CommonName = "Test PKI Authority"
 	config.Subject.Organization = []string{"cryptoutil test"}
 	config.KeySpec.ECDSACurve = pkiAuthorityCurveP256
@@ -308,7 +320,7 @@ func TestGetOrCreateCA_ConfigurableIdentitySupportsRollover(t *testing.T) {
 	require.Equal(t, certificate.Raw, persisted.CertificateDER)
 
 	rotatedIdentity := config
-	rotatedIdentity.ID = "replacement-pki-authority"
+	rotatedIdentity.ID = googleUuid.Must(googleUuid.NewV7()).String()
 	rotatedCertificate, _, err := getOrCreateCAWithConfig(
 		context.Background(),
 		cryptoutilCACrypto.NewSoftwareProvider(),
@@ -322,7 +334,7 @@ func TestGetOrCreateCA_ConfigurableIdentitySupportsRollover(t *testing.T) {
 	require.NotEqual(t, certificate.Raw, rotatedCertificate.Raw)
 
 	var authorityCount int64
-	require.NoError(t, db.Model(&cryptoutilCAStorage.StoredAuthority{}).Count(&authorityCount).Error)
+	require.NoError(t, db.Model(&cryptoutilCAStorage.StoredAuthority{}).Where("id IN ?", []string{config.ID, rotatedIdentity.ID}).Count(&authorityCount).Error)
 	require.Equal(t, int64(2), authorityCount)
 
 	restoredOriginalCertificate, _, err := getOrCreateCAWithConfig(

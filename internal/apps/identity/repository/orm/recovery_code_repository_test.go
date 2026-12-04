@@ -14,7 +14,6 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
@@ -25,10 +24,7 @@ import (
 func setupRecoveryCodeTestDB(t *testing.T) cryptoutilIdentityRepository.RecoveryCodeRepository {
 	t.Helper()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.RecoveryCode{}))
-
-	return cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
+	return cryptoutilIdentityORM.NewRecoveryCodeRepository(cryptoutilIdentityORM.ExportedTestDB())
 }
 
 func TestRecoveryCodeRepository_Create(t *testing.T) {

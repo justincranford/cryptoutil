@@ -15,7 +15,7 @@ import (
 func TestCoreRepositories_DatabaseErrors(t *testing.T) {
 	t.Parallel()
 
-	testDB := setupTestDB(t)
+	testDB := setupClosedTestDB(t)
 	sqlDB, err := testDB.db.DB()
 	require.NoError(t, err)
 	require.NoError(t, sqlDB.Close())

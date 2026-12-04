@@ -6,24 +6,44 @@ package clientauth
 import (
 	rsa "crypto/rsa"
 	"fmt"
+	"log"
 	"os"
 	"testing"
 
+	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
+	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 var (
 	testRSA2048PrivateKey1         *rsa.PrivateKey
 	testRSA2048PrivateKey2         *rsa.PrivateKey
 	testCertificateFixturesForTest packageTestCertificateFixtures
+	testDB                         *gorm.DB
 )
 
 func TestMain(m *testing.M) {
-	var (
-		err error
-		ok  bool
-	)
+	db, dbCleanup, err := cryptoutilTestHelpDB.NewInMemorySQLiteDBForTestMain()
+	if err != nil {
+		panic(err)
+	}
+
+	db.Logger = logger.Default.LogMode(logger.Silent)
+	if err := db.AutoMigrate(&cryptoutilIdentityDomain.JTIReplayCache{}); err != nil {
+		if cleanupErr := dbCleanup(); cleanupErr != nil {
+			log.Printf("failed to close test database after migration failure: %v", cleanupErr)
+		}
+
+		panic(err)
+	}
+
+	testDB = db
+
+	var ok bool
 
 	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	if err != nil {
@@ -55,5 +75,13 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 
-	os.Exit(m.Run())
+	exitCode := m.Run()
+
+	if cleanupErr := dbCleanup(); cleanupErr != nil {
+		log.Printf("failed to close test database: %v", cleanupErr)
+
+		exitCode = 1
+	}
+
+	os.Exit(exitCode)
 }

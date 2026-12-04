@@ -24,6 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
@@ -489,7 +490,7 @@ func TestWebAuthnService_CleanupAndDeleteErrors(t *testing.T) {
 	require.NoError(t, service.CleanupExpiredSessions(ctx))
 
 	var sessions []cryptoutilIdentityMfa.WebAuthnSession
-	require.NoError(t, db.Find(&sessions).Error)
+	require.NoError(t, db.Where("user_id = ?", userID).Find(&sessions).Error)
 	require.Len(t, sessions, 1)
 	require.Equal(t, currentSession.ID, sessions[0].ID)
 
@@ -520,7 +521,13 @@ func TestWebAuthnService_CleanupAndDeleteErrors(t *testing.T) {
 func createClosedWebAuthnDB(t *testing.T) (*gorm.DB, error) {
 	t.Helper()
 
-	db := createWebAuthnTestDB(t)
+	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
+	if err := db.AutoMigrate(
+		&cryptoutilIdentityMfa.WebAuthnCredential{},
+		&cryptoutilIdentityMfa.WebAuthnSession{},
+	); err != nil {
+		return nil, err
+	}
 
 	sqlDB, err := db.DB()
 	if err != nil {

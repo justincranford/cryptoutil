@@ -4,10 +4,8 @@
 package barrier_test
 
 import (
-	"context"
 	"testing"
 
-	joseJwk "github.com/lestrrat-go/jwx/v3/jwk"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
@@ -15,49 +13,16 @@ import (
 	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
 	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
-	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 )
 
-// createKeyServiceTestDB creates an isolated in-memory SQLite database with barrier tables.
 func createKeyServiceTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	ctx := context.Background()
 	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-
-	// Create barrier tables.
-	schema := `
-	CREATE TABLE IF NOT EXISTS barrier_root_keys (
-		uuid TEXT PRIMARY KEY,
-		encrypted TEXT NOT NULL,
-		kek_uuid TEXT,
-		created_at INTEGER NOT NULL,
-		updated_at INTEGER NOT NULL
-	);
-	CREATE TABLE IF NOT EXISTS barrier_intermediate_keys (
-		uuid TEXT PRIMARY KEY,
-		encrypted TEXT NOT NULL,
-		kek_uuid TEXT NOT NULL,
-		created_at INTEGER NOT NULL,
-		updated_at INTEGER NOT NULL,
-		FOREIGN KEY (kek_uuid) REFERENCES barrier_root_keys(uuid)
-	);
-	CREATE TABLE IF NOT EXISTS barrier_content_keys (
-		uuid TEXT PRIMARY KEY,
-		encrypted TEXT NOT NULL,
-		kek_uuid TEXT NOT NULL,
-		created_at INTEGER NOT NULL,
-		updated_at INTEGER NOT NULL,
-		FOREIGN KEY (kek_uuid) REFERENCES barrier_intermediate_keys(uuid)
-	);
-	`
-	_, err = sqlDB.ExecContext(ctx, schema)
-	require.NoError(t, err)
+	require.NoError(t, createBarrierTables(sqlDB))
 
 	return db
 }
@@ -79,11 +44,7 @@ func TestNewRootKeysService_ValidationErrors(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { repo.Shutdown() })
 
-	_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-	unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealSvc.Shutdown() })
+	unsealSvc := testUnsealService
 
 	tests := []struct {
 		name               string
@@ -161,11 +122,7 @@ func TestNewIntermediateKeysService_ValidationErrors(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { repo.Shutdown() })
 
-	_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-	unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealSvc.Shutdown() })
+	unsealSvc := testUnsealService
 
 	// Create a valid root keys service for testing.
 	rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
@@ -248,11 +205,7 @@ func TestNewContentKeysService_ValidationErrors(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { repo.Shutdown() })
 
-	_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-	unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealSvc.Shutdown() })
+	unsealSvc := testUnsealService
 
 	// Create valid root and intermediate keys services for testing.
 	rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
@@ -338,11 +291,7 @@ func TestRootKeysService_Shutdown(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { repo.Shutdown() })
 
-	_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-	unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealSvc.Shutdown() })
+	unsealSvc := testUnsealService
 
 	service, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
 	require.NoError(t, err)
@@ -368,11 +317,7 @@ func TestIntermediateKeysService_Shutdown(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { repo.Shutdown() })
 
-	_, unsealJWK, _, _, _, err := jwkGenSvc.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-	unsealSvc, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealSvc.Shutdown() })
+	unsealSvc := testUnsealService
 
 	rootKeysSvc, err := cryptoutilAppsFrameworkServiceServerBarrier.NewRootKeysService(telemetrySvc, jwkGenSvc, repo, unsealSvc)
 	require.NoError(t, err)

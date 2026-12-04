@@ -6,12 +6,11 @@ package realm
 
 import (
 	"context"
-	"fmt"
 	"testing"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
+	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	_ "modernc.org/sqlite" // Use modernc CGO-free SQLite.
@@ -27,30 +26,31 @@ func TestDBRealmRepository_UpdatePassword(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
+	userID := googleUuid.Must(googleUuid.NewV7()).String()
+	username := googleUuid.Must(googleUuid.NewV7()).String()
 
 	// Create test user.
 	user := &DBRealmUser{
-		ID:       "pwd-user-1",
-		RealmID:  testRealm1,
-		Username: "pwduser",
+		ID:       userID,
+		RealmID:  realmID,
+		Username: username,
 		Enabled:  true,
 	}
 	err = repo.CreateUser(ctx, user, "oldpassword")
 	require.NoError(t, err)
 
 	// Update password.
-	err = repo.UpdatePassword(ctx, "pwd-user-1", "newpassword")
+	err = repo.UpdatePassword(ctx, userID, "newpassword")
 	require.NoError(t, err)
 
 	// Verify old password fails.
-	result, err := repo.Authenticate(ctx, testRealm1, "pwduser", "oldpassword")
+	result, err := repo.Authenticate(ctx, realmID, username, "oldpassword")
 	require.NoError(t, err)
 	require.False(t, result.Authenticated)
 
 	// Verify new password works.
-	result, err = repo.Authenticate(ctx, testRealm1, "pwduser", "newpassword")
+	result, err = repo.Authenticate(ctx, realmID, username, "newpassword")
 	require.NoError(t, err)
 	require.True(t, result.Authenticated)
 }
@@ -65,32 +65,33 @@ func TestDBRealmRepository_EnableDisableUser(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
+	userID := googleUuid.Must(googleUuid.NewV7()).String()
+	username := googleUuid.Must(googleUuid.NewV7()).String()
 
 	// Create test user.
 	user := &DBRealmUser{
-		ID:       "toggle-user-1",
-		RealmID:  testRealm1,
-		Username: "toggleuser",
+		ID:       userID,
+		RealmID:  realmID,
+		Username: username,
 		Enabled:  true,
 	}
 	err = repo.CreateUser(ctx, user, "password")
 	require.NoError(t, err)
 
 	// Disable user.
-	err = repo.DisableUser(ctx, "toggle-user-1")
+	err = repo.DisableUser(ctx, userID)
 	require.NoError(t, err)
 
-	found, err := repo.GetUser(ctx, "toggle-user-1")
+	found, err := repo.GetUser(ctx, userID)
 	require.NoError(t, err)
 	require.False(t, found.Enabled)
 
 	// Enable user.
-	err = repo.EnableUser(ctx, "toggle-user-1")
+	err = repo.EnableUser(ctx, userID)
 	require.NoError(t, err)
 
-	found, err = repo.GetUser(ctx, "toggle-user-1")
+	found, err = repo.GetUser(ctx, userID)
 	require.NoError(t, err)
 	require.True(t, found.Enabled)
 }
@@ -105,25 +106,24 @@ func TestDBRealmRepository_DeleteUser(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
+	userID := googleUuid.Must(googleUuid.NewV7()).String()
 
 	// Create test user.
 	user := &DBRealmUser{
-		ID:       "delete-user-1",
-		RealmID:  testRealm1,
-		Username: "deleteuser",
+		ID:       userID,
+		RealmID:  googleUuid.Must(googleUuid.NewV7()).String(),
+		Username: googleUuid.Must(googleUuid.NewV7()).String(),
 		Enabled:  true,
 	}
 	err = repo.CreateUser(ctx, user, "password")
 	require.NoError(t, err)
 
 	// Delete user.
-	err = repo.DeleteUser(ctx, "delete-user-1")
+	err = repo.DeleteUser(ctx, userID)
 	require.NoError(t, err)
 
 	// Verify user is deleted.
-	found, err := repo.GetUser(ctx, "delete-user-1")
+	found, err := repo.GetUser(ctx, userID)
 	require.ErrorIs(t, err, ErrUserNotFound)
 	require.Nil(t, found)
 }
@@ -138,15 +138,14 @@ func TestDBRealmRepository_ListUsers(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
 
 	// Create test users.
 	for i := 0; i < cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries; i++ {
 		user := &DBRealmUser{
-			ID:       "list-user-" + string(rune('0'+i)),
-			RealmID:  testRealm1,
-			Username: "listuser" + string(rune('0'+i)),
+			ID:       googleUuid.Must(googleUuid.NewV7()).String(),
+			RealmID:  realmID,
+			Username: googleUuid.Must(googleUuid.NewV7()).String(),
 			Enabled:  true,
 		}
 		err = repo.CreateUser(ctx, user, "password")
@@ -154,17 +153,17 @@ func TestDBRealmRepository_ListUsers(t *testing.T) {
 	}
 
 	// List all users.
-	users, err := repo.ListUsers(ctx, testRealm1, 0, 0)
+	users, err := repo.ListUsers(ctx, realmID, 0, 0)
 	require.NoError(t, err)
 	require.Len(t, users, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
 
 	// List with limit.
-	users, err = repo.ListUsers(ctx, testRealm1, 2, 0)
+	users, err = repo.ListUsers(ctx, realmID, 2, 0)
 	require.NoError(t, err)
 	require.Len(t, users, 2)
 
 	// List with offset.
-	users, err = repo.ListUsers(ctx, testRealm1, 2, 2)
+	users, err = repo.ListUsers(ctx, realmID, 2, 2)
 	require.NoError(t, err)
 	require.Len(t, users, 2)
 }
@@ -179,20 +178,19 @@ func TestDBRealmRepository_CountUsers(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
 
 	// Initially zero.
-	count, err := repo.CountUsers(ctx, "count-realm")
+	count, err := repo.CountUsers(ctx, realmID)
 	require.NoError(t, err)
 	require.Equal(t, int64(0), count)
 
 	// Create users.
 	for i := 0; i < 3; i++ {
 		user := &DBRealmUser{
-			ID:       "count-user-" + string(rune('0'+i)),
-			RealmID:  "count-realm",
-			Username: "countuser" + string(rune('0'+i)),
+			ID:       googleUuid.Must(googleUuid.NewV7()).String(),
+			RealmID:  realmID,
+			Username: googleUuid.Must(googleUuid.NewV7()).String(),
 			Enabled:  true,
 		}
 		err = repo.CreateUser(ctx, user, "password")
@@ -200,7 +198,7 @@ func TestDBRealmRepository_CountUsers(t *testing.T) {
 	}
 
 	// Count again.
-	count, err = repo.CountUsers(ctx, "count-realm")
+	count, err = repo.CountUsers(ctx, realmID)
 	require.NoError(t, err)
 	require.Equal(t, int64(3), count)
 }
@@ -215,16 +213,13 @@ func TestDBRealmRepository_UpdateUser(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx := context.Background()
-	err = repo.Migrate(ctx)
-	require.NoError(t, err)
-
-	realmID := fmt.Sprintf("realm-%d", time.Now().UTC().UnixNano())
-	userID := fmt.Sprintf("user-%d", time.Now().UTC().UnixNano())
+	realmID := googleUuid.Must(googleUuid.NewV7()).String()
+	userID := googleUuid.Must(googleUuid.NewV7()).String()
 
 	user := &DBRealmUser{
 		ID:       userID,
 		RealmID:  realmID,
-		Username: "updateuser",
+		Username: googleUuid.Must(googleUuid.NewV7()).String(),
 		Email:    "old@example.com",
 		Roles:    "[]",
 		Enabled:  true,

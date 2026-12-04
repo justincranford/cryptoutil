@@ -12,34 +12,27 @@ import (
 	cryptoutilApiCaServer "cryptoutil/api/sm-kms/pki/server"
 
 	fiber "github.com/gofiber/fiber/v2"
+	googleUuid "github.com/google/uuid"
 	joseJwk "github.com/lestrrat-go/jwx/v3/jwk"
 	"github.com/stretchr/testify/require"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilAppsFrameworkServiceUnsealKeys "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilCAStorage "cryptoutil/internal/apps/sm-kms/server/pki/storage"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 )
 
-const pkiProductionRolloverAuthorityID = "rollover-test-authority"
-
 func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t *testing.T) {
 	t.Parallel()
 
+	db := lockAndResetPKITestDB(t)
+
+	defer unlockPKITestDB()
+
 	ctx := context.Background()
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(
-		&cryptoutilCAStorage.StoredCertificate{},
-		&cryptoutilCAStorage.StoredAuthority{},
-		&cryptoutilCAStorage.StoredCRLSequence{},
-		&cryptoutilAppsFrameworkServiceServerBarrier.RootKey{},
-		&cryptoutilAppsFrameworkServiceServerBarrier.IntermediateKey{},
-		&cryptoutilAppsFrameworkServiceServerBarrier.ContentKey{},
-	))
 
 	telemetrySettings := cryptoutilAppsFrameworkServiceConfig.NewTestConfig(cryptoutilSharedMagic.IPv4Loopback, 0, true)
 	telemetryService, err := cryptoutilSharedTelemetry.NewTelemetryService(ctx, telemetrySettings.ToTelemetrySettings())
@@ -74,13 +67,15 @@ func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t
 	require.NoError(t, err)
 	t.Cleanup(barrierService.Shutdown)
 
-	components, err := NewPKIComponents(ctx, db, barrierService)
+	initialAuthorityConfig := DefaultPKIAuthorityConfig()
+	initialAuthorityConfig.ID = googleUuid.Must(googleUuid.NewV7()).String()
+	components, err := NewPKIComponentsWithAuthorityConfig(ctx, db, barrierService, initialAuthorityConfig)
 	require.NoError(t, err)
 	require.NotNil(t, components)
 	require.NotNil(t, components.issuer)
 	require.NotNil(t, components.storage)
 	require.NotNil(t, components.handler)
-	require.Equal(t, DefaultPKIAuthorityConfig().ID, components.issuer.GetCAConfig().AuthorityID)
+	require.Equal(t, initialAuthorityConfig.ID, components.issuer.GetCAConfig().AuthorityID)
 
 	oldInstanceApp := fiber.New()
 	require.NoError(t, components.RegisterPublicRevocationEndpoints(oldInstanceApp))
@@ -91,15 +86,15 @@ func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t
 	))
 
 	rolloverConfig := DefaultPKIAuthorityConfig()
-	rolloverConfig.ID = pkiProductionRolloverAuthorityID
+	rolloverConfig.ID = googleUuid.Must(googleUuid.NewV7()).String()
 
 	rolledOverComponents, err := NewPKIComponentsWithAuthorityConfig(ctx, db, barrierService, rolloverConfig)
 	require.NoError(t, err)
-	require.Equal(t, pkiProductionRolloverAuthorityID, rolledOverComponents.issuer.GetCAConfig().AuthorityID)
+	require.Equal(t, rolloverConfig.ID, rolledOverComponents.issuer.GetCAConfig().AuthorityID)
 	require.NotEqual(t, components.issuer.GetCAConfig().Certificate.Raw, rolledOverComponents.issuer.GetCAConfig().Certificate.Raw)
-	require.Equal(t, DefaultPKIAuthorityConfig().ID, components.issuer.GetCAConfig().AuthorityID)
-	require.Contains(t, rolledOverComponents.publicRevocationEndpoints, DefaultPKIAuthorityConfig().ID)
-	require.Contains(t, rolledOverComponents.publicRevocationEndpoints, pkiProductionRolloverAuthorityID)
+	require.Equal(t, initialAuthorityConfig.ID, components.issuer.GetCAConfig().AuthorityID)
+	require.Contains(t, rolledOverComponents.publicRevocationEndpoints, initialAuthorityConfig.ID)
+	require.Contains(t, rolledOverComponents.publicRevocationEndpoints, rolloverConfig.ID)
 
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -116,7 +111,7 @@ func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t
 		rolledOverComponents,
 	))
 
-	for _, authorityID := range []string{DefaultPKIAuthorityConfig().ID, pkiProductionRolloverAuthorityID} {
+	for _, authorityID := range []string{initialAuthorityConfig.ID, rolloverConfig.ID} {
 		request := httptest.NewRequest(http.MethodGet, pkiPublicTestAuthorityPath+authorityID+"/crl", nil)
 		response, requestErr := app.Test(request, -1)
 		require.NoError(t, requestErr)
@@ -172,7 +167,7 @@ func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t
 
 	oldInstanceRequest := httptest.NewRequest(
 		http.MethodGet,
-		pkiPublicTestAuthorityPath+DefaultPKIAuthorityConfig().ID+"/crl",
+		pkiPublicTestAuthorityPath+initialAuthorityConfig.ID+"/crl",
 		nil,
 	)
 	oldInstanceResponse, err := oldInstanceApp.Test(oldInstanceRequest, -1)
@@ -182,7 +177,7 @@ func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t
 
 	newAuthorityRequest := httptest.NewRequest(
 		http.MethodGet,
-		pkiPublicTestAuthorityPath+pkiProductionRolloverAuthorityID+"/crl",
+		pkiPublicTestAuthorityPath+rolloverConfig.ID+"/crl",
 		nil,
 	)
 	oldInstanceResponse, err = oldInstanceApp.Test(newAuthorityRequest, -1)

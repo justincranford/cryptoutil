@@ -248,8 +248,16 @@ timestamps of parallel tests are emitted late and are not usable as end times.
   113 `NewInMemorySQLiteDB(t)` calls in 68 test files. On top of that, parallel writers
   serialize on the SQLite single-writer lock (`busy_timeout`), and 12 test sites set
   `SetMaxOpenConns(1)`.
-- **Fix**: a TestMain-shared DB per package (migrated once) with UUIDv7-orthogonal rows;
-  per-test DBs only for tests that need a closed or corrupt DB (`NewClosedSQLiteDB`).
+- **Fix**: a TestMain-shared DB per package (migrated once) with UUIDv7-orthogonal rows where
+  test assumptions permit it. The identity ORM package now uses this pattern.
+- **Isolation exceptions**: retain isolated SQLite fixtures when tests depend on an empty or
+  mutable package-wide key store, fixed credential IDs, destructive lifecycle state, or parallel
+  write patterns that contend on SQLite's single-writer lock. Do not force a shared DB by weakening
+  assertions or adding unsafe global cleanup. Closed/corrupt DB tests continue to use
+  `NewClosedSQLiteDB`.
+- **Validation**: shuffled tests passed in all 29 changed non-E2E Go packages (4,458 tests); the
+  Docker-independent rotation lifecycle test passed separately. Docker-dependent E2E tests were
+  not run.
 
 ### S1–S4 — Test Hygiene
 

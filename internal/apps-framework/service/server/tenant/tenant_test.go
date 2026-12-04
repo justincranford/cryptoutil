@@ -15,25 +15,18 @@ import (
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 // testTenantUUID is the UUID used for tenant tests.
-var testTenantUUID = googleUuid.Must(googleUuid.NewV7()).String()
-
-// testTenantUUIDs are additional UUIDs for multi-tenant tests.
 var (
+	testTenantUUID  = googleUuid.Must(googleUuid.NewV7()).String()
 	testTenantUUID2 = googleUuid.Must(googleUuid.NewV7()).String()
-	testTenantUUID3 = googleUuid.Must(googleUuid.NewV7()).String()
 )
 
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-
-	return db
+	return cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 }
 
 func TestSchemaName(t *testing.T) {
@@ -177,7 +170,7 @@ func TestSchemaManager_SQLite_CreateAndDrop(t *testing.T) {
 	sm, err := NewSchemaManager(db, DBTypeSQLite)
 	require.NoError(t, err)
 
-	tenantID := testTenantUUID
+	tenantID := googleUuid.Must(googleUuid.NewV7()).String()
 
 	// Create schema.
 	err = sm.CreateSchema(ctx, tenantID)
@@ -207,15 +200,10 @@ func TestSchemaManager_SQLite_ListSchemas(t *testing.T) {
 	sm, err := NewSchemaManager(db, DBTypeSQLite)
 	require.NoError(t, err)
 
-	// Initially no tenant schemas.
-	schemas, err := sm.ListSchemas(ctx)
-	require.NoError(t, err)
-	require.Empty(t, schemas)
-
 	// Create multiple schemas.
 	tenantIDs := []string{
-		testTenantUUID2,
-		testTenantUUID3,
+		googleUuid.Must(googleUuid.NewV7()).String(),
+		googleUuid.Must(googleUuid.NewV7()).String(),
 	}
 
 	for _, tid := range tenantIDs {
@@ -224,9 +212,12 @@ func TestSchemaManager_SQLite_ListSchemas(t *testing.T) {
 	}
 
 	// List schemas.
-	schemas, err = sm.ListSchemas(ctx)
+	schemas, err := sm.ListSchemas(ctx)
 	require.NoError(t, err)
-	require.Len(t, schemas, 2)
+
+	for _, tenantID := range tenantIDs {
+		require.Contains(t, schemas, SchemaName(tenantID))
+	}
 
 	// Cleanup.
 	for _, tid := range tenantIDs {

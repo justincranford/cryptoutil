@@ -11,20 +11,19 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
+	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
+
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
 	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
-	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 )
 
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
 	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-
-	// Auto-migrate domain models.
 	require.NoError(t, db.AutoMigrate(
 		&cryptoutilIdentityDomain.ClientSecretVersion{},
 		&cryptoutilIdentityDomain.KeyRotationEvent{},

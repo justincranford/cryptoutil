@@ -12,33 +12,17 @@ import (
 	googleUuid "github.com/google/uuid"
 	joseJwt "github.com/lestrrat-go/jwx/v3/jwt"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// setupTestDB creates an in-memory SQLite database for testing.
-func setupTestDB(t *testing.T) *gorm.DB {
-	t.Helper()
-
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-
-	// Auto-migrate JTI replay cache table.
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.JTIReplayCache{}))
-
-	return db
-}
-
 // TestClientSecretJWTValidator_JTIReplayProtection tests JTI replay attack prevention.
 func TestClientSecretJWTValidator_JTIReplayProtection(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := testDB
 	jtiRepo := cryptoutilIdentityRepository.NewJTIReplayCacheRepository(db)
 	validator := NewClientSecretJWTValidator(testTokenEndpointURL, jtiRepo)
 

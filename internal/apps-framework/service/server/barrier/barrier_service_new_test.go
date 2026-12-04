@@ -9,14 +9,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
-
 	_ "modernc.org/sqlite" // CGO-free SQLite driver
 
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
-	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 )
 
@@ -135,14 +132,9 @@ func TestNewService_NilUnsealService(t *testing.T) {
 	ctx := context.Background()
 
 	// Create a valid repository for this test.
-	validDB := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	validSQLDB, err := validDB.DB()
+	validDB := testDB
+	_, err := validDB.DB()
 	require.NoError(t, err)
-	validSQLDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	validSQLDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnections)
-	validSQLDB.SetConnMaxLifetime(0)
-
-	require.NoError(t, createBarrierTables(validSQLDB))
 
 	repo, err := cryptoutilAppsFrameworkServiceServerBarrier.NewGormRepository(validDB)
 	require.NoError(t, err)

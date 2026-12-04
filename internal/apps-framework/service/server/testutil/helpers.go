@@ -7,6 +7,7 @@ import (
 	"io"
 	http "net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
@@ -25,6 +26,8 @@ var (
 	privateTLS        *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings
 	publicRootCAPool  *x509.CertPool
 	privateRootCAPool *x509.CertPool
+	fixturesMutex     sync.Mutex
+	fixturesReady     bool
 )
 
 // ConfigureTestFixtures installs the shared server test fixtures used by this package.
@@ -35,16 +38,28 @@ func ConfigureTestFixtures(
 	publicMaterial *cryptoutilAppsFrameworkServiceConfig.TLSMaterial,
 	privateMaterial *cryptoutilAppsFrameworkServiceConfig.TLSMaterial,
 ) {
+	fixturesMutex.Lock()
+	defer fixturesMutex.Unlock()
+
 	serverSettings = settings
 	publicTLS = publicTLSSettings
 	privateTLS = privateTLSSettings
 	publicRootCAPool = publicMaterial.RootCAPool
 	privateRootCAPool = privateMaterial.RootCAPool
 	cryptoutilAppsFrameworkServiceTestHelpTLS.ConfigureSharedTestTLSMaterials(publicMaterial, privateMaterial)
+
+	fixturesReady = true
 }
 
 // Initialize is called from TestMain to setup shared test fixtures.
 func Initialize() error {
+	fixturesMutex.Lock()
+	defer fixturesMutex.Unlock()
+
+	if fixturesReady {
+		return nil
+	}
+
 	// Create shared ServiceFrameworkServerSettings fixture for tests (port 0 for dynamic allocation).
 	serverSettings = &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
 		BindPublicProtocol:          cryptoutilSharedMagic.ProtocolHTTPS,
@@ -91,13 +106,24 @@ func Initialize() error {
 	}
 
 	privateRootCAPool = privateMat.RootCAPool
+	cryptoutilAppsFrameworkServiceTestHelpTLS.ConfigureSharedTestTLSMaterials(publicMat, privateMat)
+
+	fixturesReady = true
 
 	return nil
+}
+
+func ensureTestFixtures() {
+	if err := Initialize(); err != nil {
+		panic(fmt.Sprintf("testutil: failed to initialize shared server fixtures: %v", err))
+	}
 }
 
 // ServiceFrameworkServerSettings returns a *copy* of the test ServiceFrameworkServerSettings fixture.
 // Returns a copy to prevent race conditions when parallel tests modify settings.
 func ServiceFrameworkServerSettings() *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings {
+	ensureTestFixtures()
+
 	// Deep copy to prevent race conditions when tests modify settings.
 	settingsCopy := *serverSettings
 
@@ -117,23 +143,31 @@ func ServiceFrameworkServerSettings() *cryptoutilAppsFrameworkServiceConfig.Serv
 
 // PublicTLS returns the shared test public TLS fixture.
 func PublicTLS() *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings {
+	ensureTestFixtures()
+
 	return publicTLS
 }
 
 // PrivateTLS returns the shared test private TLS fixture.
 func PrivateTLS() *cryptoutilAppsFrameworkServiceConfigTlsGenerator.TLSGeneratedSettings {
+	ensureTestFixtures()
+
 	return privateTLS
 }
 
 // PublicRootCAPool returns the root CA pool for the shared public TLS fixture.
 // Use this in test HTTP clients instead of InsecureSkipVerify.
 func PublicRootCAPool() *x509.CertPool {
+	ensureTestFixtures()
+
 	return publicRootCAPool
 }
 
 // PrivateRootCAPool returns the root CA pool for the shared private TLS fixture.
 // Use this in test HTTP clients instead of InsecureSkipVerify.
 func PrivateRootCAPool() *x509.CertPool {
+	ensureTestFixtures()
+
 	return privateRootCAPool
 }
 

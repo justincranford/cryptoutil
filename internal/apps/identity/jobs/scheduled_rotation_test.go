@@ -24,7 +24,9 @@ import (
 func TestScheduledRotation_NoExpiringSecrets(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := lockAndResetTestDB(t)
+
+	defer unlockTestDB()
 	ctx := context.Background()
 
 	// Create client with secret (version 1 auto-generated).
@@ -63,7 +65,9 @@ func TestScheduledRotation_NoExpiringSecrets(t *testing.T) {
 func TestScheduledRotation_OneExpiringSecret(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := lockAndResetTestDB(t)
+
+	defer unlockTestDB()
 	ctx := context.Background()
 
 	// Create client with secret (version 1 auto-generated).
@@ -109,7 +113,9 @@ func TestScheduledRotation_OneExpiringSecret(t *testing.T) {
 func TestScheduledRotation_MultipleExpiringSecrets(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := lockAndResetTestDB(t)
+
+	defer unlockTestDB()
 	ctx := context.Background()
 
 	// Create 3 clients with secrets (version 1 auto-generated).
@@ -153,7 +159,9 @@ func TestScheduledRotation_MultipleExpiringSecrets(t *testing.T) {
 func TestScheduledRotation_SecretsOutsideThreshold(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := lockAndResetTestDB(t)
+
+	defer unlockTestDB()
 	ctx := context.Background()
 
 	// Create 2 clients with secrets (version 1 auto-generated).
@@ -207,7 +215,9 @@ func TestScheduledRotation_SecretsOutsideThreshold(t *testing.T) {
 func TestScheduledRotation_DefaultConfig(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := lockAndResetTestDB(t)
+
+	defer unlockTestDB()
 	ctx := context.Background()
 
 	// Create client with secret (version 1 auto-generated).
@@ -239,7 +249,9 @@ func TestScheduledRotation_DefaultConfig(t *testing.T) {
 func TestScheduledRotation_AlreadyRotatedSecrets(t *testing.T) {
 	t.Parallel()
 
-	db := setupTestDB(t)
+	db := lockAndResetTestDB(t)
+
+	defer unlockTestDB()
 	ctx := context.Background()
 
 	// Create client with secret (version 1 auto-generated).

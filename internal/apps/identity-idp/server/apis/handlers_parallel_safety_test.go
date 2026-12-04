@@ -8,13 +8,10 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
-	googleUuid "github.com/google/uuid"
-	"github.com/stretchr/testify/require"
-	"gorm.io/gorm/logger"
-
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityORM "cryptoutil/internal/apps/identity/repository/orm"
+	googleUuid "github.com/google/uuid"
+	"github.com/stretchr/testify/require"
 )
 
 // TestParallelTestSafety validates integration tests run safely in parallel without race
@@ -56,17 +53,7 @@ func TestParallelTestSafety(t *testing.T) {
 
 			ctx := context.Background()
 
-			db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-			db.Logger = logger.Default.LogMode(logger.Silent)
-
-			// Auto-migrate test schemas.
-			require.NoError(t, db.AutoMigrate(
-				&cryptoutilIdentityDomain.User{},
-				&cryptoutilIdentityDomain.Client{},
-				&cryptoutilIdentityDomain.ClientSecretVersion{}, // Required for client creation
-				&cryptoutilIdentityDomain.KeyRotationEvent{},    // Required for secret rotation audit
-				&cryptoutilIdentityDomain.Token{},
-			))
+			db := testDB
 
 			// Run parallel operations.
 			var wg sync.WaitGroup

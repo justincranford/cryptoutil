@@ -5,82 +5,44 @@ package database
 import (
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"testing"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
+
 	googleUuid "github.com/google/uuid"
 	"github.com/stretchr/testify/require"
-	"github.com/testcontainers/testcontainers-go"
-	postgresModule "github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
-	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 )
 
-var testPostgresDB *gorm.DB
+var sharedTestDB *gorm.DB
 
 func TestMain(m *testing.M) {
-	ctx := context.Background()
+	db, cleanup, err := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDBForTestMain()
+	if err != nil {
+		log.Fatalf("failed to create shared sharding test database: %v", err)
+	}
 
-	// Try to start PostgreSQL testcontainer for schema-level tests.
-	// Gracefully fallback to nil if Docker is unavailable.
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				// testcontainers panics when Docker Desktop not running.
-				testPostgresDB = nil
-			}
-		}()
+	sharedTestDB = db
 
-		dbName := fmt.Sprintf("testdb_%s", googleUuid.Must(googleUuid.NewV7()))
-		userName := fmt.Sprintf("user_%s", googleUuid.Must(googleUuid.NewV7()))
+	exitCode := m.Run()
 
-		container, err := postgresModule.Run(ctx,
-			"postgres:latest",
-			postgresModule.WithDatabase(dbName),
-			postgresModule.WithUsername(userName),
-			postgresModule.WithPassword("testpassword"),
-			testcontainers.WithWaitStrategy(
-				wait.ForLog("database system is ready to accept connections").
-					WithOccurrence(2).
-					WithStartupTimeout(cryptoutilSharedMagic.IdentityDefaultIdleTimeoutSeconds*time.Second),
-			),
-		)
-		if err != nil {
-			testPostgresDB = nil
+	if cleanupErr := cleanup(); cleanupErr != nil {
+		log.Printf("failed to close shared sharding test database: %v", cleanupErr)
 
-			return
-		}
+		exitCode = 1
+	}
 
-		connStr, connErr := container.ConnectionString(ctx, "sslmode=disable")
-		if connErr != nil {
-			testPostgresDB = nil
-
-			return
-		}
-
-		pgDB, openErr := gorm.Open(postgres.Open(connStr), &gorm.Config{})
-		if openErr != nil {
-			testPostgresDB = nil
-
-			return
-		}
-
-		testPostgresDB = pgDB
-	}()
-
-	os.Exit(m.Run())
+	os.Exit(exitCode)
 }
 
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	return cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	return sharedTestDB
 }
 
 func TestDefaultShardConfig(t *testing.T) {
@@ -188,89 +150,6 @@ func TestShardManager_GetTenantSchemaName(t *testing.T) {
 	tenantID := googleUuid.Must(googleUuid.NewV7())
 	name := m.GetTenantSchemaName(tenantID)
 	require.Equal(t, cryptoutilSharedMagic.SCHEMA_PREFIX_TENANT+tenantID.String(), name)
-}
-
-func TestShardManager_GetDB_SchemaLevel(t *testing.T) {
-	t.Parallel()
-
-	if testPostgresDB == nil {
-		t.Skip("Schema-level sharding requires PostgreSQL - Docker unavailable")
-	}
-
-	cfg := &ShardConfig{
-		Strategy:        StrategySchemaLevel,
-		SchemaPrefix:    cryptoutilSharedMagic.SCHEMA_PREFIX_TENANT,
-		DefaultSchema:   cryptoutilSharedMagic.SubjectTypePublic,
-		EnableMigration: true,
-	}
-	m := NewShardManager(testPostgresDB, cfg)
-	tenantID := googleUuid.Must(googleUuid.NewV7())
-	ctx := WithTenantContext(context.Background(), &TenantContext{TenantID: tenantID})
-
-	t.Run("creates schema and returns DB", func(t *testing.T) {
-		tenantDB, err := m.GetDB(ctx)
-		require.NoError(t, err)
-		require.NotNil(t, tenantDB)
-	})
-
-	t.Run("returns cached DB on second call", func(t *testing.T) {
-		tenantDB1, err := m.GetDB(ctx)
-		require.NoError(t, err)
-
-		tenantDB2, err := m.GetDB(ctx)
-		require.NoError(t, err)
-
-		// Both should be non-nil DB instances.
-		require.NotNil(t, tenantDB1)
-		require.NotNil(t, tenantDB2)
-	})
-
-	t.Run("no migration when disabled", func(t *testing.T) {
-		cfg2 := &ShardConfig{
-			Strategy:        StrategySchemaLevel,
-			SchemaPrefix:    "nomig_",
-			DefaultSchema:   cryptoutilSharedMagic.SubjectTypePublic,
-			EnableMigration: false,
-		}
-		m2 := NewShardManager(testPostgresDB, cfg2)
-		tenantID2 := googleUuid.Must(googleUuid.NewV7())
-		ctx2 := WithTenantContext(context.Background(), &TenantContext{TenantID: tenantID2})
-
-		// Without migration, schema doesn't exist - but SET search_path still works.
-		tenantDB, err := m2.GetDB(ctx2)
-		require.NoError(t, err)
-		require.NotNil(t, tenantDB)
-	})
-}
-
-func TestShardManager_DropTenantSchema(t *testing.T) {
-	t.Parallel()
-
-	if testPostgresDB == nil {
-		t.Skip("Schema operations require PostgreSQL - Docker unavailable")
-	}
-
-	cfg := &ShardConfig{
-		Strategy:        StrategySchemaLevel,
-		SchemaPrefix:    "droptenant_",
-		DefaultSchema:   cryptoutilSharedMagic.SubjectTypePublic,
-		EnableMigration: true,
-	}
-	m := NewShardManager(testPostgresDB, cfg)
-	tenantID := googleUuid.Must(googleUuid.NewV7())
-	ctx := WithTenantContext(context.Background(), &TenantContext{TenantID: tenantID})
-
-	// First create the schema.
-	_, err := m.GetDB(ctx)
-	require.NoError(t, err)
-
-	// Now drop it.
-	err = m.DropTenantSchema(tenantID)
-	require.NoError(t, err)
-
-	// Dropping again (CASCADE, IF EXISTS) should not error.
-	err = m.DropTenantSchema(tenantID)
-	require.NoError(t, err)
 }
 
 func TestShardManager_GetDB_SchemaLevel_InvalidCache(t *testing.T) {

@@ -5,13 +5,19 @@ package barrier
 import (
 	"context"
 	"fmt"
+	"testing"
 
+	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedPool "cryptoutil/internal/shared/pool"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
+
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 const (
@@ -19,6 +25,36 @@ const (
 	barrierTestEd25519PoolName = "barrier test Ed25519"
 	barrierTestUUIDv7PoolName  = "barrier test UUIDv7"
 )
+
+var (
+	sharedTestDB               *gorm.DB
+	sharedTestTelemetryService *cryptoutilSharedTelemetry.TelemetryService
+	sharedTestJWKGenService    *cryptoutilSharedCryptoJose.JWKGenService
+	sharedTestUnsealService    cryptoutilUnsealKeysService.UnsealKeysService
+)
+
+func ExportedSetBarrierTestResources(
+	db *gorm.DB,
+	telemetryService *cryptoutilSharedTelemetry.TelemetryService,
+	jwkGenService *cryptoutilSharedCryptoJose.JWKGenService,
+	unsealService cryptoutilUnsealKeysService.UnsealKeysService,
+) {
+	sharedTestDB = db
+	sharedTestTelemetryService = telemetryService
+	sharedTestJWKGenService = jwkGenService
+	sharedTestUnsealService = unsealService
+}
+
+func newIsolatedBarrierTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
+
+	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	if err := db.AutoMigrate(&RootKey{}, &IntermediateKey{}, &ContentKey{}); err != nil {
+		require.FailNowf(t, cryptoutilSharedMagic.CICDTestFatalfFailureMessage, "failed to migrate isolated barrier test database: %v", err)
+	}
+
+	return db
+}
 
 func newBarrierTestValueGenPool[T any](
 	ctx context.Context,

@@ -15,7 +15,6 @@ import (
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
@@ -114,7 +113,7 @@ func TestNewServiceFramework_TelemetryInitError(t *testing.T) {
 		LogLevel:    cryptoutilSharedMagic.DefaultLogLevelInfo,
 	}
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	db := testDB
 
 	stubTelemetry := func(_ context.Context, _ *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings) (*cryptoutilSharedTelemetry.TelemetryService, error) {
 		return nil, fmt.Errorf("mock telemetry failure")
@@ -140,7 +139,7 @@ func TestNewServiceFramework_JWKGenInitError(t *testing.T) {
 		OTLPEndpoint: testOTLPEndpointHTTP,
 	}
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	db := testDB
 
 	stubJWKGen := func(_ context.Context, _ *cryptoutilSharedTelemetry.TelemetryService, _ bool) (*cryptoutilSharedCryptoJose.JWKGenService, error) {
 		return nil, fmt.Errorf("mock jwkgen failure")
@@ -170,7 +169,7 @@ func TestNewServiceFramework_OptionError(t *testing.T) {
 		OTLPEndpoint: testOTLPEndpointHTTP, // Valid OTLP HTTP endpoint.
 	}
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	db := testDB
 
 	// Create option that always fails.
 	failingOption := func(_ *ServiceFramework) error {

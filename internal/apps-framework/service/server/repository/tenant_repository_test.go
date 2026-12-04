@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	googleUuid "github.com/google/uuid"
@@ -17,17 +16,10 @@ import (
 	"gorm.io/gorm"
 )
 
-// setupTestDB creates an isolated in-memory SQLite database per test for parallel safety.
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-
-	// Run migrations
-	err := db.AutoMigrate(&Tenant{}, &User{}, &Client{}, &Role{}, &UserRole{}, &ClientRole{}, &TenantRealm{}, &UnverifiedUser{}, &UnverifiedClient{})
-	require.NoError(t, err)
-
-	return db
+	return newRepositoryTestDB(t)
 }
 
 // uniqueTenantName returns a unique tenant name for tests.

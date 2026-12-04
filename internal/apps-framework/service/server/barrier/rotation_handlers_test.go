@@ -14,16 +14,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
-	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
-	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
-	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 
 	fiber "github.com/gofiber/fiber/v2"
 	googleUuid "github.com/google/uuid"
-	joseJwk "github.com/lestrrat-go/jwx/v3/jwk"
 	"github.com/stretchr/testify/require"
 )
 
@@ -151,39 +145,18 @@ func setupRotationTestEnvironment(t *testing.T) (*fiber.App, *RotationService, *
 
 	ctx := context.Background()
 
-	testDB := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, testDB.AutoMigrate(&RootKey{}, &IntermediateKey{}, &ContentKey{}))
-
-	// Initialize telemetry
-	telemetryService, err := cryptoutilSharedTelemetry.NewTelemetryService(ctx, cryptoutilAppsFrameworkServiceConfig.NewTestConfig(cryptoutilSharedMagic.IPv4Loopback, 0, true).ToTelemetrySettings())
-	require.NoError(t, err)
-	t.Cleanup(func() { telemetryService.Shutdown() })
-
-	// Initialize JWK gen service
-	jwkGenService, err := newBarrierTestJWKGenService(ctx, telemetryService)
-	require.NoError(t, err)
-	t.Cleanup(func() { shutdownBarrierTestJWKGenService(jwkGenService) })
-
-	// Generate unseal JWK for testing
-	_, unsealJWK, _, _, _, err := jwkGenService.GenerateJWEJWK(&cryptoutilSharedCryptoJose.EncA256GCM, &cryptoutilSharedCryptoJose.AlgA256KW)
-	require.NoError(t, err)
-
-	unsealService, err := cryptoutilUnsealKeysService.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
-	require.NoError(t, err)
-	t.Cleanup(func() { unsealService.Shutdown() })
-
 	// Create barrier repository
-	barrierRepo, err := NewGormRepository(testDB)
+	barrierRepo, err := NewGormRepository(newIsolatedBarrierTestDB(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { barrierRepo.Shutdown() })
 
 	// Create barrier service (initializes root and intermediate keys)
-	barrierService, err := NewService(ctx, telemetryService, jwkGenService, barrierRepo, unsealService)
+	barrierService, err := NewService(ctx, sharedTestTelemetryService, sharedTestJWKGenService, barrierRepo, sharedTestUnsealService)
 	require.NoError(t, err)
 	t.Cleanup(func() { barrierService.Shutdown() })
 
 	// Create rotation service
-	rotationService, err := NewRotationService(jwkGenService, barrierRepo, unsealService)
+	rotationService, err := NewRotationService(sharedTestJWKGenService, barrierRepo, sharedTestUnsealService)
 	require.NoError(t, err)
 
 	// Create Fiber app for HTTP testing

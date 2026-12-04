@@ -185,8 +185,7 @@ func TestGORMStores_DatabaseFailurePaths(t *testing.T) {
 func TestGORMStore_ListAppliesEveryFilter(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
+	db := testDB
 
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
@@ -226,7 +225,7 @@ func TestGORMStore_RequiresContextAndIssuerKeyID(t *testing.T) {
 	_, err := NewGORMStore(nil)
 	require.ErrorContains(t, err, "database is required")
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -257,7 +256,7 @@ func TestGORMAuthorityStore_ConstructorAndValidation(t *testing.T) {
 	_, err := NewGORMAuthorityStore(nil)
 	require.ErrorContains(t, err, "database is required")
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	db := testDB
 	store, err := NewGORMAuthorityStore(db)
 	require.NoError(t, err)
 
@@ -276,8 +275,7 @@ func TestGORMAuthorityStore_ConstructorAndValidation(t *testing.T) {
 func TestGORMStore_UpdateAndDeleteMissingCertificate(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -293,8 +291,7 @@ func TestGORMStore_UpdateAndDeleteMissingCertificate(t *testing.T) {
 func TestGORMStore_ListOffsetAndUpdateNilMetadata(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -322,8 +319,7 @@ func TestGORMStore_ListOffsetAndUpdateNilMetadata(t *testing.T) {
 func TestGORMStore_StoreGeneratesMissingCertificateID(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCertificate{}))
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -359,8 +355,9 @@ func TestGORMStore_StoreInsertFailure(t *testing.T) {
 func TestGORMAuthorityStore_GetAnyEmpty(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredAuthority{}))
+	db := lockAndResetAuthorityTestDB(t)
+
+	defer unlockAuthorityTestDB()
 	store, err := NewGORMAuthorityStore(db)
 	require.NoError(t, err)
 
@@ -371,8 +368,7 @@ func TestGORMAuthorityStore_GetAnyEmpty(t *testing.T) {
 func TestGORMStore_AllocateCRLNumberExhaustedSequence(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCRLSequence{}))
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
@@ -529,8 +525,7 @@ func TestNewGORMStore_ClosedDatabase(t *testing.T) {
 func TestGORMStore_AllocateCRLNumberRejectsNonpositiveResult(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-	require.NoError(t, db.AutoMigrate(&StoredCRLSequence{}))
+	db := testDB
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 

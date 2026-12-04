@@ -19,6 +19,8 @@ const (
 	testCompatMessageIDParam          = ":messageID"
 	testCompatInvalidKeyIDCase        = "invalid key id"
 	testCompatInvalidMessageIDCase    = "invalid message id"
+	testCompatMessageDeletionFailureCase = "message deletion failure"
+	testCompatRecipientKeyDeletionFailureCase = "recipient key deletion failure"
 	testCompatJWKSPath                = "/jwks"
 	testCompatMessagePath             = "/messages"
 	testCompatMessageSendPath         = "/messages/send"

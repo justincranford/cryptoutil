@@ -19,31 +19,15 @@ import (
 	joseJwk "github.com/lestrrat-go/jwx/v3/jwk"
 	joseJwt "github.com/lestrrat-go/jwx/v3/jwt"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
 )
 
-// setupPrivateKeyTestDB creates an in-memory SQLite database for testing (using modernc.org/sqlite).
-func setupPrivateKeyTestDB(t *testing.T) *gorm.DB {
-	t.Helper()
-
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-	db.Logger = logger.Default.LogMode(logger.Silent)
-
-	// Auto-migrate JTI replay cache table.
-	require.NoError(t, db.AutoMigrate(&cryptoutilIdentityDomain.JTIReplayCache{}))
-
-	return db
-}
-
 func TestPrivateKeyJWTValidator_JTIReplayProtection(t *testing.T) {
 	t.Parallel()
 
-	db := setupPrivateKeyTestDB(t)
+	db := testDB
 	jtiRepo := cryptoutilIdentityRepository.NewJTIReplayCacheRepository(db)
 
 	ctx := context.Background()
@@ -111,7 +95,7 @@ func TestPrivateKeyJWTValidator_JTIReplayProtection(t *testing.T) {
 func TestPrivateKeyJWTValidator_AssertionLifetimeValidation(t *testing.T) {
 	t.Parallel()
 
-	db := setupPrivateKeyTestDB(t)
+	db := testDB
 	jtiRepo := cryptoutilIdentityRepository.NewJTIReplayCacheRepository(db)
 
 	ctx := context.Background()
@@ -187,7 +171,7 @@ func TestPrivateKeyJWTValidator_AssertionLifetimeValidation(t *testing.T) {
 func TestPrivateKeyJWTValidator_MissingJTI(t *testing.T) {
 	t.Parallel()
 
-	db := setupPrivateKeyTestDB(t)
+	db := testDB
 	jtiRepo := cryptoutilIdentityRepository.NewJTIReplayCacheRepository(db)
 
 	ctx := context.Background()

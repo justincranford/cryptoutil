@@ -26,36 +26,29 @@ func newMessageHandlerForTest(t *testing.T, db *gorm.DB) *MessageHandler {
 	)
 }
 
-func migrateMessageTables(t *testing.T, db *gorm.DB) {
-	t.Helper()
-
-	require.NoError(t, db.AutoMigrate(&cryptoutilAppsSmKmsModel.Message{}, &cryptoutilAppsSmKmsModel.MessageRecipientJWK{}))
-}
-
 func TestMessageHandler_ListMessages(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name       string
 		invalidID  bool
-		migrate    bool
 		seed       bool
 		wantStatus int
 		wantCount  int
 	}{
 		{name: "invalid recipient id", invalidID: true, wantStatus: fiber.StatusBadRequest},
 		{name: "repository query failure", wantStatus: fiber.StatusInternalServerError},
-		{name: "empty result", migrate: true, wantStatus: fiber.StatusOK},
-		{name: "matching message", migrate: true, seed: true, wantStatus: fiber.StatusOK, wantCount: 1},
+		{name: "empty result", wantStatus: fiber.StatusOK},
+		{name: "matching message", seed: true, wantStatus: fiber.StatusOK, wantCount: 1},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-			if tc.migrate {
-				migrateMessageTables(t, db)
+			db := testDB
+			if tc.name == "repository query failure" {
+				db = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 			}
 
 			recipientID := newCompatTestUUID(t)
@@ -106,8 +99,7 @@ func TestMessageHandler_GetMessage(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-			require.NoError(t, db.AutoMigrate(&cryptoutilAppsSmKmsModel.Message{}))
+			db := testDB
 
 			id := newCompatTestUUID(t)
 			if tc.seed {
@@ -138,31 +130,31 @@ func TestMessageHandler_DeleteMessage(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name                 string
-		invalidID            bool
-		migrateMessages      bool
-		migrateRecipientJWKs bool
-		dropMessagesTable    bool
-		seed                 bool
-		wantStatus           int
+		name              string
+		invalidID         bool
+		dropMessagesTable bool
+		seed              bool
+		wantStatus        int
 	}{
 		{name: testCompatInvalidMessageIDCase, invalidID: true, wantStatus: fiber.StatusBadRequest},
-		{name: "recipient key deletion failure", migrateMessages: true, wantStatus: fiber.StatusInternalServerError},
-		{name: "message deletion failure", migrateMessages: true, migrateRecipientJWKs: true, dropMessagesTable: true, wantStatus: fiber.StatusInternalServerError},
-		{name: "message and recipient keys deleted", migrateMessages: true, migrateRecipientJWKs: true, seed: true, wantStatus: fiber.StatusNoContent},
+		{name: testCompatRecipientKeyDeletionFailureCase, wantStatus: fiber.StatusInternalServerError},
+		{name: testCompatMessageDeletionFailureCase, dropMessagesTable: true, wantStatus: fiber.StatusInternalServerError},
+		{name: "message and recipient keys deleted", seed: true, wantStatus: fiber.StatusNoContent},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
-			if tc.migrateMessages {
-				require.NoError(t, db.AutoMigrate(&cryptoutilAppsSmKmsModel.Message{}))
-			}
+			db := testDB
 
-			if tc.migrateRecipientJWKs {
-				require.NoError(t, db.AutoMigrate(&cryptoutilAppsSmKmsModel.MessageRecipientJWK{}))
+			switch tc.name {
+			case testCompatRecipientKeyDeletionFailureCase:
+				db = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+				require.NoError(t, db.AutoMigrate(&cryptoutilAppsSmKmsModel.Message{}))
+			case testCompatMessageDeletionFailureCase:
+				db = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+				require.NoError(t, db.AutoMigrate(&cryptoutilAppsSmKmsModel.Message{}, &cryptoutilAppsSmKmsModel.MessageRecipientJWK{}))
 			}
 
 			id := newCompatTestUUID(t)

@@ -239,7 +239,7 @@ func TestSecretRotationService_GetActiveSecretVersions(t *testing.T) {
 
 	// Create multiple secret versions with different statuses.
 	activeVersion1 := &cryptoutilIdentityDomain.ClientSecretVersion{
-		ID:        googleUuid.New(),
+		ID:        googleUuid.Must(googleUuid.NewV7()),
 		ClientID:  clientID,
 		Version:   1,
 		Status:    cryptoutilIdentityDomain.SecretStatusActive,
@@ -247,7 +247,7 @@ func TestSecretRotationService_GetActiveSecretVersions(t *testing.T) {
 	}
 
 	activeVersion2 := &cryptoutilIdentityDomain.ClientSecretVersion{
-		ID:        googleUuid.New(),
+		ID:        googleUuid.Must(googleUuid.NewV7()),
 		ClientID:  clientID,
 		Version:   2,
 		Status:    cryptoutilIdentityDomain.SecretStatusActive,
@@ -257,7 +257,7 @@ func TestSecretRotationService_GetActiveSecretVersions(t *testing.T) {
 	revokedAt := time.Now().UTC().Add(-cryptoutilSharedMagic.DefaultEmailOTPLength * time.Hour)
 
 	revokedVersion := &cryptoutilIdentityDomain.ClientSecretVersion{
-		ID:        googleUuid.New(),
+		ID:        googleUuid.Must(googleUuid.NewV7()),
 		ClientID:  clientID,
 		Version:   test3,
 		Status:    cryptoutilIdentityDomain.SecretStatusRevoked,

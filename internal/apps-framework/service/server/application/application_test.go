@@ -88,7 +88,7 @@ func TestProvisionDatabase_ContainerSuccess(t *testing.T) {
 		defer cleanup()
 	}
 
-	require.ErrorContains(t, err, "failed to open database")
+	require.ErrorContains(t, err, testFailedToOpenDatabaseError)
 }
 
 // TestProvisionDatabase_ContainerPreferredFallback tests the preferred container fallback path.
@@ -129,7 +129,7 @@ func TestProvisionDatabase_ContainerPreferredFallback(t *testing.T) {
 	}
 
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "failed to open database")
+	require.Contains(t, err.Error(), testFailedToOpenDatabaseError)
 }
 
 // TestProvisionDatabase_ContainerRequiredFailure tests the required container failure path.

@@ -20,6 +20,7 @@ import (
 
 	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
+	cryptoutilIdentityMfaTestFixture "cryptoutil/internal/apps/identity/mfa/testfixture"
 )
 
 const (
@@ -30,6 +31,12 @@ const (
 func createTOTPTestService(t *testing.T) (*TOTPService, *gorm.DB) {
 	t.Helper()
 
+	return createTOTPService(cryptoutilIdentityMfaTestFixture.DB), cryptoutilIdentityMfaTestFixture.DB
+}
+
+func createIsolatedTOTPTestService(t *testing.T) (*TOTPService, *gorm.DB) {
+	t.Helper()
+
 	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
@@ -37,11 +44,15 @@ func createTOTPTestService(t *testing.T) (*TOTPService, *gorm.DB) {
 
 	require.NoError(t, db.AutoMigrate(&TOTPSecret{}, &BackupCode{}))
 
+	return createTOTPService(db), db
+}
+
+func createTOTPService(db *gorm.DB) *TOTPService {
 	service := NewTOTPService(db)
 	service.hashPasswordFn = fastHashPassword
 	service.verifyPasswordFn = fastVerifyPassword
 
-	return service, db
+	return service
 }
 
 func fastHashPassword(password string) (string, error) {
@@ -245,7 +256,7 @@ func TestTOTPService_FailuresAndStepUp(t *testing.T) {
 func TestTOTPService_DatabaseErrors(t *testing.T) {
 	t.Parallel()
 
-	service, db := createTOTPTestService(t)
+	service, db := createIsolatedTOTPTestService(t)
 	sqlDB, err := db.DB()
 	require.NoError(t, err)
 	require.NoError(t, sqlDB.Close())
@@ -291,7 +302,7 @@ func TestTOTPModels_GenerateIDsWhenMissing(t *testing.T) {
 func TestTOTPService_StorageErrors(t *testing.T) {
 	t.Parallel()
 
-	service, db := createTOTPTestService(t)
+	service, db := createIsolatedTOTPTestService(t)
 	ctx := context.Background()
 	userID := googleUuid.Must(googleUuid.NewV7())
 	secret, _, backupCodes, err := service.EnrollTOTP(ctx, userID, "Example", "user@example.com")

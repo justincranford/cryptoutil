@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
-	cryptoutilSharedContainer "cryptoutil/internal/shared/container"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
 	"github.com/stretchr/testify/require"
@@ -245,80 +244,6 @@ func TestOpenSQLite_DebugMode(t *testing.T) {
 	}
 }
 
-// TestOpenPostgreSQL_WithContainer tests openPostgreSQL with a real container.
-func TestOpenPostgreSQL_WithContainer(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-
-	// Create a basic telemetry service for the container.
-	settings := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
-		LogLevel:        testInfo,
-		OTLPEndpoint:    testGrpcLocalhost4317,
-		OTLPService:     "test-container",
-		OTLPVersion:     cryptoutilSharedMagic.ServiceVersion,
-		OTLPEnvironment: testTest,
-		DevMode:         true,
-		UnsealMode:      cryptoutilSharedMagic.DefaultUnsealModeSysInfo,
-		DatabaseURL:     cryptoutilSharedMagic.SQLiteInMemoryDSN,
-	}
-
-	basic, err := StartBasic(ctx, settings)
-	require.NoError(t, err)
-
-	defer basic.Shutdown()
-
-	// Start a real PostgreSQL container for testing.
-	containerURL, cleanup, err := cryptoutilSharedContainer.StartPostgres(
-		ctx,
-		basic.TelemetryService,
-		"test_db",
-		"test_user",
-		"test_password",
-	)
-	if err != nil {
-		t.Skipf("Skipping PostgreSQL test - container unavailable: %v", err)
-	}
-	defer cleanup()
-
-	tests := []struct {
-		name        string
-		debugMode   bool
-		expectError bool
-	}{
-		{
-			name:        "Debug mode enabled",
-			debugMode:   true,
-			expectError: false,
-		},
-		{
-			name:        "Debug mode disabled",
-			debugMode:   false,
-			expectError: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			db, err := openPostgreSQL(ctx, containerURL, tt.debugMode, "", "", "", "")
-
-			if tt.expectError {
-				require.Error(t, err)
-				require.Nil(t, db)
-			} else {
-				require.NoError(t, err)
-				require.NotNil(t, db)
-
-				// Clean up.
-				sqlDB, dbErr := db.DB()
-				require.NoError(t, dbErr)
-
-				_ = sqlDB.Close()
-			}
-		})
-	}
-}
-
 // TestStartBasic_VerboseMode tests StartBasic with verbose mode variations.
 func TestStartBasic_VerboseMode(t *testing.T) {
 	t.Parallel()
@@ -497,7 +422,7 @@ func TestMaskPasswordVariations(t *testing.T) {
 				} else {
 					// maskPassword executes even if connection fails.
 					if dbErr != nil {
-						require.Contains(t, dbErr.Error(), "failed to open database")
+						require.Contains(t, dbErr.Error(), testFailedToOpenDatabaseError)
 					}
 				}
 			}

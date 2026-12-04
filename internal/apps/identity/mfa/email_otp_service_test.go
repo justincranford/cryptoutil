@@ -57,7 +57,7 @@ func TestEmailOTPService_SendOTP(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP.
@@ -92,7 +92,7 @@ func TestEmailOTPService_VerifyOTP_Success(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP.
@@ -123,7 +123,7 @@ func TestEmailOTPService_VerifyOTP_InvalidCode(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP.
@@ -144,7 +144,7 @@ func TestEmailOTPService_VerifyOTP_AlreadyUsed(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP.
@@ -174,7 +174,7 @@ func TestEmailOTPService_VerifyOTP_Expired(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP.
@@ -208,7 +208,7 @@ func TestEmailOTPService_RateLimit(t *testing.T) {
 	service := newTestEmailOTPService(t, repo, mockEmail)
 
 	ctx := context.Background()
-	userID := googleUuid.New()
+	userID := googleUuid.Must(googleUuid.NewV7())
 	email := testUserEmail
 
 	// Send OTP 5 times (rate limit).

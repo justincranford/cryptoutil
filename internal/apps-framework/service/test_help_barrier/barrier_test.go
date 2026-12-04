@@ -9,7 +9,6 @@ import (
 
 	cryptoutilAppsFrameworkServiceServerBarrier "cryptoutil/internal/apps-framework/service/server/barrier"
 	cryptoutilUnsealKeysService "cryptoutil/internal/apps-framework/service/server/barrier/unsealkeysservice"
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedCryptoJose "cryptoutil/internal/shared/crypto/jose"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
@@ -37,7 +36,10 @@ func TestNewTestBarrierService_Table(t *testing.T) {
 
 			var db *gorm.DB
 			if tc.withDB {
-				db = cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
+				unlock := lockAndResetTestDB(t)
+				defer unlock()
+
+				db = testDB
 			}
 
 			svc, err := newTestBarrierService(context.Background(), t, db)
@@ -66,7 +68,10 @@ func TestNewTestBarrierService_Table(t *testing.T) {
 func TestNewTestBarrierService_WrapperSuccess(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
+	unlock := lockAndResetTestDB(t)
+	defer unlock()
+
+	db := testDB
 	svc := NewTestBarrierService(t, db)
 	require.NotNil(t, svc)
 }
@@ -160,7 +165,10 @@ func TestNewTestBarrierService_InjectedErrorPaths(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
+			unlock := lockAndResetTestDB(t)
+			defer unlock()
+
+			db := testDB
 			deps := tc.override(defaultBarrierDeps())
 
 			svc, err := newTestBarrierServiceWithDeps(context.Background(), t, db, deps)
@@ -174,7 +182,10 @@ func TestNewTestBarrierService_InjectedErrorPaths(t *testing.T) {
 func TestNewTestBarrierService_WrapperPanicsOnError(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
+	unlock := lockAndResetTestDB(t)
+	defer unlock()
+
+	db := testDB
 	deps := defaultBarrierDeps()
 	deps.autoMigrateBarrierFn = func(*gorm.DB) error { return errors.New("injected panic path") }
 

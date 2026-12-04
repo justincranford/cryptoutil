@@ -9,7 +9,6 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
-	cryptoutilTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 
 	googleUuid "github.com/google/uuid"
@@ -19,28 +18,23 @@ import (
 func TestNullableUUID_SQLiteIntegration(t *testing.T) {
 	t.Parallel()
 
-	db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
-
-	// AutoMigrate to create table.
-	err := db.AutoMigrate(&cryptoutilIdentityDomain.Client{})
-	require.NoError(t, err)
-
 	// Create client with nil ClientProfileID.
+	clientID := googleUuid.Must(googleUuid.NewV7())
 	testClient := &cryptoutilIdentityDomain.Client{
-		ID:                      googleUuid.Must(googleUuid.NewV7()),
-		ClientID:                "test-client",
+		ID:                      clientID,
+		ClientID:                clientID.String(),
 		ClientType:              testConfidential,
 		Name:                    cryptoutilSharedMagic.TestClientName,
 		TokenEndpointAuthMethod: cryptoutilSharedMagic.ClientAuthMethodSecretPost,
 	}
 
-	err = db.Create(testClient).Error
+	err := testDB.Create(testClient).Error
 	require.NoError(t, err, "Failed to create client with nil ClientProfileID")
 
 	// Verify client was created.
 	var count int64
 
-	err = db.Model(&cryptoutilIdentityDomain.Client{}).Count(&count).Error
+	err = testDB.Model(&cryptoutilIdentityDomain.Client{}).Where("id = ?", clientID).Count(&count).Error
 	require.NoError(t, err)
 	require.Equal(t, int64(1), count)
 
@@ -55,11 +49,11 @@ func TestNullableUUID_SQLiteIntegration(t *testing.T) {
 		ClientProfileID:         cryptoutilIdentityDomain.NewNullableUUID(&profileID),
 	}
 
-	err = db.Create(testClient2).Error
+	err = testDB.Create(testClient2).Error
 	require.NoError(t, err, "Failed to create client with ClientProfileID")
 
 	// Verify second client was created.
-	err = db.Model(&cryptoutilIdentityDomain.Client{}).Count(&count).Error
+	err = testDB.Model(&cryptoutilIdentityDomain.Client{}).Where("id IN ?", []googleUuid.UUID{clientID, testClient2.ID}).Count(&count).Error
 	require.NoError(t, err)
 	require.Equal(t, int64(2), count)
 }

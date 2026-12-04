@@ -6,15 +6,19 @@ package application
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	cryptoutilAppsFrameworkServiceConfig "cryptoutil/internal/apps-framework/service/config"
+	cryptoutilAppsFrameworkTestHelpDB "cryptoutil/internal/apps-framework/service/test_help_db"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 func TestOpenPostgreSQL(t *testing.T) {
@@ -449,84 +453,126 @@ func TestOpenPostgreSQL_DebugMode(t *testing.T) {
 	}
 }
 
-// TestProvisionDatabase_PostgreSQLContainerRequired tests PostgreSQL container in "required" mode.
-// Sequential: uses the shared Basic instance.
-func TestProvisionDatabase_PostgreSQLContainerRequired(t *testing.T) {
-	// Cannot use t.Parallel() due to shared Basic instance.
-	ctx := context.Background()
+func TestProvisionDatabase_PostgreSQLContainerPolicy(t *testing.T) {
+	t.Parallel()
 
-	// Start basic infrastructure.
-	settings := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
-		LogLevel:          testInfo,
-		VerboseMode:       false,
-		OTLPEndpoint:      testGrpcLocalhost4317,
-		OTLPService:       testTestService,
-		OTLPVersion:       cryptoutilSharedMagic.ServiceVersion,
-		OTLPEnvironment:   testTest,
-		UnsealMode:        cryptoutilSharedMagic.DefaultUnsealModeSysInfo,
-		DatabaseURL:       testPostgresDSN,
-		DatabaseContainer: valueRequired,
+	ctx := context.Background()
+	basicSettings := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
+		DevMode:      true,
+		DatabaseURL:  cryptoutilSharedMagic.SQLiteInMemoryDSN,
+		OTLPService:  testTestService,
+		OTLPEnabled:  false,
+		OTLPEndpoint: cryptoutilSharedMagic.DefaultOTLPEndpointDefault,
+		LogLevel:     cryptoutilSharedMagic.DefaultLogLevelInfo,
 	}
 
-	basic, err := StartBasic(ctx, settings)
+	basic, err := StartBasic(ctx, basicSettings)
 	require.NoError(t, err)
-
 	defer basic.Shutdown()
 
-	// Attempt to provision with required container (will fail if Docker not available or connection fails).
-	db, cleanup, err := provisionDatabase(ctx, basic, settings)
-	if err != nil {
-		// Expected failure if Docker not running OR connection fails.
-		require.Error(t, err)
-		// Accept either container start failure or database connection failure.
-		require.True(
-			t,
-			strings.Contains(err.Error(), "failed to start required PostgreSQL testcontainer") ||
-				strings.Contains(err.Error(), "failed to open database") ||
-				strings.Contains(err.Error(), "failed to connect"),
-			"error should be container or connection related: %v", err,
-		)
-	} else {
-		require.NotNil(t, db)
-
-		defer cleanup()
+	tests := []struct {
+		name                 string
+		containerMode        string
+		startPostgresErr     error
+		gormOpenErr          error
+		wantErr              string
+		wantGormOpen         bool
+		wantCleanupCallCount int
+	}{
+		{
+			name:                 "required container succeeds",
+			containerMode:        valueRequired,
+			wantGormOpen:         true,
+			wantCleanupCallCount: 1,
+		},
+		{
+			name:             "required container fails",
+			containerMode:    valueRequired,
+			startPostgresErr: fmt.Errorf("injected container startup failure"),
+			wantErr:          "failed to start required PostgreSQL testcontainer",
+		},
+		{
+			name:                 "preferred container succeeds",
+			containerMode:        testPreferred,
+			wantGormOpen:         true,
+			wantCleanupCallCount: 1,
+		},
+		{
+			name:             "preferred container fails and external database opens",
+			containerMode:    testPreferred,
+			startPostgresErr: fmt.Errorf("injected container startup failure"),
+			wantGormOpen:     true,
+		},
+		{
+			name:             "preferred container and external database fail",
+			containerMode:    testPreferred,
+			startPostgresErr: fmt.Errorf("injected container startup failure"),
+			gormOpenErr:      fmt.Errorf("injected external database open failure"),
+			wantErr:          testFailedToOpenDatabaseError,
+			wantGormOpen:     true,
+		},
 	}
-}
 
-// TestProvisionDatabase_PostgreSQLContainerPreferred tests PostgreSQL container in "preferred" mode with fallback.
-// Sequential: uses the shared Basic instance.
-func TestProvisionDatabase_PostgreSQLContainerPreferred(t *testing.T) {
-	// Cannot use t.Parallel() due to shared Basic instance.
-	ctx := context.Background()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	// Start basic infrastructure.
-	settings := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
-		LogLevel:          testInfo,
-		VerboseMode:       false,
-		OTLPEndpoint:      testGrpcLocalhost4317,
-		OTLPService:       testTestService,
-		OTLPVersion:       cryptoutilSharedMagic.ServiceVersion,
-		OTLPEnvironment:   testTest,
-		UnsealMode:        cryptoutilSharedMagic.DefaultUnsealModeSysInfo,
-		DatabaseURL:       testPostgresDSN,
-		DatabaseContainer: testPreferred,
-	}
+			settings := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
+				DatabaseURL:       testPostgresDSN,
+				DatabaseContainer: tt.containerMode,
+			}
 
-	basic, err := StartBasic(ctx, settings)
-	require.NoError(t, err)
+			startPostgresCallCount := 0
+			cleanupCallCount := 0
+			gormOpenCallCount := 0
 
-	defer basic.Shutdown()
+			startPostgresFn := func(context.Context, *cryptoutilSharedTelemetry.TelemetryService, string, string, string) (string, func(), error) {
+				startPostgresCallCount++
 
-	// Attempt to provision with preferred container (should fallback to external DB if container fails).
-	db, cleanup, err := provisionDatabase(ctx, basic, settings)
+				if tt.startPostgresErr != nil {
+					return "", nil, tt.startPostgresErr
+				}
 
-	// Preferred mode allows fallback, so error only if external DB also fails.
-	if err != nil {
-		require.Error(t, err)
-	} else {
-		require.NotNil(t, db)
+				return testPostgresDSN, func() { cleanupCallCount++ }, nil
+			}
+			gormOpenFn := func(dialector gorm.Dialector, _ *gorm.Config) (*gorm.DB, error) {
+				gormOpenCallCount++
 
-		defer cleanup()
+				require.Equal(t, cryptoutilSharedMagic.DockerServicePostgres, dialector.Name())
+
+				if tt.gormOpenErr != nil {
+					return nil, tt.gormOpenErr
+				}
+
+				return cryptoutilAppsFrameworkTestHelpDB.NewInMemorySQLiteDB(t), nil
+			}
+
+			db, cleanup, err := provisionDatabaseInternal(ctx, basic, settings, startPostgresFn, sql.Open, gormOpenFn)
+			if cleanup != nil {
+				cleanup()
+			}
+
+			require.Equal(t, 1, startPostgresCallCount)
+			require.Equal(t, tt.wantCleanupCallCount, cleanupCallCount)
+
+			if tt.wantGormOpen {
+				require.Equal(t, 1, gormOpenCallCount)
+			} else {
+				require.Zero(t, gormOpenCallCount)
+			}
+
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				require.Nil(t, db)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.NotNil(t, db)
+			_, err = db.DB()
+			require.NoError(t, err)
+		})
 	}
 }
 

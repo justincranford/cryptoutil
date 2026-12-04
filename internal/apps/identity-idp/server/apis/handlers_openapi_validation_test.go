@@ -58,7 +58,7 @@ func TestOpenAPISchemaValidation(t *testing.T) {
 				user := &cryptoutilIdentityDomain.User{
 					ID:            userID,
 					Sub:           userID.String(),
-					Email:         testTestExampleCom,
+					Email:         userID.String() + "@example.test",
 					EmailVerified: true,
 					Name:          testTestUser,
 					GivenName:     testTest,
@@ -201,7 +201,7 @@ func TestOpenAPISchemaValidation(t *testing.T) {
 				user := &cryptoutilIdentityDomain.User{
 					ID:           userID,
 					Sub:          userID.String(),
-					Email:        testTestExampleCom,
+					Email:        userID.String() + "@example.test",
 					PasswordHash: testPasswordHash,
 				}
 
@@ -263,8 +263,6 @@ func TestOpenAPISchemaValidation(t *testing.T) {
 
 			db := cryptoutilTestHelpDB.NewInMemorySQLiteDB(t)
 			db.Logger = logger.Default.LogMode(logger.Silent)
-
-			// Auto-migrate test schemas
 			require.NoError(t, db.AutoMigrate(
 				&cryptoutilIdentityDomain.User{},
 				&cryptoutilIdentityDomain.Client{},

@@ -44,7 +44,7 @@ func TestProvisionDatabase_ErrorPaths(t *testing.T) {
 			databaseURL:   "file:///nonexistent/path/to/invalid.db",
 			containerMode: cryptoutilSharedMagic.DefaultDatabaseContainerDisabled,
 			expectError:   true,
-			errorContains: "failed to open database",
+			errorContains: testFailedToOpenDatabaseError,
 		},
 		{
 			name:          "file::memory: format",
