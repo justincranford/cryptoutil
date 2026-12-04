@@ -26,5 +26,3 @@
 ## Documentation Ownership
 
 The engineering handbook owns project architecture and engineering policy. Instruction, skill, and agent files own their respective guidance and complement the handbook without duplicating it.
-
-Skills live in `.github/skills/NAME/SKILL.md`; Copilot discovers them from frontmatter.
