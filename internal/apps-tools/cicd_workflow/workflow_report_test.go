@@ -94,7 +94,7 @@ func TestPrintExecutiveSummaryFooter(t *testing.T) {
 					{
 						Name:         workflowTestNameQuality,
 						Success:      tc.totalFailed == 0,
-						Duration:     cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+						Duration:     cryptoutilSharedMagic.TestUnitDefaultTimeout,
 						LogFile:      "/tmp/quality.log",
 						AnalysisFile: "/tmp/quality.md",
 						ErrorMessages: func() []string {
@@ -315,9 +315,9 @@ func TestCreateAnalysisFile(t *testing.T) {
 			result := WorkflowResult{
 				Name:         "test-workflow",
 				Success:      tc.success,
-				StartTime:    now.Add(-cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second),
+				StartTime:    now.Add(-cryptoutilSharedMagic.TestUnitDefaultTimeout),
 				EndTime:      now,
-				Duration:     cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+				Duration:     cryptoutilSharedMagic.TestUnitDefaultTimeout,
 				LogFile:      "/tmp/test.log",
 				AnalysisFile: analysisFile,
 				TaskResults:  make(map[string]TaskResult),

@@ -17,7 +17,7 @@ import (
 // BenchmarkGenerateRSA2048KeyPair benchmarks RSA-2048 key pair generation.
 func BenchmarkGenerateRSA2048KeyPair(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		_, err := GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		_, err := GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 		require.NoError(b, err, "GenerateRSAKeyPair should not fail")
 	}
 }

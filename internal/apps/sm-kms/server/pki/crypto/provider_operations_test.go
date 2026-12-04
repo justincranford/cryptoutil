@@ -109,7 +109,7 @@ func TestVerifyRSAFailures(t *testing.T) {
 	provider := NewSoftwareProvider()
 
 	// Generate RSA key pair
-	kp, err := provider.generateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	kp, err := provider.generateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	priv, ok := kp.PrivateKey.(*rsa.PrivateKey)
@@ -163,7 +163,7 @@ func TestGenerateRSAKeyPairSizes(t *testing.T) {
 	}{
 		{
 			name:    testLiteralRSA2048,
-			bits:    cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			bits:    cryptoutilSharedMagic.RSAKeySize2048,
 			wantErr: false,
 		},
 		{
@@ -261,7 +261,7 @@ func TestGetSignatureAlgorithm(t *testing.T) {
 	}{
 		{
 			name:    testLiteralRSA2048,
-			keySize: cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			keySize: cryptoutilSharedMagic.RSAKeySize2048,
 			keyType: cryptoutilSharedMagic.KeyTypeRSA,
 			wantErr: false,
 		},

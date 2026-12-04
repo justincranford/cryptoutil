@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -77,7 +76,7 @@ func TestPublicHTTPServer_TableDriven_HappyPath(t *testing.T) {
 				require.Greater(t, port, 0, "Expected dynamic port allocation")
 
 				// Shutdown.
-				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 				defer shutdownCancel()
 
 				err := server.Shutdown(shutdownCtx)
@@ -132,7 +131,7 @@ func TestPublicHTTPServer_TableDriven_HappyPath(t *testing.T) {
 				require.Contains(t, string(body), cryptoutilSharedMagic.DockerServiceHealthHealthy)
 
 				// Shutdown.
-				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 				defer shutdownCancel()
 
 				err = server.Shutdown(shutdownCtx)
@@ -187,7 +186,7 @@ func TestPublicHTTPServer_TableDriven_HappyPath(t *testing.T) {
 				require.Contains(t, string(body), cryptoutilSharedMagic.DockerServiceHealthHealthy)
 
 				// Shutdown.
-				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 				defer shutdownCancel()
 
 				err = server.Shutdown(shutdownCtx)
@@ -217,7 +216,7 @@ func TestPublicHTTPServer_TableDriven_HappyPath(t *testing.T) {
 				waitForPublicServerPort(t, server)
 
 				// Shutdown.
-				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+				shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 				defer shutdownCancel()
 
 				err := server.Shutdown(shutdownCtx)

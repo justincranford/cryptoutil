@@ -65,6 +65,12 @@ const (
 	TestProbNever = 0.0
 )
 
+// Test property iteration counts.
+const (
+	// TestPropertyIterations - Number of iterations for expensive property tests.
+	TestPropertyIterations = 10
+)
+
 const (
 	// TestTimeoutDockerHealth - Timeout for Docker health checks. Allows for:
 	// - postgres: start_period=5s + (interval=5s * retries=5) = up to 30s
@@ -151,6 +157,8 @@ const (
 	TestNegativeDuration = -1 * time.Nanosecond
 	// TestHourDuration - One hour duration for testing.
 	TestHourDuration = time.Hour
+	// TestTimestampTolerance - Allowed timestamp difference in tests.
+	TestTimestampTolerance = 5 * time.Second
 )
 
 // Test polling and shutdown constants (shared across testmain_test.go files).
@@ -283,6 +291,12 @@ const (
 	// TestUnitPollInterval is the health poll interval used in unit tests
 	// to exercise the retry loop quickly (10ms → fast tick in WaitForHealth unit tests).
 	TestUnitPollInterval = 10 * time.Millisecond
+	// TestUnitShortDelay is a short delay for unit test fixtures.
+	TestUnitShortDelay = 10 * time.Millisecond
+	// TestUnitShortDuration is a short duration for unit test fixtures.
+	TestUnitShortDuration = 20 * time.Millisecond
+	// TestUnitDefaultTimeout is the standard timeout for unit test operations.
+	TestUnitDefaultTimeout = 5 * time.Second
 
 	// TestUnitHTTPClientTimeout is the HTTP client timeout used in unit tests
 	// that need a short timeout for connection-error testing.

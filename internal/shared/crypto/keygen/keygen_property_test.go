@@ -24,7 +24,7 @@ func TestRSAKeyGenerationProperties(t *testing.T) {
 
 	// Reduce iterations for expensive RSA key generation (10 instead of default 100)
 	params := gopter.DefaultTestParameters()
-	params.MinSuccessfulTests = cryptoutilSharedMagic.JoseJADefaultMaxMaterials
+	params.MinSuccessfulTests = cryptoutilSharedMagic.TestPropertyIterations
 	properties := gopter.NewProperties(params)
 
 	// Property 1: RSA key generation produces valid keys

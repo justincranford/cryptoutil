@@ -82,7 +82,7 @@ func TestCreateJWEJWKFromKey_SeamErrors(t *testing.T) {
 	aesKey := make([]byte, cryptoutilSharedMagic.RealmMinBearerTokenLengthBytes)
 	_, _ = crand.Read(aesKey)
 
-	rsaPriv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaPriv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	ecdhPriv, err := ecdh.P521().GenerateKey(crand.Reader)
@@ -183,7 +183,7 @@ func TestCreateJWSJWKFromKey_SeamErrors(t *testing.T) {
 	hmacKey := make([]byte, cryptoutilSharedMagic.RealmMinBearerTokenLengthBytes)
 	_, _ = crand.Read(hmacKey)
 
-	rsaPriv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaPriv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	ecPriv, err := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
@@ -303,7 +303,7 @@ func TestCreateJWKFromKey_SeamErrors(t *testing.T) {
 	aes192Key := make([]byte, cryptoutilSharedMagic.HoursPerDay)
 	_, _ = crand.Read(aes192Key)
 
-	rsaPriv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaPriv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	ecPriv, err := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)

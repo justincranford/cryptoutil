@@ -1,6 +1,6 @@
 # Test Speedup — Plan
 
-**Status**: Phases 2–6 implementation work is complete. Phase 1 measurement gaps, Phases 7–8, and
+**Status**: Phases 2–7 implementation work is complete. Phase 1 measurement gaps, Phase 8, and
 final Linux re-measurement remain pending. Phase 6 passed shuffled tests in all 29 changed
 non-E2E Go packages; Docker-dependent E2E tests were not run. D2 retains isolated SQLite fixtures
 where package-shared state cannot preserve test isolation, as documented in REPORT.md.
@@ -68,7 +68,8 @@ Inject hash/verify functions into MFA, clientauth, secret rotation, authz client
 
 ### Phase 7: Magic-Constant Semantic Sweep (S3)
 
-Replace misused constants with semantic constants.
+Replace misused constants with semantic constants. Completed across the S3 inventory in
+[REPORT.md](REPORT.md).
 
 ### Phase 8: Regression Fitness Linters (X)
 

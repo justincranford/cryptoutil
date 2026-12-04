@@ -196,11 +196,11 @@ func TestShutdown_AfterUptime(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, service)
 
-	service.StartTime = time.Now().UTC().Add(-cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
+	service.StartTime = time.Now().UTC().Add(-cryptoutilSharedMagic.TestUnitShortTimeout)
 
 	// Verify uptime is non-zero
 	uptime := time.Since(service.StartTime)
-	require.GreaterOrEqual(t, uptime, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	require.GreaterOrEqual(t, uptime, cryptoutilSharedMagic.TestUnitShortTimeout)
 
 	// Shutdown should log uptime
 	service.Shutdown()

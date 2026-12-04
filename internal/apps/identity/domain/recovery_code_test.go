@@ -110,5 +110,5 @@ func TestRecoveryCode_MarkAsUsed(t *testing.T) {
 
 	require.True(t, code.IsUsed())
 	require.NotNil(t, code.UsedAt)
-	require.WithinDuration(t, time.Now().UTC(), *code.UsedAt, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	require.WithinDuration(t, time.Now().UTC(), *code.UsedAt, cryptoutilSharedMagic.TestTimestampTolerance)
 }

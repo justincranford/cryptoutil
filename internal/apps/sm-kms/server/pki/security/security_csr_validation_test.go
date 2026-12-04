@@ -32,7 +32,7 @@ func TestValidator_ValidateCSR_RSABelowMinimum(t *testing.T) {
 	}
 	validator := NewValidator(config)
 
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	csr := createCSRWithRSAKey(t, key, nil)
@@ -301,7 +301,7 @@ func mustGenerateECKey(t *testing.T) *ecdsa.PrivateKey {
 func mustGenerateRSAKey(t *testing.T) *rsa.PrivateKey {
 	t.Helper()
 
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	return key

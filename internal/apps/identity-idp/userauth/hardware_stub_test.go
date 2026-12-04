@@ -25,7 +25,7 @@ func TestStubHSM(t *testing.T) {
 		{
 			name: testGenerateKey,
 			fn: func() error {
-				_, err := hsm.GenerateKey(ctx, cryptoutilSharedMagic.KeyTypeRSA, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				_, err := hsm.GenerateKey(ctx, cryptoutilSharedMagic.KeyTypeRSA, cryptoutilSharedMagic.RSAKeySize2048)
 
 				return err
 			},

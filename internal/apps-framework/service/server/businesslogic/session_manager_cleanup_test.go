@@ -28,7 +28,7 @@ func TestSessionManager_StartCleanupTask_CleansExpiredSessions(t *testing.T) {
 		BrowserSessionExpiration: cryptoutilSharedMagic.HoursPerDay * time.Hour,
 		ServiceSessionExpiration: cryptoutilSharedMagic.GitRecentActivityDays * cryptoutilSharedMagic.HoursPerDay * time.Hour,
 		SessionIdleTimeout:       2 * time.Hour,
-		SessionCleanupInterval:   cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond, // Very short for testing
+		SessionCleanupInterval:   cryptoutilSharedMagic.TestUnitShortDuration, // Very short for testing
 	}
 
 	sm := newSessionManagerForTest(db, nil, config)
@@ -65,7 +65,7 @@ func TestSessionManager_StartCleanupTask_CleansExpiredSessions(t *testing.T) {
 			Count(&count)
 
 		return count == 0
-	}, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond, "Expired session should be cleaned up by background task")
+	}, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.TestUnitShortDuration, "Expired session should be cleaned up by background task")
 
 	// Cancel context to stop the task.
 	cancel()

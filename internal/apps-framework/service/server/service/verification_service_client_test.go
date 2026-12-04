@@ -152,7 +152,7 @@ func TestVerificationService_RejectClient(t *testing.T) {
 func TestVerificationService_CleanupExpiredRegistrations(t *testing.T) {
 	t.Parallel()
 
-	svc, db := setupVerificationService(t)
+	svc, db := setupIsolatedVerificationService(t)
 	ctx := context.Background()
 
 	tenant, _ := createTestTenantAndRole(t, db, "cleanup-"+googleUuid.NewString()[:cryptoutilSharedMagic.IMMinPasswordLength])

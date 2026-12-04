@@ -100,7 +100,7 @@ func TestCleanupJob_Integration_TokenDeletion(t *testing.T) {
 	testify.NoError(t, err, "Failed to create valid token")
 
 	// Create cleanup job with very short interval for testing.
-	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	// Run cleanup once.
 	job.cleanup(ctx)
@@ -183,7 +183,7 @@ func TestCleanupJob_Integration_SessionDeletion(t *testing.T) {
 	testify.NoError(t, err, "Failed to create valid session")
 
 	// Create cleanup job with very short interval for testing.
-	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	// Run cleanup once.
 	job.cleanup(ctx)

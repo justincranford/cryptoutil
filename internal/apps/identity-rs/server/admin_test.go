@@ -100,7 +100,7 @@ func TestAdminServerLifecycle(t *testing.T) {
 		select {
 		case startErr := <-errChan:
 			require.NoError(t, startErr)
-		case <-time.After(cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond):
+		case <-time.After(cryptoutilSharedMagic.TestUnitShortDuration):
 			// No error - success.
 		}
 	})

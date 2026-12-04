@@ -1,6 +1,6 @@
 # Test Speedup — Tasks
 
-**Status**: Phases 2–6 implementation work is complete. Phase 1 measurement gaps, Phases 7–8, and
+**Status**: Phases 2–7 implementation work is complete. Phase 1 measurement gaps, Phase 8, and
 Linux verification remain pending. Phase 6 passed shuffled tests in all 29 changed non-E2E Go
 packages; Docker-dependent E2E tests were not run. D2 isolated-fixture exceptions are documented
 in REPORT.md. Windows full-suite measurements are recorded in REPORT.md Appendix E but show no
@@ -58,7 +58,7 @@ because endpoint protection quarantined its generated test binary.
 
 ## Phase 7: Magic-Constant Semantic Sweep (S3)
 
-- [ ] Replace all misuses listed in REPORT.md §4 S3 with semantic constants.
+- [x] Replace all misuses listed in REPORT.md §4 S3 with semantic constants.
 
 ## Phase 8: Regression Fitness Linters (X)
 

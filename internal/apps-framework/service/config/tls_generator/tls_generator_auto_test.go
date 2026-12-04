@@ -43,7 +43,7 @@ func TestGenerateServerCertFromCA_RSAPrivateKeyFormat(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA key pair for CA.
-	rsaKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	rsaPrivKey, ok := rsaKey.Private.(*rsa.PrivateKey)

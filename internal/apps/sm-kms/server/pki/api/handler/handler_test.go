@@ -110,13 +110,13 @@ func TestGetKeyInfo(t *testing.T) {
 		{
 			name: "rsa_2048",
 			generateCert: func() *x509.Certificate {
-				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 
 				return &x509.Certificate{PublicKey: &key.PublicKey}
 			},
 			expectedAlgo:    cryptoutilSharedMagic.KeyTypeRSA,
-			expectedMinSize: cryptoutilSharedMagic.DefaultMetricsBatchSize,
-			expectedMaxSize: cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			expectedMinSize: cryptoutilSharedMagic.RSAKeySize2048,
+			expectedMaxSize: cryptoutilSharedMagic.RSAKeySize2048,
 		},
 		{
 			name: "ecdsa_p256",

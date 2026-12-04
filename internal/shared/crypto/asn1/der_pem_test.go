@@ -45,7 +45,7 @@ func TestMain(m *testing.M) {
 func TestPEMEncodeDecodeRSA(t *testing.T) {
 	t.Parallel()
 
-	keyPairOriginal, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	keyPairOriginal, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	privateKeyOriginal := keyPairOriginal

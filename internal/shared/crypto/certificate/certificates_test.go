@@ -15,7 +15,6 @@ import (
 	http "net/http"
 	"net/url"
 	"testing"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -144,7 +143,7 @@ func TestMutualTLS(t *testing.T) {
 				TLSClientConfig:   clientTLSConfig,
 				DisableKeepAlives: true,
 			},
-			Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second, // Increase client timeout to prevent flaky failures
+			Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout, // Increase client timeout to prevent flaky failures
 		}
 
 		for i := 1; i <= clientConnections; i++ {

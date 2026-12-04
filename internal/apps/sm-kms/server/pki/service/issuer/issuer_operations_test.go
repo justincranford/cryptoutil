@@ -132,7 +132,7 @@ func TestIssuer_Issue_RSAKey(t *testing.T) {
 	require.NoError(t, err)
 
 	// Generate RSA key outside of provider (direct crypto/rsa usage).
-	rsaPriv, genErr := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaPriv, genErr := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, genErr)
 
 	req := &CertificateRequest{

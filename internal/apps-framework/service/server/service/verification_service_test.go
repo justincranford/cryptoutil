@@ -26,6 +26,7 @@ import (
 	"gorm.io/gorm"
 
 	cryptoutilAppsFrameworkServiceServerRepository "cryptoutil/internal/apps-framework/service/server/repository"
+	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 )
 
 // setupVerificationTestDB creates an in-memory SQLite database for testing verification service.
@@ -40,6 +41,12 @@ func setupVerificationService(t *testing.T) (VerificationService, *gorm.DB) {
 	t.Helper()
 
 	db := setupVerificationTestDB(t)
+
+	return setupVerificationServiceWithDB(t, db), db
+}
+
+func setupVerificationServiceWithDB(t *testing.T, db *gorm.DB) VerificationService {
+	t.Helper()
 
 	userRepo := cryptoutilAppsFrameworkServiceServerRepository.NewUserRepository(db)
 	clientRepo := cryptoutilAppsFrameworkServiceServerRepository.NewClientRepository(db)
@@ -59,7 +66,26 @@ func setupVerificationService(t *testing.T) (VerificationService, *gorm.DB) {
 		clientRoleRepo,
 	)
 
-	return svc, db
+	return svc
+}
+
+func setupIsolatedVerificationService(t *testing.T) (VerificationService, *gorm.DB) {
+	t.Helper()
+
+	db := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
+	require.NoError(t, db.AutoMigrate(
+		&cryptoutilAppsFrameworkServiceServerRepository.Tenant{},
+		&cryptoutilAppsFrameworkServiceServerRepository.TenantRealm{},
+		&cryptoutilAppsFrameworkServiceServerRepository.User{},
+		&cryptoutilAppsFrameworkServiceServerRepository.Client{},
+		&cryptoutilAppsFrameworkServiceServerRepository.UnverifiedUser{},
+		&cryptoutilAppsFrameworkServiceServerRepository.UnverifiedClient{},
+		&cryptoutilAppsFrameworkServiceServerRepository.Role{},
+		&cryptoutilAppsFrameworkServiceServerRepository.UserRole{},
+		&cryptoutilAppsFrameworkServiceServerRepository.ClientRole{},
+	))
+
+	return setupVerificationServiceWithDB(t, db), db
 }
 
 // createTestTenantAndRole creates a tenant and role for testing.

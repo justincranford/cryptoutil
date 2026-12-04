@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -306,7 +305,7 @@ func TestApplication_Start_ContextCancelled(t *testing.T) {
 	app, err := cryptoutilAppsFrameworkServiceServer.NewApplication(ctx, publicServer, adminServer)
 	require.NoError(t, err)
 
-	startCtx, cancel := context.WithTimeout(ctx, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	startCtx, cancel := context.WithTimeout(ctx, cryptoutilSharedMagic.TestUnitShortDuration)
 	defer cancel()
 
 	err = app.Start(startCtx)

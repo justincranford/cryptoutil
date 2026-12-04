@@ -225,7 +225,7 @@ func getTestKeys(t *testing.T) *jwkTestKeys {
 
 		var rsaEncryptKeyPair *cryptoutilSharedCryptoKeygen.KeyPair
 
-		rsaEncryptKeyPair, rsaEncryptErr = cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		rsaEncryptKeyPair, rsaEncryptErr = cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 		if rsaEncryptErr == nil {
 			rsaPrivateKey, ok := rsaEncryptKeyPair.Private.(*rsa.PrivateKey)
 			if !ok {
@@ -260,7 +260,7 @@ func getTestKeys(t *testing.T) *jwkTestKeys {
 
 		var rsaSignKeyPair *cryptoutilSharedCryptoKeygen.KeyPair
 
-		rsaSignKeyPair, rsaSignErr = cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		rsaSignKeyPair, rsaSignErr = cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 		if rsaSignErr == nil {
 			rsaPrivateKey, ok := rsaSignKeyPair.Private.(*rsa.PrivateKey)
 			if !ok {

@@ -211,7 +211,7 @@ func TestAdminServer_TimeoutsConfigured(t *testing.T) {
 	require.Equal(t, "ready", result[cryptoutilSharedMagic.StringStatus])
 
 	// Shutdown server.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -253,7 +253,7 @@ func TestAdminServer_AdminBaseURL(t *testing.T) {
 	require.Equal(t, expectedURL, baseURL)
 
 	// Shutdown server.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -284,7 +284,7 @@ func TestAdminServer_Livez_DuringShutdown_InMemory(t *testing.T) {
 	require.NoError(t, err)
 
 	// Trigger shutdown via context cancellation to set shutdown flag.
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer cancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -327,7 +327,7 @@ func TestAdminServer_Readyz_DuringShutdown_InMemory(t *testing.T) {
 	server.MarkStartupComplete()
 
 	// Trigger shutdown.
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer cancel()
 
 	err = server.Shutdown(shutdownCtx)

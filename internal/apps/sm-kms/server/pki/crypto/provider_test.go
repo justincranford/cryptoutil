@@ -32,7 +32,7 @@ func TestSoftwareProvider_GenerateKeyPair(t *testing.T) {
 	}{
 		{
 			name:    testLiteralRSA2048,
-			spec:    KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.DefaultMetricsBatchSize},
+			spec:    KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.RSAKeySize2048},
 			wantErr: false,
 			checkType: func(t *testing.T, kp *KeyPair) {
 				t.Helper()
@@ -165,7 +165,7 @@ func TestSoftwareProvider_SignAndVerify(t *testing.T) {
 	}{
 		{
 			name: "RSA-SHA256",
-			spec: KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.DefaultMetricsBatchSize},
+			spec: KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.RSAKeySize2048},
 			opts: crypto.SHA256,
 		},
 		{
@@ -221,7 +221,7 @@ func TestSoftwareProvider_VerifyInvalidSignature(t *testing.T) {
 	}{
 		{
 			name: cryptoutilSharedMagic.KeyTypeRSA,
-			spec: KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.DefaultMetricsBatchSize},
+			spec: KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.RSAKeySize2048},
 			opts: crypto.SHA256,
 		},
 		{
@@ -271,7 +271,7 @@ func TestSoftwareProvider_GetSignatureAlgorithm(t *testing.T) {
 	}{
 		{
 			name:     testLiteralRSA2048,
-			spec:     KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.DefaultMetricsBatchSize},
+			spec:     KeySpec{Type: KeyTypeRSA, RSABits: cryptoutilSharedMagic.RSAKeySize2048},
 			expected: x509.SHA256WithRSA,
 		},
 		{
@@ -349,7 +349,7 @@ func TestParseKeySpecFromConfig(t *testing.T) {
 			checkSpec: func(t *testing.T, spec KeySpec) {
 				t.Helper()
 				require.Equal(t, KeyTypeRSA, spec.Type)
-				require.Equal(t, cryptoutilSharedMagic.DefaultMetricsBatchSize, spec.RSABits)
+				require.Equal(t, cryptoutilSharedMagic.RSAKeySize2048, spec.RSABits)
 			},
 		},
 		{

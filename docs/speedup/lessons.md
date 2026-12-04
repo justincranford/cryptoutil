@@ -1,6 +1,6 @@
 # Test Speedup — Lessons
 
-**Status**: Phases 2–6 implementation work complete; Phase 1 measurement gaps, Phases 7–9, and
+**Status**: Phases 2–7 implementation work complete; Phase 1 measurement gaps, Phases 8–9, and
 Linux re-measurement remain pending.
 
 **Created**: 2026-12-03
@@ -54,6 +54,9 @@ Linux re-measurement remain pending.
 - Error-path cleanup must use each model's `TableName()`; tests must never close a package-shared DB.
 
 ## Phase 7: Magic-Constant Semantic Sweep (S3)
+
+- Use constants named for their meaning (RSA key size, test duration, SQLite pool, or property
+  iteration count), not an unrelated value that happens to be numerically equal.
 
 ## Phase 8: Regression Fitness Linters (X)
 

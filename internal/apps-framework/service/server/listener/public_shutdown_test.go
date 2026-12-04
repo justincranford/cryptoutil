@@ -14,7 +14,6 @@ import (
 	http "net/http"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -53,11 +52,11 @@ func TestPublicHTTPServer_ServiceHealth_DuringShutdown(t *testing.T) {
 			},
 			DisableKeepAlives: true,
 		},
-		Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+		Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout,
 	}
 
 	// Trigger shutdown.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -119,11 +118,11 @@ func TestPublicHTTPServer_BrowserHealth_DuringShutdown(t *testing.T) {
 			},
 			DisableKeepAlives: true,
 		},
-		Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+		Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout,
 	}
 
 	// Trigger shutdown.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -200,7 +199,7 @@ func TestPublicHTTPServer_PublicBaseURL(t *testing.T) {
 	require.Equal(t, expectedURL, baseURL)
 
 	// Shutdown server.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)

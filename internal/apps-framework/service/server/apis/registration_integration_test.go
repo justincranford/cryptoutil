@@ -120,8 +120,8 @@ func TestMain(m *testing.M) {
 		panic(fmt.Sprintf("failed to set busy timeout: %v", err))
 	}
 
-	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
-	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+	sqlDB.SetMaxOpenConns(cryptoutilSharedMagic.SQLiteMaxOpenConnectionsForGORM)
+	sqlDB.SetMaxIdleConns(cryptoutilSharedMagic.SQLiteMaxOpenConnectionsForGORM)
 	sqlDB.SetConnMaxLifetime(0)
 
 	// Create barrier tables (before GORM migrations).

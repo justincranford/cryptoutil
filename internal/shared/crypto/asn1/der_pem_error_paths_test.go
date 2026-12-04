@@ -20,7 +20,7 @@ import (
 func TestDEREncode_PrivateKeyMarshalError(t *testing.T) {
 	t.Parallel()
 
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	_, _, err = derEncodeWithFns(key, func(_ any) ([]byte, error) {
@@ -34,7 +34,7 @@ func TestDEREncode_PrivateKeyMarshalError(t *testing.T) {
 func TestDEREncode_PublicKeyMarshalError(t *testing.T) {
 	t.Parallel()
 
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	_, _, err = derEncodeWithFns(&key.PublicKey, x509.MarshalPKCS8PrivateKey, func(_ any) ([]byte, error) {

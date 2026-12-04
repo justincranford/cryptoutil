@@ -279,7 +279,7 @@ func TestCRLRevocationChecker_CheckRevocation(t *testing.T) {
 		},
 	}
 
-	checker := NewCRLRevocationChecker(1*time.Hour, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	checker := NewCRLRevocationChecker(1*time.Hour, cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	ctx := context.Background()
 
 	for _, tc := range tests {
@@ -327,7 +327,7 @@ func TestOCSPRevocationChecker_CheckRevocation_NoOCSPServer(t *testing.T) {
 			}
 
 			transportCalls := 0
-			checker := NewOCSPRevocationChecker(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second)
+			checker := NewOCSPRevocationChecker(cryptoutilSharedMagic.DefaultOCSPTimeout)
 			checker.httpClient = &http.Client{
 				Transport: ocspTestRoundTripper(func(*http.Request) (*http.Response, error) {
 					transportCalls++
@@ -404,7 +404,7 @@ func TestOCSPRevocationChecker_CheckRevocation_Good(t *testing.T) {
 	// Update client certificate OCSP server to test server URL.
 	clientCert.OCSPServer = []string{server.URL}
 
-	checker := NewOCSPRevocationChecker(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second)
+	checker := NewOCSPRevocationChecker(cryptoutilSharedMagic.DefaultOCSPTimeout)
 	ctx := context.Background()
 
 	// Note: This test may fail parsing the simplified OCSP response.
@@ -414,7 +414,7 @@ func TestOCSPRevocationChecker_CheckRevocation_Good(t *testing.T) {
 
 	// For now, just verify the checker was created and called.
 	require.NotNil(t, checker)
-	require.Equal(t, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second, checker.timeout)
+	require.Equal(t, cryptoutilSharedMagic.DefaultOCSPTimeout, checker.timeout)
 
 	// Suppress unused variable warnings.
 	_ = caPrivKey
@@ -439,7 +439,7 @@ func TestCombinedRevocationChecker_CheckRevocation(t *testing.T) {
 	clientCert.CRLDistributionPoints = []string{crlServer.URL}
 	clientCert.OCSPServer = []string{testHTTP1270019998Ocsp} // Invalid OCSP server.
 
-	checker := NewCombinedRevocationChecker(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second, 1*time.Hour)
+	checker := NewCombinedRevocationChecker(cryptoutilSharedMagic.TestUnitDefaultTimeout, cryptoutilSharedMagic.TestUnitDefaultTimeout, 1*time.Hour)
 	ctx := context.Background()
 
 	// OCSP should fail (invalid server), CRL should succeed (not revoked).

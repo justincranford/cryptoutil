@@ -49,7 +49,7 @@ func createECDSACSR(t *testing.T) []byte {
 func createRSACSR(t *testing.T) []byte {
 	t.Helper()
 
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	csrTemplate := &x509.CertificateRequest{

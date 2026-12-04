@@ -42,7 +42,7 @@ func TestLogger_Log(t *testing.T) {
 	var output bytes.Buffer
 
 	logger := NewLoggerWithWriter("test-log", &output)
-	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond)
+	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.TestUnitShortDelay)
 
 	logger.Log("test message")
 
@@ -83,11 +83,11 @@ func TestLogger_Duration(t *testing.T) {
 	t.Parallel()
 
 	logger := NewQuietLoggerWithWriter("test-duration", io.Discard)
-	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond)
+	logger.startTime = time.Now().UTC().Add(-cryptoutilSharedMagic.TestUnitShortTimeout)
 
 	duration := logger.Duration()
 
-	require.GreaterOrEqual(t, duration, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	require.GreaterOrEqual(t, duration, cryptoutilSharedMagic.TestUnitShortTimeout)
 	require.Less(t, duration, 200*time.Millisecond)
 }
 

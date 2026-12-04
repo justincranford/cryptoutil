@@ -12,7 +12,6 @@ import (
 	http "net/http"
 	"strconv"
 	"testing"
-	"time"
 
 	cryptoutilAppsFrameworkServiceServerListener "cryptoutil/internal/apps-framework/service/server/listener"
 	cryptoutilAppsFrameworkServiceServerTestutil "cryptoutil/internal/apps-framework/service/server/testutil"
@@ -58,7 +57,7 @@ func startAdminServerWithClient(t *testing.T) (*cryptoutilAppsFrameworkServiceSe
 			},
 			DisableKeepAlives: true,
 		},
-		Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+		Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout,
 	}
 
 	return server, client, port, cancel, startErr, shutdownDelayDone

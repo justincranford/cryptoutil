@@ -412,7 +412,7 @@ func TestPublicServerBase_StartAndShutdown(t *testing.T) {
 	// Wait for server to bind port using polling (not sleep) to avoid race.
 	require.Eventually(t, func() bool {
 		return server.ActualPort() > 0
-	}, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Second, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond, "server should allocate port")
+	}, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Second, cryptoutilSharedMagic.TestUnitShortTimeout, "server should allocate port")
 
 	waitCtx, waitCancel := context.WithTimeout(ctx, cryptoutilSharedMagic.TestDefaultServerShutdownTimeout)
 	defer waitCancel()

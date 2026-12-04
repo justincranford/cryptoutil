@@ -174,14 +174,14 @@ func TestAllValidationResult_AddResult(t *testing.T) {
 	t.Parallel()
 
 	r := &AllValidationResult{}
-	r.addResult("test-validator", "/tmp/target", true, "output text", cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	r.addResult("test-validator", "/tmp/target", true, "output text", cryptoutilSharedMagic.TestUnitShortDuration)
 
 	require.Len(t, r.Results, 1)
 	require.Equal(t, "test-validator", r.Results[0].Name)
 	require.Equal(t, "/tmp/target", r.Results[0].Target)
 	require.True(t, r.Results[0].Passed)
 	require.Equal(t, "output text", r.Results[0].Output)
-	require.Equal(t, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond, r.Results[0].Duration)
+	require.Equal(t, cryptoutilSharedMagic.TestUnitShortDuration, r.Results[0].Duration)
 }
 
 func TestFormatAllValidationResult(t *testing.T) {
@@ -192,8 +192,8 @@ func TestFormatAllValidationResult(t *testing.T) {
 
 		r := &AllValidationResult{
 			Results: []ValidatorResult{
-				{Name: validatorNameNaming, Target: defaultDeploymentsDir, Passed: true, Duration: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond},
-				{Name: validatorNameSchema, Target: "configs/test.yml", Passed: true, Duration: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Millisecond},
+				{Name: validatorNameNaming, Target: defaultDeploymentsDir, Passed: true, Duration: cryptoutilSharedMagic.TestUnitShortDelay},
+				{Name: validatorNameSchema, Target: "configs/test.yml", Passed: true, Duration: cryptoutilSharedMagic.TestUnitHTTPClientTimeout},
 			},
 			TotalDuration: 15 * time.Millisecond,
 		}
@@ -213,7 +213,7 @@ func TestFormatAllValidationResult(t *testing.T) {
 
 		r := &AllValidationResult{
 			Results: []ValidatorResult{
-				{Name: validatorNameNaming, Target: defaultDeploymentsDir, Passed: true, Duration: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond},
+				{Name: validatorNameNaming, Target: defaultDeploymentsDir, Passed: true, Duration: cryptoutilSharedMagic.TestUnitShortDelay},
 				{Name: validatorNamePorts, Target: "deployments/identity-authz", Passed: false, Duration: cryptoutilSharedMagic.MaxErrorDisplay * time.Millisecond},
 				{Name: validatorNameAdmin, Target: "deployments/sm-kms", Passed: false, Duration: 15 * time.Millisecond},
 			},
@@ -383,14 +383,14 @@ func TestValidatorResultFields(t *testing.T) {
 		Target:   "/tmp/test",
 		Passed:   true,
 		Output:   "sample output",
-		Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond,
+		Duration: cryptoutilSharedMagic.TestUnitShortTimeout,
 	}
 
 	require.Equal(t, validatorNameNaming, vr.Name)
 	require.Equal(t, "/tmp/test", vr.Target)
 	require.True(t, vr.Passed)
 	require.Equal(t, "sample output", vr.Output)
-	require.Equal(t, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond, vr.Duration)
+	require.Equal(t, cryptoutilSharedMagic.TestUnitShortTimeout, vr.Duration)
 }
 
 func TestValidatorNameConstants(t *testing.T) {

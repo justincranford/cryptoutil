@@ -66,7 +66,7 @@ func TestEncryptDecryptKey_RSAOAEP(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA KEK.
-	rsaPrivateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaPrivateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	kekKid := googleUuid.New()

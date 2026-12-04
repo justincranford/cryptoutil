@@ -49,7 +49,7 @@ func TestDefaultConfig(t *testing.T) {
 
 	config := DefaultConfig()
 
-	require.Equal(t, cryptoutilSharedMagic.DefaultMetricsBatchSize, config.MinRSAKeySize)
+	require.Equal(t, cryptoutilSharedMagic.RSAKeySize2048, config.MinRSAKeySize)
 	require.Equal(t, cryptoutilSharedMagic.MaxUnsealSharedSecrets, config.MinECKeySize)
 	require.Equal(t, cryptoutilSharedMagic.TLSMaxValidityEndEntityDays, config.MaxCertValidityDays)
 	require.True(t, config.RequireKeyUsage)
@@ -142,17 +142,17 @@ func TestValidator_ValidateCertificate_KeySizes(t *testing.T) {
 		{
 			name: "RSA 2048 with 2048 minimum",
 			keyFunc: func() any {
-				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 
 				return key
 			},
-			config:    &Config{MinRSAKeySize: cryptoutilSharedMagic.DefaultMetricsBatchSize, AllowedSignatureAlgorithms: []x509.SignatureAlgorithm{x509.SHA256WithRSA}, MaxCertValidityDays: cryptoutilSharedMagic.TLSMaxValidityEndEntityDays},
+			config:    &Config{MinRSAKeySize: cryptoutilSharedMagic.RSAKeySize2048, AllowedSignatureAlgorithms: []x509.SignatureAlgorithm{x509.SHA256WithRSA}, MaxCertValidityDays: cryptoutilSharedMagic.TLSMaxValidityEndEntityDays},
 			wantValid: true,
 		},
 		{
 			name: "RSA 2048 with 4096 minimum",
 			keyFunc: func() any {
-				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 
 				return key
 			},
@@ -222,7 +222,7 @@ func TestValidator_ValidatePrivateKey(t *testing.T) {
 		{
 			name: "valid RSA 2048 key",
 			keyFunc: func() any {
-				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				key, _ := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 
 				return key
 			},

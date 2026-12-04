@@ -151,7 +151,7 @@ func TestHTTPResponse_ErrorPaths(t *testing.T) {
 		timeout      time.Duration
 		wantContains string
 	}{
-		{name: "timeout", method: http.MethodGet, url: testSlowServer.URL, timeout: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, wantContains: "context deadline exceeded"},
+		{name: "timeout", method: http.MethodGet, url: testSlowServer.URL, timeout: cryptoutilSharedMagic.TestUnitShortTimeout, wantContains: "context deadline exceeded"},
 		{name: "invalid URL", method: http.MethodGet, url: "not-a-valid-url", timeout: time.Second},
 		{name: "invalid method", method: "GET\x00INVALID", url: "http://example.com", timeout: time.Second, wantContains: "failed to create"},
 		{name: "connection refused", method: http.MethodGet, url: "http://127.0.0.1:1", timeout: time.Second, wantContains: "failed to make GET request"},
@@ -221,7 +221,7 @@ func TestHealthEndpoints_ErrorPaths(t *testing.T) {
 
 			ctx := context.Background()
 
-			_, _, _, err := tc.fn(ctx, "http://127.0.0.1:1", "", cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond, nil, false)
+			_, _, _, err := tc.fn(ctx, "http://127.0.0.1:1", "", cryptoutilSharedMagic.TestUnitShortDuration, nil, false)
 			require.Error(t, err)
 			require.Contains(t, err.Error(), tc.wantContains)
 		})

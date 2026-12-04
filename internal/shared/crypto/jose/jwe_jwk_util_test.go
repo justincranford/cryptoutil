@@ -194,7 +194,7 @@ func TestValidateOrGenerateJWEAESJWK_WrongKeyType(t *testing.T) {
 	t.Parallel()
 
 	// Pass KeyPair (RSA) instead of SecretKey ([]byte).
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -262,7 +262,7 @@ func TestValidateOrGenerateJWERSAJWK_Generate(t *testing.T) {
 			name:          "RSA-OAEP with A256GCM",
 			enc:           &EncA256GCM,
 			alg:           &AlgRSAOAEP,
-			keyBitsLength: cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			keyBitsLength: cryptoutilSharedMagic.RSAKeySize2048,
 			allowedEncs:   []*joseJwa.ContentEncryptionAlgorithm{&EncA256GCM},
 			expectError:   false,
 		},
@@ -278,7 +278,7 @@ func TestValidateOrGenerateJWERSAJWK_Generate(t *testing.T) {
 			name:          testDisallowedEnc,
 			enc:           &EncA128GCM,
 			alg:           &AlgRSAOAEP,
-			keyBitsLength: cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			keyBitsLength: cryptoutilSharedMagic.RSAKeySize2048,
 			allowedEncs:   []*joseJwa.ContentEncryptionAlgorithm{&EncA256GCM},
 			expectError:   true,
 		},
@@ -334,11 +334,11 @@ func TestValidateOrGenerateJWERSAJWK_ValidateExistingKey(t *testing.T) {
 	t.Parallel()
 
 	// Generate valid RSA key pair.
-	validKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validKeyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	// Test validation with valid key.
-	validated, err := validateOrGenerateJWERSAJWK(validKeyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	validated, err := validateOrGenerateJWERSAJWK(validKeyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.NoError(t, err)
 	require.Equal(t, validKeyPair, validated)
 }
@@ -349,7 +349,7 @@ func TestValidateOrGenerateJWERSAJWK_WrongKeyType(t *testing.T) {
 	// Use symmetric key (wrong type for RSA).
 	symmetricKey := cryptoutilSharedCryptoKeygen.SecretKey(make([]byte, cryptoutilSharedMagic.RealmMinBearerTokenLengthBytes))
 
-	validated, err := validateOrGenerateJWERSAJWK(symmetricKey, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	validated, err := validateOrGenerateJWERSAJWK(symmetricKey, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.Error(t, err)
 	require.Nil(t, validated)
 	require.Contains(t, err.Error(), "unsupported key type")
@@ -359,7 +359,7 @@ func TestValidateOrGenerateJWERSAJWK_NilPrivateKey(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA key then set private to nil.
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -367,7 +367,7 @@ func TestValidateOrGenerateJWERSAJWK_NilPrivateKey(t *testing.T) {
 		Public:  &rsaKey.PublicKey,
 	}
 
-	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.Error(t, err)
 	require.Nil(t, result)
 	require.Contains(t, err.Error(), "invalid nil RSA private key")
@@ -377,7 +377,7 @@ func TestValidateOrGenerateJWERSAJWK_NilPublicKey(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA private key, create KeyPair with typed nil public.
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -385,7 +385,7 @@ func TestValidateOrGenerateJWERSAJWK_NilPublicKey(t *testing.T) {
 		Public:  (*rsa.PublicKey)(nil), // Typed nil to pass type check
 	}
 
-	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.Error(t, err)
 	require.Nil(t, result)
 	require.Contains(t, err.Error(), "invalid nil RSA public key")
@@ -403,7 +403,7 @@ func TestValidateOrGenerateJWERSAJWK_WrongPrivateKeyType(t *testing.T) {
 		Public:  &ecdsaKey.PublicKey,
 	}
 
-	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.Error(t, err)
 	require.Nil(t, result)
 	require.Contains(t, err.Error(), "unsupported key type *ecdsa.PrivateKey")
@@ -413,7 +413,7 @@ func TestValidateOrGenerateJWERSAJWK_WrongPublicKeyType(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA private key, pair with ECDSA public key (invalid).
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	ecdsaKey, err := ecdsa.GenerateKey(elliptic.P256(), crand.Reader)
@@ -424,7 +424,7 @@ func TestValidateOrGenerateJWERSAJWK_WrongPublicKeyType(t *testing.T) {
 		Public:  &ecdsaKey.PublicKey,
 	}
 
-	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA256GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.Error(t, err)
 	require.Nil(t, result)
 	require.Contains(t, err.Error(), "unsupported key type *ecdsa.PublicKey")
@@ -434,7 +434,7 @@ func TestValidateOrGenerateJWERSAJWK_DisallowedEnc(t *testing.T) {
 	t.Parallel()
 
 	// Test enc not in allowedEncs list.
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -443,7 +443,7 @@ func TestValidateOrGenerateJWERSAJWK_DisallowedEnc(t *testing.T) {
 	}
 
 	// Use A128GCM but only allow A256GCM.
-	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA128GCM, &AlgRSAOAEP, cryptoutilSharedMagic.DefaultMetricsBatchSize, &EncA256GCM)
+	result, err := validateOrGenerateJWERSAJWK(keyPair, &EncA128GCM, &AlgRSAOAEP, cryptoutilSharedMagic.RSAKeySize2048, &EncA256GCM)
 	require.Error(t, err)
 	require.Nil(t, result)
 	require.Contains(t, err.Error(), "enc A128GCM not allowed")

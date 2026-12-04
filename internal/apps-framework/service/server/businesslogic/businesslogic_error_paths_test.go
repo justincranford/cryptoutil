@@ -226,7 +226,7 @@ func TestStartCleanupTask_LogsError(t *testing.T) {
 		BrowserSessionExpiration: cryptoutilSharedMagic.HoursPerDay * time.Hour,
 		ServiceSessionExpiration: cryptoutilSharedMagic.GitRecentActivityDays * cryptoutilSharedMagic.HoursPerDay * time.Hour,
 		SessionIdleTimeout:       2 * time.Hour,
-		SessionCleanupInterval:   cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, // Very short for testing.
+		SessionCleanupInterval:   cryptoutilSharedMagic.TestUnitShortTimeout, // Very short for testing.
 	}
 
 	sm := newSessionManagerForTest(db, nil, config)

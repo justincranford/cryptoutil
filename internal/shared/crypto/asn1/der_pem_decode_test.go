@@ -72,7 +72,7 @@ func TestDERDecodes(t *testing.T) {
 		{
 			name: testRSAPrivateKey,
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 			expectedType: cryptoutilSharedMagic.StringPEMTypePKCS8PrivateKey,
 		},
@@ -164,7 +164,7 @@ func TestPEMRead(t *testing.T) {
 		{
 			name: testRSAPrivateKey,
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 		},
 		{
@@ -228,7 +228,7 @@ func TestDERRead(t *testing.T) {
 		{
 			name: testRSAPrivateKey,
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 			expectedType: cryptoutilSharedMagic.StringPEMTypePKCS8PrivateKey,
 		},

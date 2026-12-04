@@ -195,14 +195,14 @@ func TestDEREncode_AllKeyTypes(t *testing.T) {
 		{
 			name: testRSAPrivateKey,
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 			expectedPEMType: cryptoutilSharedMagic.StringPEMTypePKCS8PrivateKey,
 		},
 		{
 			name: "RSA public key",
 			keyGen: func() (any, error) {
-				priv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				priv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 				if err != nil {
 					return nil, err
 				}
@@ -297,7 +297,7 @@ func TestDERDecode_AllKeyTypes(t *testing.T) {
 		{
 			name: "RSA private key (PKCS8)",
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 			pemType: cryptoutilSharedMagic.StringPEMTypePKCS8PrivateKey,
 			verifyType: func(t *testing.T, key any) {
@@ -307,7 +307,7 @@ func TestDERDecode_AllKeyTypes(t *testing.T) {
 		{
 			name: "RSA public key (PKIX)",
 			keyGen: func() (any, error) {
-				priv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				priv, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 				if err != nil {
 					return nil, err
 				}

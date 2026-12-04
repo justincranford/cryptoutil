@@ -26,7 +26,7 @@ func TestGenerateKeyPairFromCSR_AllAlgorithms(t *testing.T) {
 		t.Parallel()
 
 		// Create RSA CSR template.
-		rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 		require.NoError(t, err)
 
 		csrTemplate := &x509.CertificateRequest{
@@ -158,7 +158,7 @@ func TestEncodePrivateKeyPEM_AllKeyTypes(t *testing.T) {
 		t.Parallel()
 
 		// Generate RSA private key.
-		rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 		require.NoError(t, err)
 
 		// Encode to PEM.
@@ -226,7 +226,7 @@ func TestCreateCSRWithKey_AllKeyTypes(t *testing.T) {
 		t.Parallel()
 
 		// Generate RSA key.
-		rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 		require.NoError(t, err)
 
 		// Create CSR template.

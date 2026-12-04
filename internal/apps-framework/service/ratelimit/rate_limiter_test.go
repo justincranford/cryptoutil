@@ -13,7 +13,7 @@ import (
 func TestRateLimiter_Allow(t *testing.T) {
 	t.Parallel()
 
-	rl := NewRateLimiter(3, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	rl := NewRateLimiter(3, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	// First 3 requests should succeed.
 	for i := 0; i < 3; i++ {
@@ -30,7 +30,7 @@ func TestRateLimiter_Allow(t *testing.T) {
 func TestRateLimiter_Allow_DifferentKeys(t *testing.T) {
 	t.Parallel()
 
-	rl := NewRateLimiter(2, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	rl := NewRateLimiter(2, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	// User1: 2 requests (at limit).
 	err := rl.Allow("user1")
@@ -56,7 +56,7 @@ func TestRateLimiter_Allow_DifferentKeys(t *testing.T) {
 func TestRateLimiter_WindowExpiration(t *testing.T) {
 	t.Parallel()
 
-	rl := NewRateLimiter(2, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	rl := NewRateLimiter(2, cryptoutilSharedMagic.TestUnitShortTimeout)
 
 	// Make 2 requests (at limit).
 	err := rl.Allow("user1")
@@ -80,7 +80,7 @@ func TestRateLimiter_WindowExpiration(t *testing.T) {
 func TestRateLimiter_Reset(t *testing.T) {
 	t.Parallel()
 
-	rl := NewRateLimiter(2, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	rl := NewRateLimiter(2, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	// Make 2 requests (at limit).
 	err := rl.Allow("user1")
@@ -103,7 +103,7 @@ func TestRateLimiter_Reset(t *testing.T) {
 func TestRateLimiter_GetCount(t *testing.T) {
 	t.Parallel()
 
-	rl := NewRateLimiter(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	rl := NewRateLimiter(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries, cryptoutilSharedMagic.TestUnitShortTimeout)
 
 	// No requests yet.
 	count := rl.GetCount("user1")

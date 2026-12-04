@@ -161,7 +161,7 @@ func TestValidateOrGenerateRSAJWK_TypedNilPrivateKey(t *testing.T) {
 		Public:  &rsa.PublicKey{},
 	}
 
-	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.RSAKeySize2048)
 	require.Error(t, err)
 	require.Nil(t, validated)
 	require.Contains(t, err.Error(), "invalid nil RSA private key")
@@ -170,7 +170,7 @@ func TestValidateOrGenerateRSAJWK_TypedNilPrivateKey(t *testing.T) {
 func TestValidateOrGenerateRSAJWK_TypedNilPublicKey(t *testing.T) {
 	t.Parallel()
 
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -178,7 +178,7 @@ func TestValidateOrGenerateRSAJWK_TypedNilPublicKey(t *testing.T) {
 		Public:  (*rsa.PublicKey)(nil), // typed nil
 	}
 
-	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.RSAKeySize2048)
 	require.Error(t, err)
 	require.Nil(t, validated)
 	require.Contains(t, err.Error(), "invalid nil RSA public key")

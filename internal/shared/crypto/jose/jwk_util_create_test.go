@@ -90,7 +90,7 @@ func TestCreateJWKFromKey_RSA(t *testing.T) {
 
 	kid := googleUuid.Must(googleUuid.NewV7())
 	alg := cryptoutilOpenapiModel.RSA2048
-	key, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	retKid, nonPublicJWK, publicJWK, nonPublicBytes, publicBytes, err := CreateJWKFromKey(&kid, &alg, key)

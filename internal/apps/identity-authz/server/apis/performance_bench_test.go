@@ -37,7 +37,7 @@ func BenchmarkUUIDTokenIssuance(b *testing.B) {
 // BenchmarkJWTSigning measures JWT signature creation performance.
 func BenchmarkJWTSigning(b *testing.B) {
 	// Generate RSA key for signing using crypto/rsa.
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	if err != nil {
 		b.Fatalf("failed to generate RSA key: %v", err)
 	}
@@ -84,7 +84,7 @@ func BenchmarkJWTSigning(b *testing.B) {
 // BenchmarkJWTValidation measures JWT signature validation performance.
 func BenchmarkJWTValidation(b *testing.B) {
 	// Generate RSA key pair for signing using crypto/rsa.
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	if err != nil {
 		b.Fatalf("failed to generate RSA key: %v", err)
 	}
@@ -151,7 +151,7 @@ func BenchmarkRSAKeyGeneration(b *testing.B) {
 
 	for i := 0; i < b.N; i++ {
 		// Benchmark RSA key generation using crypto/rsa.
-		privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+		privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 		if err != nil {
 			b.Fatalf("failed to generate RSA key: %v", err)
 		}

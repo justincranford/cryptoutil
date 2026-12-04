@@ -453,7 +453,7 @@ func TestGenerateHMACKeyFunction(t *testing.T) {
 func TestKeyPair_isKey(t *testing.T) {
 	t.Parallel()
 
-	keyPair, err := GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	keyPair, err := GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	// Verify it implements Key interface by calling isKey

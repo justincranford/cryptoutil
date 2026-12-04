@@ -20,7 +20,7 @@ func TestPrintExecutionSummary(t *testing.T) {
 	t.Parallel()
 
 	results := []CommandResult{
-		{Command: "test-command-1", Duration: cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond, Error: nil},
+		{Command: "test-command-1", Duration: cryptoutilSharedMagic.TestUnitShortDuration, Error: nil},
 		{Command: "test-command-2", Duration: 200 * time.Millisecond, Error: errors.New("test error")},
 		{Command: "test-command-3", Duration: 150 * time.Millisecond, Error: nil},
 	}
@@ -47,7 +47,7 @@ func TestPrintExecutionSummary_AllSuccess(t *testing.T) {
 	t.Parallel()
 
 	results := []CommandResult{
-		{Command: testCmd1, Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, Error: nil},
+		{Command: testCmd1, Duration: cryptoutilSharedMagic.TestUnitShortTimeout, Error: nil},
 		{Command: testCmd2, Duration: 75 * time.Millisecond, Error: nil},
 	}
 
@@ -65,7 +65,7 @@ func TestPrintExecutionSummary_AllFailure(t *testing.T) {
 	t.Parallel()
 
 	results := []CommandResult{
-		{Command: testCmd1, Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, Error: errors.New("error1")},
+		{Command: testCmd1, Duration: cryptoutilSharedMagic.TestUnitShortTimeout, Error: errors.New("error1")},
 		{Command: testCmd2, Duration: 75 * time.Millisecond, Error: errors.New("error2")},
 	}
 
@@ -126,7 +126,7 @@ func TestCalculateStats(t *testing.T) {
 		{
 			name: testMixedResults,
 			results: []CommandResult{
-				{Command: testCmd1, Duration: cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond, Error: nil},
+				{Command: testCmd1, Duration: cryptoutilSharedMagic.TestUnitShortDuration, Error: nil},
 				{Command: testCmd2, Duration: 200 * time.Millisecond, Error: errors.New(cryptoutilSharedMagic.StringError)},
 				{Command: testCmd3, Duration: 150 * time.Millisecond, Error: nil},
 			},
@@ -139,7 +139,7 @@ func TestCalculateStats(t *testing.T) {
 		{
 			name: "all success",
 			results: []CommandResult{
-				{Command: testCmd1, Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, Error: nil},
+				{Command: testCmd1, Duration: cryptoutilSharedMagic.TestUnitShortTimeout, Error: nil},
 				{Command: testCmd2, Duration: 75 * time.Millisecond, Error: nil},
 			},
 			totalDuration:    150 * time.Millisecond,
@@ -151,7 +151,7 @@ func TestCalculateStats(t *testing.T) {
 		{
 			name: testAllFailures,
 			results: []CommandResult{
-				{Command: testCmd1, Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, Error: errors.New("err1")},
+				{Command: testCmd1, Duration: cryptoutilSharedMagic.TestUnitShortTimeout, Error: errors.New("err1")},
 				{Command: testCmd2, Duration: 75 * time.Millisecond, Error: errors.New("err2")},
 			},
 			totalDuration:    150 * time.Millisecond,

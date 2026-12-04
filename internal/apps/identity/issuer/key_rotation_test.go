@@ -423,7 +423,7 @@ func TestStartAutoRotation(t *testing.T) {
 			t.Parallel()
 
 			policy := &KeyRotationPolicy{
-				RotationInterval:    cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond,
+				RotationInterval:    cryptoutilSharedMagic.TestUnitShortDuration,
 				MaxActiveKeys:       testMaxActiveKeysThree,
 				AutoRotationEnabled: tc.autoRotationEnabled,
 			}
@@ -451,7 +451,7 @@ func TestStartAutoRotation(t *testing.T) {
 
 			require.Eventually(t, func() bool {
 				return manager.GetSigningKeyCount() > 0
-			}, cryptoutilSharedMagic.DefaultDataServerShutdownTimeout, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Millisecond, "Auto-rotation should generate keys")
+			}, cryptoutilSharedMagic.DefaultDataServerShutdownTimeout, cryptoutilSharedMagic.TestUnitShortDelay, "Auto-rotation should generate keys")
 
 			cancel()
 			require.Eventually(t, func() bool {
@@ -461,7 +461,7 @@ func TestStartAutoRotation(t *testing.T) {
 				default:
 					return false
 				}
-			}, cryptoutilSharedMagic.DefaultDataServerShutdownTimeout, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Millisecond, "Auto-rotation should stop after cancellation")
+			}, cryptoutilSharedMagic.DefaultDataServerShutdownTimeout, cryptoutilSharedMagic.TestUnitShortDelay, "Auto-rotation should stop after cancellation")
 		})
 	}
 }

@@ -271,7 +271,7 @@ func setupShortSessionManager(t *testing.T, browserAlg, serviceAlg cryptoutilSha
 		BrowserSessionExpiration:   -time.Second,
 		ServiceSessionExpiration:   -time.Second,
 		SessionIdleTimeout:         cryptoutilSharedMagic.TLSMaxValidityCACertYears * time.Millisecond,
-		SessionCleanupInterval:     cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+		SessionCleanupInterval:     cryptoutilSharedMagic.TestUnitShortDelay,
 		BrowserSessionJWSAlgorithm: cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm,
 		BrowserSessionJWEAlgorithm: cryptoutilSharedMagic.DefaultBrowserSessionJWEAlgorithm,
 		ServiceSessionJWSAlgorithm: cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm,

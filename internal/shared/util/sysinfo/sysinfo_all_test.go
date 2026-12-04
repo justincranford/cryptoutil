@@ -6,7 +6,6 @@ package sysinfo
 
 import (
 	"testing"
-	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
@@ -18,7 +17,7 @@ const expectedSysInfos = 13
 func TestSysInfoAll(t *testing.T) {
 	t.Parallel()
 
-	all, err := GetAllInfoWithTimeout(mockSysInfoProvider, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	all, err := GetAllInfoWithTimeout(mockSysInfoProvider, cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	require.NoError(t, err)
 	require.Len(t, all, expectedSysInfos)
 

@@ -133,7 +133,7 @@ func TestExtractAlg_JWKMissingAlgHeader(t *testing.T) {
 	t.Parallel()
 
 	// Generate JWK without algorithm header.
-	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	rsaPrivateKey, ok := keyPair.Private.(*rsa.PrivateKey)
@@ -246,7 +246,7 @@ func TestCreateJWKFromKey_RSAKeyPair(t *testing.T) {
 	// RSA key pair has public key component.
 	kid := googleUuid.New()
 	alg := cryptoutilOpenapiModel.RSA2048
-	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	_, nonPublicJWK, publicJWK, nonPublicBytes, publicBytes, err := CreateJWKFromKey(&kid, &alg, keyPair)
@@ -425,7 +425,7 @@ func TestExtractKty_ValidKeyTypes(t *testing.T) {
 		{
 			name: cryptoutilSharedMagic.KeyTypeRSA,
 			genKey: func(t *testing.T) joseJwk.Key {
-				keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 				require.NoError(t, err)
 				jwk, err := joseJwk.Import(keyPair.Private)
 				require.NoError(t, err)

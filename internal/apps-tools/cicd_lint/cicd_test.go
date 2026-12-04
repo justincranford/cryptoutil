@@ -398,11 +398,11 @@ func TestCommandResult(t *testing.T) {
 
 	result := cryptoutilCmdCicdCommon.CommandResult{
 		Command:  cmdLintText,
-		Duration: cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond,
+		Duration: cryptoutilSharedMagic.TestUnitShortDuration,
 		Error:    fmt.Errorf("test error"),
 	}
 	require.Equal(t, cmdLintText, result.Command)
-	require.Equal(t, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond, result.Duration)
+	require.Equal(t, cryptoutilSharedMagic.TestUnitShortDuration, result.Duration)
 	require.Error(t, result.Error)
 }
 
@@ -411,11 +411,11 @@ func TestCommandResultSuccess(t *testing.T) {
 
 	result := cryptoutilCmdCicdCommon.CommandResult{
 		Command:  cmdLintWorkflow,
-		Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond,
+		Duration: cryptoutilSharedMagic.TestUnitShortTimeout,
 		Error:    nil,
 	}
 	require.Equal(t, cmdLintWorkflow, result.Command)
-	require.Equal(t, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond, result.Duration)
+	require.Equal(t, cryptoutilSharedMagic.TestUnitShortTimeout, result.Duration)
 	require.NoError(t, result.Error)
 }
 
@@ -423,10 +423,10 @@ func TestGetFailedCommands(t *testing.T) {
 	t.Parallel()
 
 	results := []cryptoutilCmdCicdCommon.CommandResult{
-		{Command: cmdLintText, Duration: cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond, Error: nil},
+		{Command: cmdLintText, Duration: cryptoutilSharedMagic.TestUnitShortDuration, Error: nil},
 		{Command: cmdLintGo, Duration: 200 * time.Millisecond, Error: fmt.Errorf("error1")},
 		{Command: cmdFormatGo, Duration: 150 * time.Millisecond, Error: nil},
-		{Command: cmdLintWorkflow, Duration: cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond, Error: fmt.Errorf("error2")},
+		{Command: cmdLintWorkflow, Duration: cryptoutilSharedMagic.TestUnitShortTimeout, Error: fmt.Errorf("error2")},
 	}
 
 	failed := cryptoutilCmdCicdCommon.GetFailedCommands(results)
@@ -439,7 +439,7 @@ func TestGetFailedCommands_NoFailures(t *testing.T) {
 	t.Parallel()
 
 	results := []cryptoutilCmdCicdCommon.CommandResult{
-		{Command: cmdLintText, Duration: cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond, Error: nil},
+		{Command: cmdLintText, Duration: cryptoutilSharedMagic.TestUnitShortDuration, Error: nil},
 		{Command: cmdLintGo, Duration: 200 * time.Millisecond, Error: nil},
 	}
 

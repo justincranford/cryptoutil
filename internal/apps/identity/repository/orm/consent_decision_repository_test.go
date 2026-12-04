@@ -288,7 +288,7 @@ func TestConsentDecisionRepository_RevokeByID(t *testing.T) {
 	revoked, err := repo.GetByID(ctx, consent.ID)
 	require.NoError(t, err, "GetByID should still find revoked consent")
 	require.NotNil(t, revoked.RevokedAt, "RevokedAt should be set")
-	require.WithinDuration(t, time.Now().UTC(), *revoked.RevokedAt, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	require.WithinDuration(t, time.Now().UTC(), *revoked.RevokedAt, cryptoutilSharedMagic.TestTimestampTolerance)
 }
 
 func TestConsentDecisionRepository_DeleteExpired(t *testing.T) {

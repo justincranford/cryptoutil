@@ -28,7 +28,7 @@ func TestPEMWrite(t *testing.T) {
 		{
 			name: testRSAPrivateKey,
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 		},
 		{
@@ -104,7 +104,7 @@ func TestDERWrite(t *testing.T) {
 		{
 			name: testRSAPrivateKey,
 			keyGen: func() (any, error) {
-				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+				return rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 			},
 		},
 		{
@@ -174,7 +174,7 @@ func TestRoundTrip_PEMFileOperations(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA key.
-	originalKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	originalKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	// Create temporary file.

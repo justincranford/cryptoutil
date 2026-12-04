@@ -67,10 +67,10 @@ func TestAdminServer_Shutdown_Endpoint(t *testing.T) {
 			},
 			DisableKeepAlives: true,
 		},
-		Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+		Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout,
 	}
 
-	reqCtx, reqCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	reqCtx, reqCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer reqCancel()
 
 	url := "https://" + net.JoinHostPort(cryptoutilSharedMagic.IPv4Loopback, strconv.Itoa(port)) + "/admin/api/v1/shutdown"

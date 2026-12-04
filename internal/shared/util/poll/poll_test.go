@@ -33,7 +33,7 @@ func TestUntil(t *testing.T) {
 		{
 			name:     "immediate success",
 			timeout:  1 * time.Second,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
 					return true, nil
@@ -45,7 +45,7 @@ func TestUntil(t *testing.T) {
 		{
 			name:     "success after retries",
 			timeout:  1 * time.Second,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				callCount := 0
 
@@ -60,7 +60,7 @@ func TestUntil(t *testing.T) {
 		},
 		{
 			name:     "timeout exceeded",
-			timeout:  cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond,
+			timeout:  cryptoutilSharedMagic.TestUnitShortTimeout,
 			interval: cryptoutilSharedMagic.MaxErrorDisplay * time.Millisecond,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
@@ -75,7 +75,7 @@ func TestUntil(t *testing.T) {
 		{
 			name:     "fatal error stops polling",
 			timeout:  1 * time.Second,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
 					return false, errors.New("fatal check error")
@@ -87,8 +87,8 @@ func TestUntil(t *testing.T) {
 		},
 		{
 			name:     "context canceled before first call",
-			timeout:  cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			timeout:  cryptoutilSharedMagic.TestUnitDefaultTimeout,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
 					return false, nil
@@ -106,7 +106,7 @@ func TestUntil(t *testing.T) {
 		{
 			name:        "nil conditionFn",
 			timeout:     1 * time.Second,
-			interval:    cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			interval:    cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn:      func() cryptoutilSharedUtilPoll.ConditionFunc { return nil },
 			ctxFn:       func() context.Context { return context.Background() },
 			wantErr:     true,
@@ -115,7 +115,7 @@ func TestUntil(t *testing.T) {
 		{
 			name:     "zero timeout",
 			timeout:  0,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
 					return true, nil
@@ -128,7 +128,7 @@ func TestUntil(t *testing.T) {
 		{
 			name:     "negative timeout",
 			timeout:  -1 * time.Second,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
 					return true, nil
@@ -166,8 +166,8 @@ func TestUntil(t *testing.T) {
 		},
 		{
 			name:     "context canceled during polling",
-			timeout:  cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
-			interval: cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			timeout:  cryptoutilSharedMagic.TestUnitDefaultTimeout,
+			interval: cryptoutilSharedMagic.TestUnitShortDelay,
 			condFn: func() cryptoutilSharedUtilPoll.ConditionFunc {
 				return func(_ context.Context) (bool, error) {
 					return false, nil

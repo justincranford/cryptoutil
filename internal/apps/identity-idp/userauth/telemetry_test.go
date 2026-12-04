@@ -315,12 +315,12 @@ func TestRecordPolicyEvaluation(t *testing.T) {
 		{
 			name:      "fast evaluation",
 			operation: testViewBalance,
-			duration:  cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+			duration:  cryptoutilSharedMagic.TestUnitShortDelay,
 		},
 		{
 			name:      "slow evaluation",
 			operation: valueTransferFunds,
-			duration:  cryptoutilSharedMagic.JoseJAMaxMaterials * time.Millisecond,
+			duration:  cryptoutilSharedMagic.TestUnitShortDuration,
 		},
 	}
 
@@ -352,7 +352,7 @@ func TestRecordPolicyLoad(t *testing.T) {
 		{
 			name:       "successful risk scoring policy load",
 			policyType: testRiskScoring,
-			duration:   cryptoutilSharedMagic.IMMaxUsernameLength * time.Millisecond,
+			duration:   cryptoutilSharedMagic.TestUnitShortTimeout,
 			success:    true,
 		},
 		{

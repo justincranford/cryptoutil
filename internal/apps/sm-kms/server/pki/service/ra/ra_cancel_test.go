@@ -358,7 +358,7 @@ func TestRAService_ValidateKeyStrength_RSA(t *testing.T) {
 	t.Parallel()
 
 	cfg := DefaultRAConfig()
-	cfg.Validation.MinRSAKeySize = cryptoutilSharedMagic.DefaultMetricsBatchSize
+	cfg.Validation.MinRSAKeySize = cryptoutilSharedMagic.RSAKeySize2048
 
 	svc, err := NewRAService(cfg)
 	require.NoError(t, err)
@@ -366,7 +366,7 @@ func TestRAService_ValidateKeyStrength_RSA(t *testing.T) {
 	timestamp := time.Now().UTC()
 
 	// Valid RSA 2048-bit key.
-	rsaKey2048, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey2048, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	result := svc.validateKeyStrength(&rsaKey2048.PublicKey, timestamp)

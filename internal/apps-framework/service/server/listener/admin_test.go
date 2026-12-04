@@ -13,7 +13,6 @@ import (
 	http "net/http"
 	"strconv"
 	"testing"
-	"time"
 
 	cryptoutilAppsFrameworkServiceServerListener "cryptoutil/internal/apps-framework/service/server/listener"
 	cryptoutilAppsFrameworkServiceServerTestutil "cryptoutil/internal/apps-framework/service/server/testutil"
@@ -33,7 +32,7 @@ func waitForAdminHTTPSResponse(t *testing.T, client *http.Client, endpointURL st
 	)
 
 	require.Eventually(t, func() bool {
-		requestCtx, requestCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+		requestCtx, requestCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 		defer requestCancel()
 
 		request, err := http.NewRequestWithContext(requestCtx, http.MethodGet, endpointURL, nil)
@@ -135,7 +134,7 @@ func TestAdminServer_Start_Success(t *testing.T) {
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 
 	// Shutdown server.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -278,7 +277,7 @@ func TestAdminServer_Livez_Alive(t *testing.T) {
 			},
 			DisableKeepAlives: true,
 		},
-		Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+		Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout,
 	}
 
 	url := "https://" + net.JoinHostPort(cryptoutilSharedMagic.IPv4Loopback, strconv.Itoa(port)) + "/admin/api/v1/livez"
@@ -294,7 +293,7 @@ func TestAdminServer_Livez_Alive(t *testing.T) {
 	assert.Equal(t, "alive", response[cryptoutilSharedMagic.StringStatus])
 
 	// Shutdown server.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)
@@ -338,7 +337,7 @@ func TestAdminServer_Readyz_Ready(t *testing.T) {
 			},
 			DisableKeepAlives: true,
 		},
-		Timeout: cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Second,
+		Timeout: cryptoutilSharedMagic.TestUnitDefaultTimeout,
 	}
 
 	url := "https://" + net.JoinHostPort(cryptoutilSharedMagic.IPv4Loopback, strconv.Itoa(port)) +
@@ -355,7 +354,7 @@ func TestAdminServer_Readyz_Ready(t *testing.T) {
 	assert.Equal(t, "ready", response[cryptoutilSharedMagic.StringStatus])
 
 	// Shutdown server.
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second)
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitDefaultTimeout)
 	defer shutdownCancel()
 
 	err = server.Shutdown(shutdownCtx)

@@ -214,7 +214,7 @@ func TestUserInfoClaims(t *testing.T) {
 					require.True(t, ok, "updated_at should be a number")
 
 					updatedAtTime := time.Unix(int64(updatedAtFloat), 0)
-					require.WithinDuration(t, tc.user.UpdatedAt, updatedAtTime, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Second, "updated_at should match user record")
+					require.WithinDuration(t, tc.user.UpdatedAt, updatedAtTime, cryptoutilSharedMagic.TestTimestampTolerance, "updated_at should match user record")
 				}
 			}
 		})

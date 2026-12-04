@@ -41,11 +41,11 @@ func TestValidateOrGenerateRSAJWK_ValidExistingKey(t *testing.T) {
 	t.Parallel()
 
 	// Generate valid RSA key pair.
-	validKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	// Validate existing key.
-	validated, err := validateOrGenerateRSAJWK(validKey, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validated, err := validateOrGenerateRSAJWK(validKey, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 	require.Equal(t, validKey, validated)
 }
@@ -56,7 +56,7 @@ func TestValidateOrGenerateRSAJWK_WrongKeyType(t *testing.T) {
 	// Use symmetric key (wrong type).
 	wrongKey := cryptoutilSharedCryptoKeygen.SecretKey(make([]byte, cryptoutilSharedMagic.RealmMinBearerTokenLengthBytes))
 
-	validated, err := validateOrGenerateRSAJWK(wrongKey, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validated, err := validateOrGenerateRSAJWK(wrongKey, cryptoutilSharedMagic.RSAKeySize2048)
 	require.Error(t, err)
 	require.Nil(t, validated)
 	require.Contains(t, err.Error(), "unsupported key type")
@@ -70,7 +70,7 @@ func TestValidateOrGenerateRSAJWK_NilPrivateKey(t *testing.T) {
 		Public:  &rsa.PublicKey{},
 	}
 
-	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.RSAKeySize2048)
 	require.Error(t, err)
 	require.Nil(t, validated)
 	require.Contains(t, err.Error(), "invalid key type")
@@ -79,7 +79,7 @@ func TestValidateOrGenerateRSAJWK_NilPrivateKey(t *testing.T) {
 func TestValidateOrGenerateRSAJWK_NilPublicKey(t *testing.T) {
 	t.Parallel()
 
-	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	privateKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -87,7 +87,7 @@ func TestValidateOrGenerateRSAJWK_NilPublicKey(t *testing.T) {
 		Public:  nil,
 	}
 
-	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	validated, err := validateOrGenerateRSAJWK(keyPair, cryptoutilSharedMagic.RSAKeySize2048)
 	require.Error(t, err)
 	require.Nil(t, validated)
 	require.Contains(t, err.Error(), "invalid key type")
@@ -224,7 +224,7 @@ func TestValidateOrGenerateHMACJWK_WrongKeyType(t *testing.T) {
 	t.Parallel()
 
 	// Use asymmetric key (wrong type).
-	wrongKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	wrongKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	validated, err := validateOrGenerateHMACJWK(wrongKey, cryptoutilSharedMagic.MaxUnsealSharedSecrets)
@@ -250,7 +250,7 @@ func TestValidateOrGenerateAESJWK_WrongKeyType(t *testing.T) {
 	t.Parallel()
 
 	// Use asymmetric key (wrong type).
-	wrongKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	wrongKey, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	validated, err := validateOrGenerateAESJWK(wrongKey, cryptoutilSharedMagic.MaxUnsealSharedSecrets)

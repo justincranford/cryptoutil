@@ -186,7 +186,7 @@ func TestStartAutoRotation_WithErrors(t *testing.T) {
 	}
 
 	policy := &KeyRotationPolicy{
-		RotationInterval:    cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+		RotationInterval:    cryptoutilSharedMagic.TestUnitShortDelay,
 		GracePeriod:         time.Millisecond,
 		MaxActiveKeys:       cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries,
 		AutoRotationEnabled: true,
@@ -195,7 +195,7 @@ func TestStartAutoRotation_WithErrors(t *testing.T) {
 	mgr, err := NewKeyRotationManager(policy, failGen, nil)
 	testify.NoError(t, err)
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitShortTimeout)
 	defer cancel()
 
 	mgr.StartAutoRotation(ctx, cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm)
@@ -216,7 +216,7 @@ func TestStartAutoRotation_SigningSucceedsEncryptionFails(t *testing.T) {
 	t.Parallel()
 
 	policy := &KeyRotationPolicy{
-		RotationInterval:    cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Millisecond,
+		RotationInterval:    cryptoutilSharedMagic.TestUnitShortDelay,
 		GracePeriod:         time.Millisecond,
 		MaxActiveKeys:       cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries,
 		AutoRotationEnabled: true,
@@ -225,7 +225,7 @@ func TestStartAutoRotation_SigningSucceedsEncryptionFails(t *testing.T) {
 	mgr, err := NewKeyRotationManager(policy, &partialFailKeyGenerator{}, nil)
 	testify.NoError(t, err)
 
-	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestUnitShortTimeout)
 	defer cancel()
 
 	mgr.StartAutoRotation(ctx, cryptoutilSharedMagic.JoseAlgES256)

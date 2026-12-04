@@ -25,7 +25,7 @@ func TestValidateOrGenerateJWEEcdhJWK_WrongPrivateKeyType(t *testing.T) {
 	t.Parallel()
 
 	// Generate RSA key instead of ECDH.
-	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	rsaKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	keyPair := &cryptoutilSharedCryptoKeygen.KeyPair{
@@ -213,7 +213,7 @@ func TestCreateJWEJWKFromKey_RSAKeyPair(t *testing.T) {
 	kid := googleUuid.New()
 	enc := joseJwa.A256GCM()
 	alg := joseJwa.RSA_OAEP_256()
-	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	_, nonPublicJWK, publicJWK, nonPublicBytes, publicBytes, err := CreateJWEJWKFromKey(&kid, &enc, &alg, keyPair)

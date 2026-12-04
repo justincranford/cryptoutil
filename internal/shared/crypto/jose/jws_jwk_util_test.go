@@ -77,12 +77,12 @@ func TestCreateJWSJWKFromKey_RSA(t *testing.T) {
 		alg     joseJwa.SignatureAlgorithm
 		keySize int
 	}{
-		{cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm, joseJwa.RS256(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{cryptoutilSharedMagic.JoseAlgRS384, joseJwa.RS384(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{cryptoutilSharedMagic.JoseAlgRS512, joseJwa.RS512(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{cryptoutilSharedMagic.JoseAlgPS256, joseJwa.PS256(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{cryptoutilSharedMagic.JoseAlgPS384, joseJwa.PS384(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
-		{cryptoutilSharedMagic.JoseAlgPS512, joseJwa.PS512(), cryptoutilSharedMagic.DefaultMetricsBatchSize},
+		{cryptoutilSharedMagic.DefaultBrowserSessionJWSAlgorithm, joseJwa.RS256(), cryptoutilSharedMagic.RSAKeySize2048},
+		{cryptoutilSharedMagic.JoseAlgRS384, joseJwa.RS384(), cryptoutilSharedMagic.RSAKeySize2048},
+		{cryptoutilSharedMagic.JoseAlgRS512, joseJwa.RS512(), cryptoutilSharedMagic.RSAKeySize2048},
+		{cryptoutilSharedMagic.JoseAlgPS256, joseJwa.PS256(), cryptoutilSharedMagic.RSAKeySize2048},
+		{cryptoutilSharedMagic.JoseAlgPS384, joseJwa.PS384(), cryptoutilSharedMagic.RSAKeySize2048},
+		{cryptoutilSharedMagic.JoseAlgPS512, joseJwa.PS512(), cryptoutilSharedMagic.RSAKeySize2048},
 	}
 
 	for _, tt := range tests {
@@ -288,7 +288,7 @@ func TestCreateJWSJWKFromKey_SetKidSuccess(t *testing.T) {
 func TestCreateJWSJWKFromKey_PublicKeyExtraction(t *testing.T) {
 	t.Parallel()
 
-	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	keyPair, err := cryptoutilSharedCryptoKeygen.GenerateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	kid := googleUuid.New()

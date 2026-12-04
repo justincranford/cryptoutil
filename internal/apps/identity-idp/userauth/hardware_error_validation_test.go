@@ -82,7 +82,7 @@ func TestNewHardwareErrorValidator(t *testing.T) {
 func TestValidateAuthentication(t *testing.T) {
 	t.Parallel()
 
-	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.TestUnitShortDuration)
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -163,7 +163,7 @@ func TestValidateAuthentication_Timeout(t *testing.T) {
 
 	validator, err := NewHardwareErrorValidator(
 		value3,
-		cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond,
+		cryptoutilSharedMagic.TestUnitShortDuration,
 		time.Second,
 	)
 	require.NoError(t, err)
@@ -184,7 +184,7 @@ func TestValidateAuthentication_Timeout(t *testing.T) {
 func TestRetryWithBackoff(t *testing.T) {
 	t.Parallel()
 
-	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.JoseJADefaultMaxMaterials*time.Millisecond)
+	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.TestUnitShortDelay)
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -264,7 +264,7 @@ func TestRetryWithBackoff_CancelledContext(t *testing.T) {
 func TestMonitorDevicePresence(t *testing.T) {
 	t.Parallel()
 
-	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.IMMaxUsernameLength*time.Millisecond)
+	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.TestUnitShortTimeout)
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -348,7 +348,7 @@ func TestMonitorDevicePresence_TransientError(t *testing.T) {
 func TestClassifyError(t *testing.T) {
 	t.Parallel()
 
-	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	validator, err := NewHardwareErrorValidator(value3, cryptoutilSharedMagic.TLSTestEndEntityCertValidity30Days*time.Second, cryptoutilSharedMagic.TestUnitShortDuration)
 	require.NoError(t, err)
 
 	tests := []struct {

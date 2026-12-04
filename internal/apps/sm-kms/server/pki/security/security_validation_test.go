@@ -24,11 +24,11 @@ func TestValidator_ValidateCertificate_DisallowedSignatureAlgorithm(t *testing.T
 	ctx := context.Background()
 
 	// Config that only allows ECDSAWithSHA384 — use a SHA256WithRSA cert.
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	config := &Config{
-		MinRSAKeySize:              cryptoutilSharedMagic.DefaultMetricsBatchSize,
+		MinRSAKeySize:              cryptoutilSharedMagic.RSAKeySize2048,
 		AllowedSignatureAlgorithms: []x509.SignatureAlgorithm{x509.ECDSAWithSHA384},
 		MaxCertValidityDays:        cryptoutilSharedMagic.TLSMaxValidityEndEntityDays,
 	}
@@ -226,7 +226,7 @@ func TestValidator_ValidateCertificate_WeakAlgorithm_SHA1WithRSA(t *testing.T) {
 
 	// DisallowWeakAlgorithms=true, SHA1WithRSA cert.
 	config := &Config{
-		MinRSAKeySize:              cryptoutilSharedMagic.DefaultMetricsBatchSize,
+		MinRSAKeySize:              cryptoutilSharedMagic.RSAKeySize2048,
 		AllowedSignatureAlgorithms: []x509.SignatureAlgorithm{x509.SHA1WithRSA},
 		MaxCertValidityDays:        cryptoutilSharedMagic.TLSMaxValidityEndEntityDays,
 		DisallowWeakAlgorithms:     true,
@@ -315,7 +315,7 @@ func TestValidator_ValidatePrivateKey_RSABelowMinimum(t *testing.T) {
 	config := &Config{MinRSAKeySize: cryptoutilSharedMagic.RSA4096KeySize}
 	validator := NewValidator(config)
 
-	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	key, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(t, err)
 
 	result, err := validator.ValidatePrivateKey(ctx, key)

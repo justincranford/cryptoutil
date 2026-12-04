@@ -83,7 +83,7 @@ func BenchmarkCertificateIssuance_ECDSA(b *testing.B) {
 // BenchmarkCertificateIssuance_RSA measures end-entity certificate issuance with RSA keys.
 func BenchmarkCertificateIssuance_RSA(b *testing.B) {
 	// Setup issuing CA with RSA key.
-	caKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	caKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(b, err)
 
 	caCert := &x509.Certificate{
@@ -116,7 +116,7 @@ func BenchmarkCertificateIssuance_RSA(b *testing.B) {
 	require.NoError(b, err)
 
 	// Generate end-entity RSA key once.
-	eeKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.DefaultMetricsBatchSize)
+	eeKey, err := rsa.GenerateKey(crand.Reader, cryptoutilSharedMagic.RSAKeySize2048)
 	require.NoError(b, err)
 
 	req := &CertificateRequest{

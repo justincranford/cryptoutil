@@ -159,7 +159,7 @@ func TestIssuer_Issue_WithRSACA(t *testing.T) {
 		Name: "RSA Root CA",
 		KeySpec: cryptoutilCACrypto.KeySpec{
 			Type:    cryptoutilCACrypto.KeyTypeRSA,
-			RSABits: cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			RSABits: cryptoutilSharedMagic.RSAKeySize2048,
 		},
 		ValidityDuration:  cryptoutilSharedMagic.JoseJADefaultMaxMaterials * cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year * cryptoutilSharedMagic.HoursPerDay * time.Hour,
 		PathLenConstraint: 1,
@@ -172,7 +172,7 @@ func TestIssuer_Issue_WithRSACA(t *testing.T) {
 		Name: "RSA Issuing CA",
 		KeySpec: cryptoutilCACrypto.KeySpec{
 			Type:    cryptoutilCACrypto.KeyTypeRSA,
-			RSABits: cryptoutilSharedMagic.DefaultMetricsBatchSize,
+			RSABits: cryptoutilSharedMagic.RSAKeySize2048,
 		},
 		ValidityDuration:  cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year * cryptoutilSharedMagic.HoursPerDay * time.Hour,
 		PathLenConstraint: 0,

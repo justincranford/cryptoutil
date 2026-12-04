@@ -71,7 +71,7 @@ func TestCleanupJob_StartAndStop(t *testing.T) {
 	testify.NoError(t, repoFactory.AutoMigrate(context.Background()))
 
 	// Create job with short interval for testing.
-	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	ctx := context.Background()
 
@@ -109,7 +109,7 @@ func TestCleanupJob_ContextCancellation(t *testing.T) {
 	repoFactory := createTestRepoFactory(t)
 	testify.NoError(t, repoFactory.AutoMigrate(context.Background()))
 
-	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.JoseJAMaxMaterials*time.Millisecond)
+	job := NewCleanupJob(repoFactory, logger, cryptoutilSharedMagic.TestUnitShortDuration)
 
 	ctx, cancel := context.WithCancel(context.Background())
 
