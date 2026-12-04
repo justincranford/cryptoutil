@@ -28,28 +28,3 @@
 The engineering handbook owns project architecture and engineering policy. Instruction, skill, and agent files own their respective guidance and complement the handbook without duplicating it.
 
 Skills live in `.github/skills/NAME/SKILL.md`; Copilot discovers them from frontmatter.
-
-## Instruction Files Reference
-
-**Note**: Maintain as a single concise table. DO NOT split into category subsections.
-
-| File | Description |
-|------|-------------|
-| [01-01.terminology](.github/instructions/01-01.terminology.instructions.md) | RFC 2119 keywords (MUST, SHOULD, MAY, CRITICAL) |
-| [02-01.architecture](.github/instructions/02-01.architecture.instructions.md) | Architecture, service template, and HTTPS patterns |
-| [02-02.versions](.github/instructions/02-02.versions.instructions.md) | Version requirements |
-| [02-03.observability](.github/instructions/02-03.observability.instructions.md) | Observability and monitoring |
-| [02-04.openapi](.github/instructions/02-04.openapi.instructions.md) | OpenAPI spec and code generation |
-| [02-05.security](.github/instructions/02-05.security.instructions.md) | Security, cryptography, hashing, and PKI |
-| [02-06.authn](.github/instructions/02-06.authn.instructions.md) | Authentication and authorization patterns |
-| [03-01.coding](.github/instructions/03-01.coding.instructions.md) | Coding patterns and standards |
-| [03-02.testing](.github/instructions/03-02.testing.instructions.md) | Testing standards and quality gates |
-| [03-03.golang](.github/instructions/03-03.golang.instructions.md) | Go project structure and standards |
-| [03-04.data-infrastructure](.github/instructions/03-04.data-infrastructure.instructions.md) | Database, SQLite/GORM, and server builder |
-| [03-05.linting](.github/instructions/03-05.linting.instructions.md) | Code quality and linting |
-| [04-01.deployment](.github/instructions/04-01.deployment.instructions.md) | CI/CD, Docker, and deployment |
-| [05-01.cross-platform](.github/instructions/05-01.cross-platform.instructions.md) | Platform-specific tooling |
-| [05-02.git](.github/instructions/05-02.git.instructions.md) | Git commands and commit conventions |
-| [06-01.evidence-based](.github/instructions/06-01.evidence-based.instructions.md) | Evidence-based task completion |
-| [06-02.agent-format](.github/instructions/06-02.agent-format.instructions.md) | Agent file format and structure |
-| [06-03.tool-efficiency](.github/instructions/06-03.tool-efficiency.instructions.md) | LLM agent token-efficient tool use |

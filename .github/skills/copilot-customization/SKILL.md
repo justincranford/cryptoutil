@@ -33,7 +33,7 @@ Use when creating, updating, or deleting repository customization artifacts unde
 - Filename pattern: `.github/instructions/NN-NN.name.instructions.md`
 - YAML frontmatter MUST contain `description:` and `applyTo:`
 - Maintain instruction guidance directly in the instruction file
-- Add or remove the instruction in `.github/copilot-instructions.md` when it is part of the active instruction catalogue
+- Copilot auto-discovers instruction files; do not maintain a separate instruction catalog in `.github/copilot-instructions.md`
 
 ## Skill Scaffold Rules
 

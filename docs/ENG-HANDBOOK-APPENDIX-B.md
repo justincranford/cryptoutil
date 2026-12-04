@@ -36,9 +36,9 @@ See [02-02.versions.instructions.md](../.github/instructions/02-02.versions.inst
 - config.yml: Main configuration
 - secrets/*.secret: Credentials (chmod 440)
 
-### B.4 Instruction File Reference
+### B.4 Instruction Files
 
-See the [instruction catalog](../.github/copilot-instructions.md#instruction-files-reference).
+VS Code Copilot automatically discovers instructions in the [`.github/instructions/` directory](../.github/instructions/). Each file owns its guidance; no separate catalog is maintained.
 
 ### B.5 Agent Catalog & Handoff Matrix
 

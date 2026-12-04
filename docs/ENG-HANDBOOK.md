@@ -288,7 +288,7 @@ See [Section 2.1.5 Copilot Skills](#215-copilot-skills) for `.github/skills/` or
 
 | File | Purpose |
 |------|---------|
-| `copilot-instructions.md` | Auto-loaded by VS Code Copilot for all conversations — provides project overview and links to instruction files |
+| `copilot-instructions.md` | Auto-loaded by VS Code Copilot for all conversations — provides project-specific baseline guidance |
 | `dependabot.yml` | Dependabot configuration for automated dependency updates |
 | `SECURITY.md` | Security vulnerability reporting policy and contact information |
 | `versions-rules.xml` | Maven version enforcement rules for Gatling load tests |
@@ -5260,7 +5260,7 @@ This requirement also applies to credential variables in service `env_file` file
 
 ### Documentation Ownership
 
-This handbook is authoritative for architecture and engineering policy. [Instruction files](../.github/copilot-instructions.md), [skills](../.github/skills/), and [agents](../.github/agents/) own their complementary guidance. Maintain each fact in its appropriate owner and link to it from the handbook rather than copying it.
+This handbook is authoritative for architecture and engineering policy. [Instruction files](../.github/instructions/), [skills](../.github/skills/), and [agents](../.github/agents/) own their complementary guidance. Maintain each fact in its appropriate owner and link to it from the handbook rather than copying it.
 
 When changing headings, update affected links and verify the remaining documentation checks with `go run ./cmd/cicd-lint lint-docs`.
 
