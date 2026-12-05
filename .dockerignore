@@ -5,9 +5,11 @@
 .git/
 .gitignore
 .worktree
+.worktrees/
 worktree/
 
 # CI/CD and development tools
+.claude/
 .github/
 .specify/
 .cicd/
@@ -44,6 +46,8 @@ __pycache__/
 venv/
 .venv/
 .env/
+.env
+.env.*
 ENV/
 pyproject.toml
 

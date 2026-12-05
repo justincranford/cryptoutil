@@ -14,11 +14,10 @@
   "github.copilot.nextEditSuggestions.enabled": false, // Enable next edit suggestions - Default: false, Recommended: true (experimental)
   "github.copilot.renameSuggestions.triggerAutomatically": false,
   "github.copilot.editor.enableCodeActions": false,
-  "github.copilot.chat.utilityModel": "gpt-4o-mini",
-  "github.copilot.chat.utilitySmallModel": "gpt-4o-mini",
   "github.copilot.chat.followUps": "off",
   "chat.implicitContext.enabled": {
-    "*": "never"
+    "panel": "never",
+    "editor": "never"
   },
   "chat.detectParticipant.enabled": false,
   "chat.agentSessionsViewLocation": "view", // Agent sessions view location - Default: "auxiliary", Recommended: "view" (main view)
