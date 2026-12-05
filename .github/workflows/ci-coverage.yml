@@ -90,9 +90,10 @@ jobs:
 
     steps:
     - name: Checkout code
-      # https://github.com/actions/checkout/releases (v6.0.0, 2025-11-11)
-      uses: actions/checkout@v6.0.2
+      # https://github.com/actions/checkout/releases (v6.0.2)
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       with:
+        persist-credentials: false
         sparse-checkout-cone-mode: false  # Disabled for cross-platform compatibility between GitHub Actions and act local runner
 
     - name: Begin Workflow Job
@@ -204,15 +205,14 @@ jobs:
             category_name[1] = "internal/apps-tools"
             category_name[2] = "internal/shared"
             category_name[3] = "internal/apps-framework"
-            # Before removal of six propagation packages: 358 total / 169 tools / 31 shared / 45 framework.
-            # Earlier baseline: 351 total / 164 tools / 30 shared / 44 framework.
-            # Earlier reported inventory before a separate tools package deletion: 359 total / 170 tools / 31 shared / 45 framework.
-            category_expected[1] = 163
+            # Seven test-speedup linter packages and one identity test fixture
+            # were added since the previous 352-package baseline.
+            category_expected[1] = 170
             category_expected[2] = 31
             category_expected[3] = 45
-            expected_total_count = 352
+            expected_total_count = 360
             expected_root_pkg_count = 0
-            expected_no_test_count = 22
+            expected_no_test_count = 23
             expected_no_statement_count = 2
             no_statement_package[1] = module "/internal/apps/identity-authz/e2e"
             no_statement_package[2] = module "/internal/apps/sm-kms/server/pki/domain"
