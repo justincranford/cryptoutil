@@ -145,12 +145,15 @@ components:
 - [ ] `openapi_spec.yaml` defines `/browser/api/v1` and `/service/api/v1` server URLs, with endpoint paths relative to those URLs
 - [ ] `openapi_spec_components.yaml` — `Error` schema with `code`, `message`, `details`, `requestId` present
 - [ ] All list endpoints include `page` (default 1) and `size` (default 50, max 1000) query params
-- [ ] `go generate ./api/...` exits 0 cleanly after files are created
+- [ ] A Go file in the API package contains directives for all three generator configurations
+- [ ] `go generate -n` lists all three commands and generation produces the expected files
 
 ## Generate Code
 
-```bash
-go generate ./api/...
-```
+Create a `generate.go` in the API package with one `//go:generate` directive per configuration,
+following [the Skeleton template](../../../api/skeleton-template/generate.go) and its pinned generator.
+Run `go generate -n ./api/<service>` and verify all three commands are listed, then run
+`go generate ./api/<service>` and verify the configured server, model, and client outputs exist.
+YAML files alone do not make a Go package, and a successful `go generate ./api/...` can skip them.
 
 Use the standard error schema above and the status code table in [OpenAPI instructions](../../instructions/02-04.openapi.instructions.md) when generating responses.

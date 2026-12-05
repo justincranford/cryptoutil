@@ -12,9 +12,10 @@ acceptance criteria are tracked in [plan.md](plan.md) and [tasks.md](tasks.md).
 | `test-output/coverage-analysis/current-full-suite.json` | 2026-10-17 | `go test -json`, 365 packages, 7,622 top-level tests | Per-test active time, TestMain setup, stall detection |
 | Repository grep sweeps of `*_test.go` | 2026-12-03 | Pattern counts per category | Sweep scope |
 
-**Active time** = `Elapsed` minus paused (`pause`→`cont`) intervals. For parallel tests, raw `Elapsed`
-includes time spent queued behind `-parallel`, which inflates naive rankings. The `pass` event
-timestamps of parallel tests are emitted late and are not usable as end times.
+**Measurement correction**: Go test `Elapsed` already excludes a parallel test's pause. The prior
+analysis subtracted that pause again, so its derived per-test times, rankings, totals, and percentages
+throughout this report are unverified and must not be used for decisions without recalculation.
+Package wall times are separate measurements.
 
 ## 2. Executive Summary
 
@@ -78,10 +79,9 @@ timestamps of parallel tests are emitted late and are not usable as end times.
   packages, plus the Windows endpoint-protection and filesystem filter on `t.TempDir()` file
   creation and test executables. A low-disk condition on the `GOTMPDIR` drive was also
   observed in other sessions.
-- **Fix**: remove the CPU hogs (C1–C3); add OS/user-level AV exclusions for the repo, Go
-  cache and temp paths, without changing inherited Go environment values; treat Linux CI as the
-  platform of record; and verify by re-running the affected packages in isolation (expected
-  <1s each).
+- **Investigation**: measure CPU and process-level file activity before attributing stalls to a
+  scanner. Keep endpoint protection enabled and preserve inherited Go environment values; use
+  the [Go test cleanup skill](../../.github/skills/go-test-cleanup/SKILL.md) for confirmed cleanup conflicts.
 
 ### E2 — Package Overhead With No Slow Test
 
@@ -90,8 +90,8 @@ timestamps of parallel tests are emitted late and are not usable as end times.
 - **Evidence**: on the 2026-10-17 run, the same packages mostly take <2s. TestMain setup
   (package `start` → first `run`) is ≥1s in only 22 packages, 75s in total; the maximum is
   `identity-authz/server` at 8.4s and the next is `test_help_barrier` at 4.3s.
-- **Root cause**: binary startup, AV scanning of freshly linked test executables, and host
-  contention. This is not test logic.
+- **Possible causes**: binary startup, host contention, or scanning of freshly linked test
+  executables. Scanner involvement has not been established.
 - **Fix**: report per-test active time from `go test -json`, not package wall time; set the
   budget on Linux CI.
 
@@ -354,7 +354,8 @@ an approved isolated environment.
 
 ## Appendix A — Active Time by Category
 
-Covers top-level tests with ≥1s active time in the 2026-10-17 JSON run. Active time is `Elapsed` minus paused (`pause`→`cont`) intervals.
+Historical estimates from the 2026-10-17 JSON run; the pause-subtraction method was incorrect,
+so the counts, timings, shares, and ranking below are unverified.
 
 | Category | Name | Tests | Active s | Share |
 |---|---|---:|---:|---:|

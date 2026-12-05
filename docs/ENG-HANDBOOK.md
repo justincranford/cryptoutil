@@ -4009,13 +4009,14 @@ conditions that CI/CD cannot catch.
 
 ### 10.13 Java / Gatling Load Test Standards
 
-See [table-driven testing](../.github/skills/test-table-driven/SKILL.md) for Gatling test guidance. `cicd-lint lint-java-test` enforces the RNG rules.
+Gatling simulations MUST parameterize the target ports, workload profile, virtual clients, and duration using Java system properties.
+Use `SecureRandom` for security-sensitive randomness; `cicd-lint lint-java-test` enforces the RNG rules.
 
 Execution: `mvn gatling:test -pl test/load -Dgatling.simulationClass=cryptoutil.ApiSimulation`.
 
 ### 10.14 Python / pytest Standards
 
-See [table-driven testing](../.github/skills/test-table-driven/SKILL.md) for pytest guidance. `cicd-lint lint-python-test` enforces pytest style.
+Use pytest fixtures and `@pytest.mark.parametrize` for related cases. `cicd-lint lint-python-test` enforces pytest style.
 
 Execution: `pytest test/ -v --tb=short`.
 
@@ -4900,7 +4901,7 @@ Detection heuristic: `svc.Image == "" && svc.Build == nil && len(svc.Ports) > 0`
 
 **Implementation**: [internal/apps-tools/cicd_lint/lint_deployments](/internal/apps-tools/cicd_lint/lint_deployments/) package with comprehensive table-driven tests.
 
-**Cross-References**: Template enforcement and drift detection in [Section 13.6](#136-template-enforcement--drift-detection). Canonical templates in [deployment-templates.md](/docs/deployment-templates.md).
+**Cross-References**: Template enforcement and drift detection in [Section 13.5](#135-template-enforcement--drift-detection). Canonical templates in [deployment-templates.md](/docs/deployment-templates.md).
 
 #### 13.1.1 Deployment Types
 

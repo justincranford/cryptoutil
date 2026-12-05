@@ -178,16 +178,16 @@ artifacts that must never be committed.
 └── 06-02.agent-format.instructions.md
 ```
 
-### B.4 Skills (12 skills + README)
+### B.4 Skills (12 skills)
 
 ```
 .github/skills/
-├── README.md
 ├── psid-template-sync/SKILL.md
 ├── coverage-analysis/SKILL.md
 ├── copilot-customization/SKILL.md
 ├── fips-audit/SKILL.md
 ├── fitness-function-gen/SKILL.md
+├── go-test-cleanup/SKILL.md
 ├── migration-create/SKILL.md
 ├── new-service/SKILL.md
 ├── openapi-codegen/SKILL.md

@@ -873,8 +873,9 @@ do not automatically place every executable produced by `go build` in these dire
 
 On another machine, use a drive and paths that exist there, or remove the overrides to use Go and
 Windows defaults. A RAM drive loses its contents when reset, so Go may need to recreate temporary
-files and rebuild cached artifacts. Antivirus exclusions, if used, should be limited to the
-specific directories and follow your organization's security policy.
+files and rebuild cached artifacts. Keep endpoint protection enabled. Only consider an exception
+for a confirmed scanner conflict, with device-owner or administrator approval; scope it to the
+generated test artifacts and restore it after verification.
 
 ### Troubleshooting VS Code
 

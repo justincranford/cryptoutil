@@ -9,7 +9,7 @@ re-measurement remain pending.
 ## Diagnosis Lessons
 
 - Package wall time on Windows is unreliable: the same packages varied 3.7× between runs. Use per-test active time from `go test -json`.
-- Active time = `Elapsed` minus pause/cont intervals. Pass-event timestamps of parallel tests are late and inflate totals.
+- Go test `Elapsed` already excludes parallel pause time; do not subtract pause/cont intervals again.
 - Many trivial tests finishing in the same window indicates a machine-wide stall, not slow test logic.
 - Seams often exist already but tests bypass them; check for existing seams before adding new ones.
 

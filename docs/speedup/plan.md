@@ -15,7 +15,7 @@ documented in REPORT.md.
 
 Unit test runtime is far over budget. The diagnosis is in [REPORT.md](REPORT.md):
 
-- 597 tests take ≥1s of active time, 3,502s in total.
+- Historical per-test timing totals and rankings require recalculation; see the measurement correction in REPORT.md.
 - 23 packages take over 15s.
 - Package wall times vary up to 3.7× between runs on the Windows host.
 
