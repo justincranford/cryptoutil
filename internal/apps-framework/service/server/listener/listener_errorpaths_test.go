@@ -8,6 +8,7 @@ import (
 	"os"
 	"sync"
 	"testing"
+	"time"
 
 	fiber "github.com/gofiber/fiber/v2"
 	"github.com/stretchr/testify/assert"
@@ -130,29 +131,33 @@ func TestAdminServer_Start_ContextCancellation(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
-
-	var wg sync.WaitGroup
-
-	wg.Add(1)
+	defer cancel()
 
 	startErr := make(chan error, 1)
 
 	go func() {
-		defer wg.Done()
-
 		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	select {
+	case <-server.Started():
+	case err := <-startErr:
+		require.FailNow(t, "admin server exited before binding", "%v", err)
+	case <-time.After(cryptoutilSharedMagic.TestTimeoutCryptoutilReady):
+		require.FailNow(t, "admin server did not bind before startup deadline")
+	}
 
 	require.Greater(t, int(server.ActualPort()), 0)
 
 	cancel()
-	wg.Wait()
 
-	err = <-startErr
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "admin server stopped")
+	select {
+	case err = <-startErr:
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "admin server stopped")
+	case <-time.After(cryptoutilSharedMagic.TestDefaultServerShutdownTimeout):
+		require.FailNow(t, "admin server did not stop after cancellation")
+	}
 }
 
 func TestPublicHTTPServer_Start_ContextCancellation(t *testing.T) {
@@ -165,30 +170,31 @@ func TestPublicHTTPServer_Start_ContextCancellation(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
-
-	var wg sync.WaitGroup
-
-	wg.Add(1)
+	defer cancel()
 
 	startErr := make(chan error, 1)
 
 	go func() {
-		defer wg.Done()
-
 		startErr <- server.Start(ctx)
 	}()
 
-	require.Eventually(t, func() bool {
-		return server.ActualPort() > 0
-	}, cryptoutilSharedMagic.TestTimeoutCryptoutilReady, cryptoutilSharedMagic.TestTimeoutHTTPRetryInterval,
-		"public server should allocate a dynamic port")
+	select {
+	case <-server.Started():
+	case err := <-startErr:
+		require.FailNow(t, "public server exited before binding", "%v", err)
+	case <-time.After(cryptoutilSharedMagic.TestTimeoutCryptoutilReady):
+		require.FailNow(t, "public server did not bind before startup deadline")
+	}
 
 	cancel()
-	wg.Wait()
 
-	err = <-startErr
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "public server stopped")
+	select {
+	case err = <-startErr:
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "public server stopped")
+	case <-time.After(cryptoutilSharedMagic.TestDefaultServerShutdownTimeout):
+		require.FailNow(t, "public server did not stop after cancellation")
+	}
 }
 
 // === NewHTTPServers Server Creation Failures (servers.go:45, servers.go:50) ===

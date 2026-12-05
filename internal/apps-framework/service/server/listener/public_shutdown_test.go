@@ -41,7 +41,7 @@ func TestPublicHTTPServer_ServiceHealth_DuringShutdown(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 
 	// Create client.
 	client := &http.Client{
@@ -107,7 +107,7 @@ func TestPublicHTTPServer_BrowserHealth_DuringShutdown(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 
 	// Create client.
 	client := &http.Client{
@@ -189,7 +189,7 @@ func TestPublicHTTPServer_PublicBaseURL(t *testing.T) {
 		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 	port := server.ActualPort()
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 

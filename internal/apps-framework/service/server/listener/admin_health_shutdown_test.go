@@ -38,6 +38,7 @@ func startAdminServerWithClient(t *testing.T) (*cryptoutilAppsFrameworkServiceSe
 	})
 
 	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 
 	startErr := make(chan error, 1)
 
@@ -45,7 +46,7 @@ func startAdminServerWithClient(t *testing.T) (*cryptoutilAppsFrameworkServiceSe
 		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 
 	port := server.ActualPort()
 

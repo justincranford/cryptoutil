@@ -6,6 +6,8 @@ package listener_test
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -30,6 +32,7 @@ func startAdminServer(t *testing.T) (*cryptoutilAppsFrameworkServiceServerListen
 	require.NotNil(t, server)
 
 	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 
 	startErr := make(chan error, 1)
 
@@ -37,12 +40,87 @@ func startAdminServer(t *testing.T) (*cryptoutilAppsFrameworkServiceServerListen
 		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
 
 	return server, cancel, startErr
+}
+
+func waitForListenerStart(ctx context.Context, started <-chan struct{}, startErr <-chan error) error {
+	select {
+	case <-started:
+		return nil
+	case err := <-startErr:
+		if err == nil {
+			return errors.New("listener exited before binding")
+		}
+
+		return fmt.Errorf("listener exited before binding: %w", err)
+	case <-ctx.Done():
+		return fmt.Errorf("listener did not bind before startup deadline: %w", ctx.Err())
+	}
+}
+
+func requireListenerStarted(t *testing.T, started <-chan struct{}, startErr <-chan error) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestTimeoutCryptoutilReady)
+	defer cancel()
+
+	require.NoError(t, waitForListenerStart(ctx, started, startErr))
+}
+
+func TestWaitForListenerStart(t *testing.T) {
+	t.Parallel()
+
+	failure := errors.New("bind failed")
+	tests := []struct {
+		name     string
+		started  bool
+		result   bool
+		startErr error
+		canceled bool
+		wantErr  string
+	}{
+		{name: "started", started: true},
+		{name: "bind error", result: true, startErr: failure, wantErr: "bind failed"},
+		{name: "unexpected exit", result: true, wantErr: "exited before binding"},
+		{name: "deadline", canceled: true, wantErr: "context canceled"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			started := make(chan struct{})
+			if tc.started {
+				close(started)
+			}
+
+			startErr := make(chan error, 1)
+			if tc.result {
+				startErr <- tc.startErr
+			}
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			if tc.canceled {
+				cancel()
+			}
+
+			err := waitForListenerStart(ctx, started, startErr)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+		})
+	}
 }
 
 func waitForListenerServerExit(t *testing.T, startErr <-chan error) error {

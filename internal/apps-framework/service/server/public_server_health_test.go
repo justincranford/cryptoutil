@@ -4,6 +4,7 @@ package server_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -60,7 +61,13 @@ func TestPublicServerCheckResponsiveUsesVerifiedLoopback(t *testing.T) {
 	require.NoError(t, server.CheckResponsive(ctx))
 
 	cancel()
-	require.Error(t, <-startResult)
+
+	select {
+	case err := <-startResult:
+		require.Error(t, err)
+	case <-time.After(cryptoutilSharedMagic.TestDefaultServerShutdownTimeout):
+		require.FailNow(t, "public server did not stop after cancellation")
+	}
 }
 
 func TestPublicServerCheckResponsiveRejectsUnboundListener(t *testing.T) {

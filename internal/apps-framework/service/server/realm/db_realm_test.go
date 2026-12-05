@@ -223,7 +223,7 @@ func TestDBRealmRepository_GetUserByUsername(t *testing.T) {
 	require.Nil(t, notFound)
 
 	// Wrong realm.
-	wrongRealm, err := repo.GetUserByUsername(ctx, "realm-2", "byusername")
+	wrongRealm, err := repo.GetUserByUsername(ctx, googleUuid.Must(googleUuid.NewV7()).String(), username)
 	require.ErrorIs(t, err, ErrUserNotFound)
 	require.Nil(t, wrongRealm)
 }

@@ -135,7 +135,10 @@ func TestListener_Start_AdminServerError(t *testing.T) {
 // Sequential: uses shared SQLite in-memory database.
 func TestListener_Start_ContextCancelled(t *testing.T) {
 	// NOT parallel - uses shared SQLite database.
-	ctx, cancel := context.WithCancel(context.Background())
+	waitCtx, stopWaiting := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestTimeout)
+	defer stopWaiting()
+
+	ctx, cancel := context.WithCancel(waitCtx)
 
 	settings := &cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings{
 		DevMode:      true,
@@ -170,7 +173,12 @@ func TestListener_Start_ContextCancelled(t *testing.T) {
 	listener, err := StartListener(context.Background(), config)
 	require.NoError(t, err)
 
-	defer func() { _ = listener.Shutdown(context.Background()) }()
+	defer func() {
+		cancel()
+		close(startDone)
+
+		_ = listener.Shutdown(context.Background())
+	}()
 
 	// Start in background, then cancel context.
 	errChan := make(chan error, 1)
@@ -179,19 +187,20 @@ func TestListener_Start_ContextCancelled(t *testing.T) {
 		errChan <- listener.Start(ctx)
 	}()
 
-	<-publicStarted
-	<-adminStarted
+	waitForListenerSignal(t, waitCtx, publicStarted, errChan, "public listener entry")
+	waitForListenerSignal(t, waitCtx, adminStarted, errChan, "admin listener entry")
 
 	// Cancel context.
 	cancel()
 
-	// Unblock servers.
-	close(startDone)
-
 	// Should return context cancellation error.
-	err = <-errChan
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "application startup cancelled")
+	select {
+	case err = <-errChan:
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "application startup cancelled")
+	case <-waitCtx.Done():
+		require.FailNowf(t, "listener shutdown timed out", "waiting for listener shutdown: %v", waitCtx.Err())
+	}
 }
 
 // TestStartCore_NilContext tests StartCore with nil context.

@@ -5,6 +5,8 @@ import (
 	"context"
 	"testing"
 
+	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+
 	"github.com/stretchr/testify/require"
 )
 
@@ -40,6 +42,7 @@ type startupAwareAdminServer struct {
 	startGate       chan struct{}
 	started         chan struct{}
 	startupComplete chan struct{}
+	readySet        chan bool
 }
 
 func (server *startupAwareAdminServer) Start(ctx context.Context) error {
@@ -69,10 +72,31 @@ func (server *startupAwareAdminServer) BeginDrain() {
 	server.SetReady(false)
 }
 
+func (server *startupAwareAdminServer) SetReady(ready bool) {
+	server.mockAdminServer.SetReady(ready)
+
+	server.readySet <- ready
+}
+
+func waitForListenerSignal(t *testing.T, waitCtx context.Context, signal <-chan struct{}, startResult <-chan error, description string) {
+	t.Helper()
+
+	select {
+	case <-signal:
+	case err := <-startResult:
+		require.FailNowf(t, "listener startup failed", "listener exited before %s: %v", description, err)
+	case <-waitCtx.Done():
+		require.FailNowf(t, "listener startup timed out", "waiting for %s: %v", description, waitCtx.Err())
+	}
+}
+
 func TestListenerStartWaitsForBothListenersBeforeStartup(t *testing.T) {
 	t.Parallel()
 
-	ctx, cancel := context.WithCancel(t.Context())
+	waitCtx, stopWaiting := context.WithTimeout(t.Context(), cryptoutilSharedMagic.TestTimeout)
+	defer stopWaiting()
+
+	ctx, cancel := context.WithCancel(waitCtx)
 	defer cancel()
 
 	publicServer := &startupAwarePublicServer{
@@ -87,6 +111,7 @@ func TestListenerStartWaitsForBothListenersBeforeStartup(t *testing.T) {
 		startGate:       make(chan struct{}),
 		started:         make(chan struct{}),
 		startupComplete: make(chan struct{}),
+		readySet:        make(chan bool, 2),
 	}
 	listener := &Listener{PublicServer: publicServer, AdminServer: adminServer}
 
@@ -95,10 +120,10 @@ func TestListenerStartWaitsForBothListenersBeforeStartup(t *testing.T) {
 		startResult <- listener.Start(ctx)
 	}()
 
-	<-publicServer.entered
-	<-adminServer.entered
+	waitForListenerSignal(t, waitCtx, publicServer.entered, startResult, "public listener entry")
+	waitForListenerSignal(t, waitCtx, adminServer.entered, startResult, "admin listener entry")
 	close(publicServer.startGate)
-	<-publicServer.started
+	waitForListenerSignal(t, waitCtx, publicServer.started, startResult, "public listener startup")
 
 	select {
 	case <-adminServer.startupComplete:
@@ -107,10 +132,25 @@ func TestListenerStartWaitsForBothListenersBeforeStartup(t *testing.T) {
 	}
 
 	close(adminServer.startGate)
-	<-adminServer.startupComplete
-	require.True(t, adminServer.ready)
+	waitForListenerSignal(t, waitCtx, adminServer.startupComplete, startResult, "admin startup completion")
+
+	select {
+	case ready := <-adminServer.readySet:
+		require.True(t, ready)
+	case err := <-startResult:
+		require.FailNowf(t, "listener startup failed", "listener exited before becoming ready: %v", err)
+	case <-waitCtx.Done():
+		require.FailNowf(t, "listener readiness timed out", "waiting for listener readiness: %v", waitCtx.Err())
+	}
 
 	cancel()
-	require.Error(t, <-startResult)
+
+	select {
+	case err := <-startResult:
+		require.Error(t, err)
+	case <-waitCtx.Done():
+		require.FailNowf(t, "listener shutdown timed out", "waiting for listener shutdown: %v", waitCtx.Err())
+	}
+
 	require.False(t, adminServer.ready)
 }

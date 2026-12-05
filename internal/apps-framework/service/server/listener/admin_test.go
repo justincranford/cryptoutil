@@ -128,7 +128,7 @@ func TestAdminServer_Start_Success(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startResult)
 	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
@@ -264,7 +264,7 @@ func TestAdminServer_Livez_Alive(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startResult)
 
 	port := server.ActualPort()
 
@@ -321,7 +321,7 @@ func TestAdminServer_Readyz_Ready(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startResult)
 
 	port := server.ActualPort()
 

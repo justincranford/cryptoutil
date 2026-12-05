@@ -35,16 +35,9 @@ func TestAdminServer_ConcurrentRequests(t *testing.T) {
 	defer cancel()
 
 	// Start server in background.
-	var (
-		wg         sync.WaitGroup
-		startErrCh = make(chan error, 1)
-	)
-
-	wg.Add(1)
+	startErrCh := make(chan error, 1)
 
 	go func() {
-		defer wg.Done()
-
 		startErrCh <- server.Start(ctx)
 	}()
 
@@ -142,13 +135,7 @@ func TestAdminServer_ConcurrentRequests(t *testing.T) {
 	err = server.Shutdown(shutdownCtx)
 	require.NoError(t, err)
 
-	wg.Wait()
-
-	// Check if server.Start() returned an error.
-	startErr := <-startErrCh
-	if startErr != nil {
-		require.NoError(t, startErr, "server.Start() error")
-	}
+	require.NoError(t, waitForListenerServerExit(t, startErrCh))
 }
 
 // TestAdminServer_TimeoutsConfigured tests that server timeouts are properly configured.
@@ -159,18 +146,15 @@ func TestAdminServer_TimeoutsConfigured(t *testing.T) {
 	server, err := cryptoutilAppsFrameworkServiceServerListener.NewAdminHTTPServer(context.Background(), cryptoutilAppsFrameworkServiceServerTestutil.ServiceFrameworkServerSettings(), tlsCfg)
 	require.NoError(t, err)
 
-	// Start server in background.
-	var wg sync.WaitGroup
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-	wg.Add(1)
-
+	startErr := make(chan error, 1)
 	go func() {
-		defer wg.Done()
-
-		_ = server.Start(context.Background())
+		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
@@ -217,7 +201,7 @@ func TestAdminServer_TimeoutsConfigured(t *testing.T) {
 	err = server.Shutdown(shutdownCtx)
 	require.NoError(t, err)
 
-	wg.Wait()
+	require.NoError(t, waitForListenerServerExit(t, startErr))
 }
 
 // TestAdminServer_AdminBaseURL tests AdminBaseURL returns correct URL format.
@@ -231,18 +215,12 @@ func TestAdminServer_AdminBaseURL(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// Start server in background.
-	var wg sync.WaitGroup
-
-	wg.Add(1)
-
+	startErr := make(chan error, 1)
 	go func() {
-		defer wg.Done()
-
-		_ = server.Start(ctx)
+		startErr <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startErr)
 	port := server.ActualPort()
 
 	require.Greater(t, port, 0, "Expected dynamic port allocation")
@@ -259,7 +237,7 @@ func TestAdminServer_AdminBaseURL(t *testing.T) {
 	err = server.Shutdown(shutdownCtx)
 	require.NoError(t, err)
 
-	wg.Wait()
+	require.NoError(t, waitForListenerServerExit(t, startErr))
 }
 
 // TestAdminServer_App tests App returns non-nil fiber.App instance.

@@ -54,7 +54,7 @@ func TestAdminServer_Shutdown_Endpoint(t *testing.T) {
 		startResult <- server.Start(ctx)
 	}()
 
-	<-server.Started()
+	requireListenerStarted(t, server.Started(), startResult)
 
 	port := server.ActualPort()
 

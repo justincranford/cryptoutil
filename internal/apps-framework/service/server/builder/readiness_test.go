@@ -290,23 +290,27 @@ func TestCollectorHealthCheckUsesVerifiedMutualTLSAndRequiresHTTP200(t *testing.
 	)
 	require.ErrorContains(t, err, "load collector health client certificate")
 
-	ctx, cancel := context.WithTimeout(t.Context(), cryptoutilSharedMagic.TestTimeout)
-	defer cancel()
+	check := func() error {
+		ctx, cancel := context.WithTimeout(t.Context(), cryptoutilSharedMagic.TestTimeout)
+		defer cancel()
 
-	require.NoError(t, healthCheck(ctx))
+		return healthCheck(ctx)
+	}
+
+	require.NoError(t, check())
 	require.True(t, <-clientCertificateObserved, "collector health request must present the configured client certificate")
 
 	responseStatus.Store(http.StatusServiceUnavailable)
-	require.ErrorContains(t, healthCheck(ctx), "HTTP 503")
+	require.ErrorContains(t, check(), "HTTP 503")
 	require.True(t, <-clientCertificateObserved, "unhealthy response must still use the configured mTLS transport")
 
 	responseStatus.Store(http.StatusFound)
-	require.ErrorContains(t, healthCheck(ctx), "HTTP 302")
+	require.ErrorContains(t, check(), "HTTP 302")
 	require.True(t, <-clientCertificateObserved, "redirect response must still use the configured mTLS transport")
 
 	responseStatus.Store(http.StatusOK)
 	truncateResponse.Store(true)
-	require.ErrorContains(t, healthCheck(ctx), "read collector health response")
+	require.ErrorContains(t, check(), "read collector health response")
 	require.True(t, <-clientCertificateObserved, "truncated response must still use the configured mTLS transport")
 	truncateResponse.Store(false)
 
@@ -324,7 +328,7 @@ func TestCollectorHealthCheckUsesVerifiedMutualTLSAndRequiresHTTP200(t *testing.
 	require.NotNil(t, monitor)
 
 	server.Close()
-	require.ErrorContains(t, healthCheck(ctx), "collector health endpoint request failed")
+	require.ErrorContains(t, check(), "collector health endpoint request failed")
 }
 
 type readinessQueryConnector struct {

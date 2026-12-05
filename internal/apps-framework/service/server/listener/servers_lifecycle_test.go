@@ -20,6 +20,8 @@ func TestNewHTTPServers_StartAndShutdown(t *testing.T) {
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	startErrors := make(chan error, 2)
 
 	go func() {
@@ -29,9 +31,15 @@ func TestNewHTTPServers_StartAndShutdown(t *testing.T) {
 		startErrors <- servers.AdminServer.Start(ctx)
 	}()
 
-	require.Eventually(t, func() bool {
-		return servers.PublicServer.ActualPort() > 0 && servers.AdminServer.ActualPort() > 0
-	}, cryptoutilSharedMagic.TestTimeoutCryptoutilReady, cryptoutilSharedMagic.TestTimeoutHTTPRetryInterval)
+	for _, started := range []<-chan struct{}{servers.PublicServer.Started(), servers.AdminServer.Started()} {
+		select {
+		case <-started:
+		case err := <-startErrors:
+			require.FailNow(t, "HTTP server exited before binding", "%v", err)
+		case <-time.After(cryptoutilSharedMagic.TestTimeoutCryptoutilReady):
+			require.FailNow(t, "HTTP server did not bind before startup deadline")
+		}
+	}
 
 	cancel()
 
