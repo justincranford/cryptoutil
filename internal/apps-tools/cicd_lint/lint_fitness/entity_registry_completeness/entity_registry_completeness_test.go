@@ -15,26 +15,6 @@ import (
 	lintFitnessEntityRegistryCompleteness "cryptoutil/internal/apps-tools/cicd_lint/lint_fitness/entity_registry_completeness"
 )
 
-func findProjectRoot(t *testing.T) string {
-	t.Helper()
-
-	dir, err := os.Getwd()
-	require.NoError(t, err, "failed to get working directory")
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip("skipping integration test: cannot find project root (no go.mod)")
-		}
-
-		dir = parent
-	}
-}
-
 func setupAllComponents(t *testing.T, tmpDir string) {
 	t.Helper()
 
@@ -54,7 +34,6 @@ func setupAllComponents(t *testing.T, tmpDir string) {
 		}
 	}
 }
-
 
 // Sequential: changes the process working directory to exercise Check.
 

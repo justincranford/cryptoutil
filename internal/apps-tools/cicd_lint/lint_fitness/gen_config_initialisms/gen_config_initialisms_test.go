@@ -179,28 +179,6 @@ func TestCheckInDir_NoServerConfigs(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-
-func findProjectRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", err
-	}
-
-	for {
-		if _, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil {
-			return dir, nil
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", fmt.Errorf("go.mod not found")
-		}
-
-		dir = parent
-	}
-}
-
 func TestCheckInDir_OperationPaths(t *testing.T) {
 	t.Parallel()
 

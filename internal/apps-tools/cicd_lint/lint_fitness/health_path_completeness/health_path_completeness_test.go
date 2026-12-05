@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -19,33 +18,6 @@ import (
 // testLogger returns a no-op logger for testing.
 func testLogger() *cryptoutilCmdCicdCommon.Logger {
 	return cryptoutilCmdCicdCommon.NewLogger("test")
-}
-
-func findWorkspaceRoot(t *testing.T) string {
-	t.Helper()
-
-	workingDir, err := os.Getwd()
-	require.NoError(t, err)
-
-	if root := findWorkspaceRootFromDir(t, workingDir); root != "" {
-		return root
-	}
-
-	_, sourceFile, _, ok := runtime.Caller(0)
-	require.True(t, ok, "failed to find test source file")
-
-	dir := filepath.Dir(sourceFile)
-	if !filepath.IsAbs(dir) {
-		dir = filepath.Join(workingDir, dir)
-	}
-
-	if root := findWorkspaceRootFromDir(t, dir); root != "" {
-		return root
-	}
-
-	t.Fatal("failed to find project root containing go.mod and internal/apps")
-
-	return ""
 }
 
 func findWorkspaceRootFromDir(t *testing.T, dir string) string {
@@ -165,7 +137,6 @@ func TestCheck_DelegatesToCheckInDir(t *testing.T) {
 	err := CheckInDir(testLogger(), tmpDir, os.ReadDir, os.ReadFile)
 	require.NoError(t, err)
 }
-
 
 // TestCheckInDir_AllPathsPresent verifies that a service with all required paths passes.
 func TestCheckInDir_AllPathsPresent(t *testing.T) {

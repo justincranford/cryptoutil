@@ -13,24 +13,6 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// findProjectRoot traverses up from the current directory to locate go.mod.
-func findProjectRoot() (string, error) {
-	dir, _ := os.Getwd()
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", os.ErrNotExist
-		}
-
-		dir = parent
-	}
-}
-
 // validProductMain returns a valid main.go content for the given product ID.
 func validProductMain(productID string) string {
 	return `// Copyright (c) 2025-2026 Justin Cranford.
@@ -49,9 +31,6 @@ func main() {
 }
 `
 }
-
-
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 
 // TestCheckInDir_AllValid verifies all products pass when synthetic main.go files are valid.
 func TestCheckInDir_AllValid(t *testing.T) {

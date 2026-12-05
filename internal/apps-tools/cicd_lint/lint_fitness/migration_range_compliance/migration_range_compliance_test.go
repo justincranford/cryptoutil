@@ -378,28 +378,6 @@ func TestBuildPSIDRangeMap(t *testing.T) {
 	}
 }
 
-func findProjectRoot() (string, error) {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "", fmt.Errorf("failed to get working directory: %w", err)
-	}
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir, nil
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", os.ErrNotExist
-		}
-
-		dir = parent
-	}
-}
-
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
-
 // Note: TestCheckInDir_NoInternalAppsDir cannot be implemented via CheckInDir because
 // createTemplateMigrationsDirStub necessarily creates internal/apps/ (the template dir
 // lives under it). The equivalent coverage is provided by

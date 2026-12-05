@@ -39,26 +39,6 @@ func setupConfigs(t *testing.T, tmpDir string, psIDs ...string) {
 	}
 }
 
-func findProjectRoot(t *testing.T) string {
-	t.Helper()
-
-	dir, err := os.Getwd()
-	require.NoError(t, err, "failed to get working directory")
-
-	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return dir
-		}
-
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			t.Skip("skipping integration test: cannot find project root (no go.mod)")
-		}
-
-		dir = parent
-	}
-}
-
 // TestFindViolationsInDir_NoDeploymentsDir verifies error when deployments/ is missing.
 func TestFindViolationsInDir_NoDeploymentsDir(t *testing.T) {
 	t.Parallel()
@@ -210,10 +190,6 @@ func TestCheckInDir_NoDeploymentsDir_ReturnsError(t *testing.T) {
 	err := lintFitnessConfigsDeploymentsConsistency.CheckInDir(newTestLogger(), "/nonexistent/path/does/not/exist", os.Stat, os.ReadDir)
 	require.Error(t, err)
 }
-
-
-// TestCheck_FromWorkspaceRoot verifies Check() (no rootDir) works from project root.
-// Sequential: uses os.Chdir (global process state, cannot run in parallel).
 
 // TestFormatViolations verifies FormatViolations joins violations.
 func TestFormatViolations(t *testing.T) {
