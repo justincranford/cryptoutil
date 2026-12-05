@@ -22,6 +22,7 @@ const (
 	testTelemetryProtocolHTTP      = "HTTP"
 	testTelemetryProtocolGRPC      = "gRPC"
 	testInvalidOTLPClientCertErr   = "failed to load OTLP client cert/key"
+	testFailedReadOTLPCACertErr    = "failed to read OTLP CA cert"
 	testGRPCSidecarConnectivityErr = "gRPC sidecar connectivity check failed"
 )
 

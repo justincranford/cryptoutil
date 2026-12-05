@@ -69,6 +69,25 @@ func buildOTLPTLSConfig(settings *TelemetrySettings) (*tls.Config, error) {
 	}, nil
 }
 
+// validateOTLPTLSConfiguration allows system-CA TLS when no TLS files are configured.
+func validateOTLPTLSConfiguration(settings *TelemetrySettings) error {
+	hasCert := settings.OTLPTLSCertFile != ""
+	hasKey := settings.OTLPTLSKeyFile != ""
+	hasCA := settings.OTLPTLSCAFile != ""
+
+	if !hasCert && !hasKey && !hasCA {
+		return nil
+	}
+
+	if !hasCert || !hasKey || !hasCA {
+		return fmt.Errorf("incomplete OTLP TLS configuration: client certificate, key, and CA must be configured together")
+	}
+
+	_, err := buildOTLPTLSConfig(settings)
+
+	return err
+}
+
 // buildOTLPGRPCCredentials returns gRPC transport credentials for OTLP mTLS.
 // Without a client certificate, it uses system CAs and TLS 1.3.
 func buildOTLPGRPCCredentials(settings *TelemetrySettings) (googleGRPCCredentials.TransportCredentials, error) {

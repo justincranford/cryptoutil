@@ -17,6 +17,7 @@ type TelemetrySettings struct {
 	OTLPEnvironment string
 	OTLPHostname    string
 	OTLPEndpoint    string
+	// Configured TLS files require all three and are always validated; without them, TLS uses system CAs.
 	// OTLPTLSCertFile is the path to the client certificate (PEM) for mTLS to the OTLP endpoint.
 	// When set together with OTLPTLSKeyFile and OTLPTLSCAFile, the OTLP exporter uses mTLS.
 	OTLPTLSCertFile string

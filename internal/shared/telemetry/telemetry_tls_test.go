@@ -26,13 +26,18 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const (
+	testFailedParseOTLPCACertErr    = "failed to parse OTLP CA cert PEM"
+	testMalformedOTLPCACertContents = "definitely not a CA PEM"
+)
+
 func TestBuildOTLPTLSConfig_ErrorAndSuccessPaths(t *testing.T) {
 	t.Parallel()
 
 	certFile, keyFile, caFile := writeTestOTLPTLSFiles(t)
 	missingFile := filepath.Join(t.TempDir(), "missing.pem")
 	malformedCAFile := filepath.Join(t.TempDir(), "malformed-ca.pem")
-	require.NoError(t, os.WriteFile(malformedCAFile, []byte("not a certificate"), 0o600))
+	require.NoError(t, os.WriteFile(malformedCAFile, []byte(testMalformedOTLPCACertContents), 0o600))
 
 	tests := []struct {
 		name      string
@@ -54,7 +59,7 @@ func TestBuildOTLPTLSConfig_ErrorAndSuccessPaths(t *testing.T) {
 				OTLPTLSKeyFile:  keyFile,
 				OTLPTLSCAFile:   missingFile,
 			},
-			wantError: "failed to read OTLP CA cert",
+			wantError: testFailedReadOTLPCACertErr,
 		},
 		{
 			name: "CA certificate malformed",
@@ -63,7 +68,7 @@ func TestBuildOTLPTLSConfig_ErrorAndSuccessPaths(t *testing.T) {
 				OTLPTLSKeyFile:  keyFile,
 				OTLPTLSCAFile:   malformedCAFile,
 			},
-			wantError: "failed to parse OTLP CA cert PEM",
+			wantError: testFailedParseOTLPCACertErr,
 		},
 		{
 			name: "valid mTLS material",
@@ -307,6 +312,139 @@ func TestTelemetryInitializers_ApplyMTLSCredentials(t *testing.T) {
 			require.NoError(t, logsProvider.Shutdown(ctx))
 			require.NoError(t, metricsProvider.Shutdown(ctx))
 			require.NoError(t, tracesProvider.Shutdown(ctx))
+		})
+	}
+}
+
+func TestNewTelemetryService_OTLPDisabledTLSConfiguration(t *testing.T) {
+	t.Parallel()
+
+	certFile, keyFile, caFile := writeTestOTLPTLSFiles(t)
+	missingFile := filepath.Join(t.TempDir(), "missing.pem")
+	malformedCAFile := filepath.Join(t.TempDir(), "malformed-ca.pem")
+	require.NoError(t, os.WriteFile(malformedCAFile, []byte(testMalformedOTLPCACertContents), 0o600))
+
+	const incompleteTLSConfigurationErr = "incomplete OTLP TLS configuration"
+
+	tests := []struct {
+		name     string
+		endpoint string
+		certFile string
+		keyFile  string
+		caFile   string
+		wantErr  string
+	}{
+		{
+			name:     "HTTPS invalid configured client certificate",
+			endpoint: testHTTPSEndpoint,
+			certFile: missingFile,
+			keyFile:  missingFile,
+			caFile:   caFile,
+			wantErr:  testInvalidOTLPClientCertErr,
+		},
+		{
+			name:     "HTTPS missing configured CA certificate",
+			endpoint: testHTTPSEndpoint,
+			certFile: certFile,
+			keyFile:  keyFile,
+			caFile:   missingFile,
+			wantErr:  testFailedReadOTLPCACertErr,
+		},
+		{
+			name:     "HTTPS missing configured client key",
+			endpoint: testHTTPSEndpoint,
+			certFile: certFile,
+			caFile:   caFile,
+			wantErr:  incompleteTLSConfigurationErr,
+		},
+		{
+			name:     "HTTPS missing configured CA",
+			endpoint: testHTTPSEndpoint,
+			certFile: certFile,
+			keyFile:  keyFile,
+			wantErr:  incompleteTLSConfigurationErr,
+		},
+		{
+			name:     "HTTPS CA-only configuration",
+			endpoint: testHTTPSEndpoint,
+			caFile:   caFile,
+			wantErr:  incompleteTLSConfigurationErr,
+		},
+		{
+			name:     "HTTPS key-only configuration",
+			endpoint: testHTTPSEndpoint,
+			keyFile:  keyFile,
+			wantErr:  incompleteTLSConfigurationErr,
+		},
+		{
+			name:     "gRPCS missing configured client certificate",
+			endpoint: testGRPCSEndpoint,
+			certFile: missingFile,
+			keyFile:  missingFile,
+			caFile:   caFile,
+			wantErr:  testInvalidOTLPClientCertErr,
+		},
+		{
+			name:     "HTTP missing configured client certificate",
+			endpoint: testHTTPEndpoint,
+			keyFile:  keyFile,
+			caFile:   caFile,
+			wantErr:  incompleteTLSConfigurationErr,
+		},
+		{
+			name:     "HTTP malformed configured CA",
+			endpoint: testHTTPEndpoint,
+			certFile: certFile,
+			keyFile:  keyFile,
+			caFile:   malformedCAFile,
+			wantErr:  testFailedParseOTLPCACertErr,
+		},
+		{
+			name:     "disabled HTTP export without TLS configuration",
+			endpoint: testHTTPEndpoint,
+		},
+		{
+			name:     "disabled HTTPS export with system CA mode",
+			endpoint: testHTTPSEndpoint,
+		},
+		{
+			name:     "disabled HTTPS export with valid TLS configuration",
+			endpoint: testHTTPSEndpoint,
+			certFile: certFile,
+			keyFile:  keyFile,
+			caFile:   caFile,
+		},
+		{
+			name:     "disabled HTTP export validates valid TLS configuration",
+			endpoint: testHTTPEndpoint,
+			certFile: certFile,
+			keyFile:  keyFile,
+			caFile:   caFile,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			settings := NewTestTelemetrySettings("test_otlp_disabled_tls")
+			settings.OTLPEnabled = false
+			settings.OTLPEndpoint = tc.endpoint
+			settings.OTLPTLSCertFile = tc.certFile
+			settings.OTLPTLSKeyFile = tc.keyFile
+			settings.OTLPTLSCAFile = tc.caFile
+
+			service, err := NewTelemetryService(context.Background(), settings)
+			if tc.wantErr != "" {
+				require.Nil(t, service)
+				require.ErrorContains(t, err, tc.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.NotNil(t, service)
+			service.Shutdown()
 		})
 	}
 }

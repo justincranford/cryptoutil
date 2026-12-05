@@ -14,6 +14,8 @@ import (
 	"time"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+
+	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -108,4 +110,25 @@ func TestTrace(t *testing.T) {
 	defer exampleChildSpan2.End()
 
 	testTelemetryService.Slogger.Info("exampleChildSpan2", "testCtx", exampleChildSpanContext2, "span", exampleChildSpan2)
+}
+
+func TestNewTelemetryService_OTLPDisabledSkipsSidecarHealthCheck(t *testing.T) {
+	t.Parallel()
+
+	settings := NewTestTelemetrySettings("test_otlp_disabled_health_check")
+	settings.OTLPEnabled = false
+	settings.OTLPEndpoint = testHTTPSEndpoint
+
+	sidecarHealthCheckCount := 0
+	initializers := defaultTelemetryServiceInitializers()
+	initializers.checkSidecarHealthWithRetry = func(context.Context, *TelemetrySettings) ([]error, error) {
+		sidecarHealthCheckCount++
+
+		return nil, nil
+	}
+
+	service, err := newTelemetryServiceWithInitializers(context.Background(), settings, initializers)
+	require.NoError(t, err)
+	require.Zero(t, sidecarHealthCheckCount)
+	service.Shutdown()
 }

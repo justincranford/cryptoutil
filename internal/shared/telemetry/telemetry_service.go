@@ -98,6 +98,10 @@ func newTelemetryServiceWithInitializers(ctx context.Context, settings *Telemetr
 		return nil, fmt.Errorf("service name must be non-empty")
 	}
 
+	if err := validateOTLPTLSConfiguration(settings); err != nil {
+		return nil, fmt.Errorf("failed to validate OTLP TLS configuration: %w", err)
+	}
+
 	// Check sidecar connectivity during startup if OTLP is enabled
 	var retryErrors []error
 
