@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -22,6 +23,7 @@ type sqlStep struct {
 	err   bool
 }
 type sqlConnector struct {
+	mu               sync.Mutex
 	t                *testing.T
 	steps            []sqlStep
 	closed           bool
@@ -71,12 +73,18 @@ func (tx *scriptTransaction) Rollback() error {
 }
 
 func (c *sqlConnection) Close() error {
+	c.script.mu.Lock()
+	defer c.script.mu.Unlock()
+
 	c.script.closed = true
 
 	return nil
 }
 
 func (c *sqlConnection) step(query string) (sqlStep, error) {
+	c.script.mu.Lock()
+	defer c.script.mu.Unlock()
+
 	c.script.queries = append(c.script.queries, query)
 	if strings.Contains(query, testPublicationQuery) {
 		require.Contains(c.script.t, query, "puballtables AND pubinsert AND pubupdate AND pubdelete AND pubtruncate AND NOT pubviaroot")
@@ -93,6 +101,27 @@ func (c *sqlConnection) step(query string) (sqlStep, error) {
 	}
 
 	return step, nil
+}
+
+func (c *sqlConnector) remainingSteps() []sqlStep {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return append([]sqlStep(nil), c.steps...)
+}
+
+func (c *sqlConnector) recordedQueries() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return append([]string(nil), c.queries...)
+}
+
+func (c *sqlConnector) hasNoSteps() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return len(c.steps) == 0
 }
 
 func (c *sqlConnection) QueryContext(ctx context.Context, query string, _ []driver.NamedValue) (driver.Rows, error) {
@@ -208,7 +237,7 @@ func TestSQLDatabaseIdentityAndCreation(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			require.Empty(t, script.steps)
+			require.Empty(t, script.remainingSteps())
 			require.NoError(t, client.Close())
 		})
 	}
@@ -257,7 +286,7 @@ func TestSQLPublicationGuards(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			require.Empty(t, script.steps)
+			require.Empty(t, script.remainingSteps())
 
 			require.NoError(t, client.Close())
 		})
@@ -289,7 +318,7 @@ func TestSQLSchemaParityInspection(t *testing.T) {
 				require.Equal(t, testSchema, got)
 			}
 
-			require.Empty(t, script.steps)
+			require.Empty(t, script.remainingSteps())
 			require.NoError(t, client.Close())
 		})
 	}
@@ -368,7 +397,7 @@ func TestSQLGuardedSubscription(t *testing.T) {
 
 			err = client.EnsureSubscription(ctx, target, source)
 
-			for _, query := range script.queries {
+			for _, query := range script.recordedQueries() {
 				if strings.Contains(query, "pg_stat_subscription") {
 					require.Equal(t, 3, strings.Count(query, "s.subdbid=(SELECT oid FROM pg_database WHERE datname=current_database())"))
 					require.Contains(t, query, "s.oid=st.subid")
@@ -384,7 +413,7 @@ func TestSQLGuardedSubscription(t *testing.T) {
 				require.NotContains(t, err.Error(), "DO-NOT-LOG")
 			}
 
-			require.Empty(t, script.steps)
+			require.Empty(t, script.remainingSteps())
 			require.NoError(t, client.Close())
 		})
 	}
@@ -397,7 +426,7 @@ type cancelAfterQueries struct {
 }
 
 func (c *cancelAfterQueries) Done() <-chan struct{} {
-	if len(c.script.steps) == 0 {
+	if c.script.hasNoSteps() {
 		c.cancel()
 	}
 
