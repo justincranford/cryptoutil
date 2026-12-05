@@ -25,11 +25,12 @@ const (
 
 // TLSAppVariantSpec describes one app variant in a PS-ID compose stack.
 type TLSAppVariantSpec struct {
-	Name           string
-	PublicPort     int
-	ServerCertCN   string
-	ClientCertPath string
-	ClientKeyPath  string
+	Name            string
+	OTLPServiceName string
+	PublicPort      int
+	ServerCertCN    string
+	ClientCertPath  string
+	ClientKeyPath   string
 }
 
 // TLSPSIDSpec contains all PS-ID specific inputs needed by TLS E2E orchestration tests.
@@ -39,29 +40,31 @@ type TLSPSIDSpec struct {
 	ComposeFile         string
 	ComposeOverrideFile string
 
-	PublicCACertPath     string
-	AppHealthEndpoint    string
-	PKIInitServiceName   string
-	OTelServiceName      string
-	GrafanaServiceName   string
-	OTelGRPCPort         int
-	OTelHTTPPort         int
-	OTelHealthPort       int
-	OTelServerCertCN     string
-	OTelClientCertPath   string
-	OTelClientKeyPath    string
-	GrafanaUIPort        int
-	GrafanaOTLPGRPCPort  int
-	GrafanaServerCertCN  string
-	GrafanaInfraCertPath string
-	GrafanaInfraKeyPath  string
+	PublicCACertPath         string
+	AppHealthEndpoint        string
+	PKIInitServiceName       string
+	OTelServiceName          string
+	GrafanaServiceName       string
+	OTelGRPCPort             int
+	OTelHTTPPort             int
+	OTelHealthPort           int
+	OTelServerCertCN         string
+	OTelClientCertPath       string
+	OTelClientKeyPath        string
+	OTelHealthClientCertPath string
+	OTelHealthClientKeyPath  string
+	GrafanaUIPort            int
+	GrafanaOTLPGRPCPort      int
+	GrafanaServerCertCN      string
+	GrafanaInfraCertPath     string
+	GrafanaInfraKeyPath      string
 
 	AppVariants []TLSAppVariantSpec
 }
 
-// OTelHealthURL returns the host URL for OTel collector health checks.
+// OTelHealthURL returns the host URL for OTel collector lifecycle checks.
 func (spec TLSPSIDSpec) OTelHealthURL() string {
-	return fmt.Sprintf("http://127.0.0.1:%d/", spec.OTelHealthPort)
+	return fmt.Sprintf("https://127.0.0.1:%d/livez", spec.OTelHealthPort)
 }
 
 // StartupServices returns the compose services needed by TLS E2E tests.
@@ -110,6 +113,7 @@ func NewTLSPSIDSpec(psid string) (TLSPSIDSpec, error) {
 	sqliteTwoClientCertPath, sqliteTwoClientKeyPath := serviceUserCertAndKeyPath(certRootDir, psid, "sqlite-2-serviceuser-db")
 	postgresClientCertPath, postgresClientKeyPath := serviceUserCertAndKeyPath(certRootDir, psid, "postgres-serviceuser-db")
 	otelClientCertPath, otelClientKeyPath := otelClientCertAndKeyPath(certRootDir, psid)
+	otelHealthClientCertPath, otelHealthClientKeyPath := otelHealthClientCertAndKeyPath(certRootDir)
 	grafanaInfraCertPath, grafanaInfraKeyPath := grafanaInfraCertAndKeyPath(certRootDir)
 
 	appVariants := []TLSAppVariantSpec{
@@ -143,6 +147,12 @@ func NewTLSPSIDSpec(psid string) (TLSPSIDSpec, error) {
 		},
 	}
 
+	appServicePrefix := psid + "-app-"
+	for i := range appVariants {
+		variantName := strings.TrimPrefix(appVariants[i].Name, appServicePrefix)
+		appVariants[i].OTLPServiceName = psid + "-" + variantName
+	}
+
 	publicCACertPath := filepath.Join(deploymentDir, "certs", cryptoutilSharedMagic.PKIInitAdminCABundleFilename)
 
 	return TLSPSIDSpec{
@@ -151,23 +161,25 @@ func NewTLSPSIDSpec(psid string) (TLSPSIDSpec, error) {
 		ComposeFile:         filepath.Join(deploymentDir, cryptoutilSharedMagic.COMPOSE_YML),
 		ComposeOverrideFile: filepath.Join(deploymentDir, "compose-test-otel-expose.yml"),
 
-		PublicCACertPath:     publicCACertPath,
-		AppHealthEndpoint:    cryptoutilSharedMagic.KMSE2EHealthEndpoint,
-		PKIInitServiceName:   cryptoutilSharedMagic.PSIDPKIInit,
-		OTelServiceName:      cryptoutilSharedMagic.OtelTLSE2EContainer,
-		GrafanaServiceName:   cryptoutilSharedMagic.GrafanaTLSE2EContainer,
-		OTelGRPCPort:         cryptoutilSharedMagic.OtelTLSE2EGRPCPort,
-		OTelHTTPPort:         cryptoutilSharedMagic.OtelTLSE2EHTTPPort,
-		OTelHealthPort:       cryptoutilSharedMagic.OtelTLSE2EHealthPort,
-		OTelServerCertCN:     cryptoutilSharedMagic.OtelTLSE2EOtelServerCertCN,
-		OTelClientCertPath:   otelClientCertPath,
-		OTelClientKeyPath:    otelClientKeyPath,
-		GrafanaUIPort:        cryptoutilSharedMagic.GrafanaTLSE2EUIPort,
-		GrafanaOTLPGRPCPort:  cryptoutilSharedMagic.GrafanaTLSE2EOTLPGRPCPort,
-		GrafanaServerCertCN:  cryptoutilSharedMagic.GrafanaTLSE2EServerCertCN,
-		GrafanaInfraCertPath: grafanaInfraCertPath,
-		GrafanaInfraKeyPath:  grafanaInfraKeyPath,
-		AppVariants:          appVariants,
+		PublicCACertPath:         publicCACertPath,
+		AppHealthEndpoint:        cryptoutilSharedMagic.KMSE2EHealthEndpoint,
+		PKIInitServiceName:       cryptoutilSharedMagic.PSIDPKIInit,
+		OTelServiceName:          cryptoutilSharedMagic.OtelTLSE2EContainer,
+		GrafanaServiceName:       cryptoutilSharedMagic.GrafanaTLSE2EContainer,
+		OTelGRPCPort:             cryptoutilSharedMagic.OtelTLSE2EGRPCPort,
+		OTelHTTPPort:             cryptoutilSharedMagic.OtelTLSE2EHTTPPort,
+		OTelHealthPort:           cryptoutilSharedMagic.OtelTLSE2EHealthPort,
+		OTelServerCertCN:         cryptoutilSharedMagic.OtelTLSE2EOtelServerCertCN,
+		OTelClientCertPath:       otelClientCertPath,
+		OTelClientKeyPath:        otelClientKeyPath,
+		OTelHealthClientCertPath: otelHealthClientCertPath,
+		OTelHealthClientKeyPath:  otelHealthClientKeyPath,
+		GrafanaUIPort:            cryptoutilSharedMagic.GrafanaTLSE2EUIPort,
+		GrafanaOTLPGRPCPort:      cryptoutilSharedMagic.GrafanaTLSE2EOTLPGRPCPort,
+		GrafanaServerCertCN:      cryptoutilSharedMagic.GrafanaTLSE2EServerCertCN,
+		GrafanaInfraCertPath:     grafanaInfraCertPath,
+		GrafanaInfraKeyPath:      grafanaInfraKeyPath,
+		AppVariants:              appVariants,
 	}, nil
 }
 
@@ -194,8 +206,15 @@ func otelClientCertAndKeyPath(certRootDir, psid string) (string, string) {
 	return filepath.Join(entityDir, entityName+cryptoutilSharedMagic.PKIInitPublicCertFileExtension), filepath.Join(entityDir, entityName+cryptoutilSharedMagic.PKIInitPrivateKeyFileExtension)
 }
 
-func grafanaInfraCertAndKeyPath(certRootDir string) (string, string) {
+func otelHealthClientCertAndKeyPath(certRootDir string) (string, string) {
 	entityName := "otel-collector-contrib-https-client-entity-infra"
+	entityDir := filepath.Join(certRootDir, entityName)
+
+	return filepath.Join(entityDir, entityName+cryptoutilSharedMagic.PKIInitPublicCertFileExtension), filepath.Join(entityDir, entityName+cryptoutilSharedMagic.PKIInitPrivateKeyFileExtension)
+}
+
+func grafanaInfraCertAndKeyPath(certRootDir string) (string, string) {
+	entityName := "grafana-otel-lgtm-https-client-entity-infra"
 	entityDir := filepath.Join(certRootDir, entityName)
 
 	return filepath.Join(entityDir, entityName+cryptoutilSharedMagic.PKIInitPublicCertFileExtension), filepath.Join(entityDir, entityName+cryptoutilSharedMagic.PKIInitPrivateKeyFileExtension)

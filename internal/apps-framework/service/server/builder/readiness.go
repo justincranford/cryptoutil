@@ -54,6 +54,8 @@ func newReadinessMonitor(
 	}
 
 	if settings.OTLPEnabled {
+		// This is a lifecycle proxy, not a delivery check. Replace the readiness-specific
+		// check with healthcheckv2 when supported by the deployed Collector distribution.
 		collectorCheck, err := newCollectorHealthCheck(
 			settings.OTLPHealthEndpoint,
 			settings.OTLPTLSCAFile,

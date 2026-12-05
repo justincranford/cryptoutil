@@ -5,8 +5,8 @@
 //go:build e2e
 
 // Package test_orch_e2e_test provides E2E tests for OTel Collector TLS connectivity.
-// These tests start the sm-kms docker compose stack (pki-init + OTel Collector)
-// with a test override that exposes OTel OTLP ports to the host, then verify:
+// These tests reuse a complete running PS-ID stack or initialize one only when no containers or
+// certificate volumes exist. The test override exposes OTel OTLP ports to the host; tests verify:
 //  1. OTel server TLS: server cert is Cat 2 (public-https-server-entity-otel-collector-contrib)
 //  2. App→OTel mTLS: Cat 9 app client cert accepted; no-cert connection rejected
 package test_orch_e2e_test
@@ -19,8 +19,11 @@ import (
 	http "net/http"
 	"os"
 	"os/exec"
+	"path"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,7 +32,6 @@ import (
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// TestMain starts the OTel compose stack once for all tests in this package.
 var (
 	tlsPSIDSpec    cryptoutilTestOrchE2E.TLSPSIDSpec
 	composeManager *cryptoutilTestOrchE2E.ComposeManager
@@ -67,83 +69,242 @@ func TestMain(m *testing.M) {
 	composeManager = cm
 
 	ctx := context.Background()
+	startedByTest := false
 
-	if err := cm.Start(ctx); err != nil {
-		fmt.Printf("ERROR: compose up failed: %v\n", err)
-
-		_ = cm.Stop(ctx)
-
-		os.Exit(1)
-	}
-
-	runtimeCAPath, err := materializeRuntimePublicCACert(spec)
+	stackRunning, err := cm.IsStackRunning(ctx)
 	if err != nil {
-		fmt.Printf("ERROR: failed to load runtime CA cert: %v\n", err)
-
-		_ = cm.Stop(ctx)
+		fmt.Printf("ERROR: failed to inspect existing Compose stack: %v\n", err)
 
 		os.Exit(1)
 	}
 
-	tlsPSIDSpec.PublicCACertPath = runtimeCAPath
+	switch {
+	case stackRunning:
+		fmt.Printf("Reusing the running E2E stack for psid=%q without running PKI initialization.\n", selectedPSID)
+	default:
+		hasContainers, err := cm.HasAnyContainers(ctx)
+		if err != nil {
+			fmt.Printf("ERROR: failed to inspect existing Compose containers: %v\n", err)
 
-	defer func() {
-		_ = os.Remove(runtimeCAPath)
-	}()
+			os.Exit(1)
+		}
 
-	// Run all tests.
+		if hasContainers {
+			fmt.Printf("ERROR: an incomplete Compose stack already exists for psid=%q; refusing to run pki-init against its volumes.\n", selectedPSID)
+
+			os.Exit(1)
+		}
+
+		existingCertificateVolumes, err := cm.ExistingCertificateVolumes(ctx)
+		if err != nil {
+			fmt.Printf("ERROR: failed to inspect certificate volumes before initialization: %v\n", err)
+
+			os.Exit(1)
+		}
+
+		if len(existingCertificateVolumes) != 0 {
+			fmt.Printf("ERROR: existing certificate volumes %v are not known to be disposable; refusing to run pki-init or otel-certs-init.\n", existingCertificateVolumes)
+
+			os.Exit(1)
+		}
+
+		if err := cm.Start(ctx); err != nil {
+			fmt.Printf("ERROR: compose up failed: %v\n", err)
+
+			os.Exit(1)
+		}
+
+		startedByTest = true
+	}
+
+	runtimeSpec, runtimeCertDir, err := materializeRuntimeTLSCredentials(ctx, spec)
+	if err != nil {
+		fmt.Printf("ERROR: failed to materialize runtime TLS credentials: %v\n", err)
+
+		os.Exit(1)
+	}
+
+	tlsPSIDSpec = runtimeSpec
+
 	code := m.Run()
 
-	if err := cm.Stop(ctx); err != nil {
-		fmt.Printf("WARNING: compose down failed: %v\n", err)
+	if startedByTest && runningInCIEnvironment() {
+		if err := cm.Stop(ctx); err != nil {
+			fmt.Printf("WARNING: compose down failed: %v\n", err)
+
+			code = 1
+		}
+	} else if startedByTest {
+		fmt.Printf("Retaining the local E2E stack for safe reuse; no volumes are removed.\n")
+	}
+
+	if err := os.RemoveAll(runtimeCertDir); err != nil {
+		fmt.Printf("WARNING: failed to remove test-owned TLS credential directory %q: %v\n", runtimeCertDir, err)
+
+		code = 1
 	}
 
 	os.Exit(code)
 }
 
-func materializeRuntimePublicCACert(spec cryptoutilTestOrchE2E.TLSPSIDSpec) (string, error) {
-	const runtimePublicCAPath = "/etc/pki-init/certs/public-https-server-issuing-ca/truststore/public-https-server-issuing-ca.crt"
+func runningInCIEnvironment() bool {
+	ciValue := strings.TrimSpace(os.Getenv("CI"))
 
-	f, err := os.CreateTemp("", "cryptoutil-test-orch-public-ca-*.crt")
+	return strings.EqualFold(ciValue, "true") || ciValue == "1"
+}
+
+func materializeRuntimeTLSCredentials(
+	parentCtx context.Context,
+	spec cryptoutilTestOrchE2E.TLSPSIDSpec,
+) (cryptoutilTestOrchE2E.TLSPSIDSpec, string, error) {
+	if len(spec.AppVariants) == 0 {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", fmt.Errorf("E2E TLS credentials require at least one app variant")
+	}
+
+	projectRoot := filepath.Clean(filepath.Join(filepath.Dir(spec.ComposeFile), "..", ".."))
+
+	outputRoot := filepath.Join(projectRoot, cryptoutilSharedMagic.CICDExcludeDirTestOutput, "test-orch-e2e")
+	if err := os.MkdirAll(outputRoot, 0o700); err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", fmt.Errorf("create test output directory: %w", err)
+	}
+
+	runtimeCertDir, err := os.MkdirTemp(outputRoot, "runtime-certificates-")
 	if err != nil {
-		return "", fmt.Errorf("create temp CA file: %w", err)
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", fmt.Errorf("create test-owned TLS credential directory: %w", err)
 	}
 
-	tmpPath := f.Name()
+	cleanupOnError := true
+	defer func() {
+		if cleanupOnError {
+			if cleanupErr := os.RemoveAll(runtimeCertDir); cleanupErr != nil {
+				fmt.Fprintf(os.Stderr, "ERROR: failed to remove test-owned TLS credentials %q: %v\n", runtimeCertDir, cleanupErr)
+			}
+		}
+	}()
 
-	if closeErr := f.Close(); closeErr != nil {
-		return "", fmt.Errorf("close temp CA file before copy: %w", closeErr)
+	copyCtx, cancel := context.WithTimeout(parentCtx, cryptoutilSharedMagic.OtelTLSE2EHealthTimeout)
+	defer cancel()
+
+	runtimeSpec := spec
+	appServiceName := spec.AppVariants[0].Name
+	materializedPaths := make(map[string]string)
+
+	copyContainerFile := func(containerPath, filename string) (string, error) {
+		if existingPath, ok := materializedPaths[containerPath]; ok {
+			return existingPath, nil
+		}
+
+		destination := filepath.Join(runtimeCertDir, filename)
+		cmd := exec.CommandContext(copyCtx, "docker", "compose",
+			"-f", spec.ComposeFile,
+			"-f", spec.ComposeOverrideFile,
+			"cp",
+			fmt.Sprintf("%s:%s", appServiceName, containerPath),
+			destination,
+		)
+
+		output, copyErr := cmd.CombinedOutput()
+		if copyErr != nil {
+			return "", fmt.Errorf("copy %s from app service %s: %w: %s", containerPath, appServiceName, copyErr, strings.TrimSpace(string(output)))
+		}
+
+		fileInfo, statErr := os.Stat(destination)
+		if statErr != nil {
+			return "", fmt.Errorf("stat materialized TLS file %q: %w", destination, statErr)
+		}
+
+		if fileInfo.Size() == 0 {
+			return "", fmt.Errorf("materialized TLS file %q is empty", destination)
+		}
+
+		if chmodErr := os.Chmod(destination, cryptoutilSharedMagic.FilePermissionsDefault); chmodErr != nil {
+			return "", fmt.Errorf("restrict permissions on materialized TLS file %q: %w", destination, chmodErr)
+		}
+
+		materializedPaths[containerPath] = destination
+
+		return destination, nil
 	}
 
-	cmd := exec.Command(
-		"docker", "compose",
-		"-f", spec.ComposeFile,
-		"-f", spec.ComposeOverrideFile,
-		"cp",
-		fmt.Sprintf("%s:%s", spec.OTelServiceName, runtimePublicCAPath),
-		tmpPath,
+	copyFromCertVolume := func(hostPath string) (string, error) {
+		certRoot := filepath.Join(filepath.Dir(spec.ComposeFile), "certs", spec.PSID)
+
+		relativePath, relErr := filepath.Rel(certRoot, hostPath)
+		if relErr != nil {
+			return "", fmt.Errorf("resolve certificate volume path for %q: %w", hostPath, relErr)
+		}
+
+		parentRelativePath := ".." + string(filepath.Separator)
+		if relativePath == ".." || strings.HasPrefix(relativePath, parentRelativePath) {
+			return "", fmt.Errorf("certificate path %q is outside the generated PS-ID volume", hostPath)
+		}
+
+		containerPath := path.Join("/certs", spec.PSID, filepath.ToSlash(relativePath))
+
+		return copyContainerFile(containerPath, filepath.Base(hostPath))
+	}
+
+	publicCAContainerPath := path.Join(
+		"/certs", spec.PSID, "public-https-server-issuing-ca", "truststore", "public-https-server-issuing-ca.crt",
 	)
 
-	if out, copyErr := cmd.CombinedOutput(); copyErr != nil {
-		_ = os.Remove(tmpPath)
-
-		return "", fmt.Errorf("copy runtime CA from %s: %w: %s", runtimePublicCAPath, copyErr, string(out))
+	runtimeSpec.PublicCACertPath, err = copyContainerFile(publicCAContainerPath, "public-https-server-issuing-ca.crt")
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
 	}
 
-	caPEM, readErr := os.ReadFile(tmpPath)
-	if readErr != nil {
-		_ = os.Remove(tmpPath)
+	for i := range runtimeSpec.AppVariants {
+		runtimeSpec.AppVariants[i].ClientCertPath, err = copyFromCertVolume(spec.AppVariants[i].ClientCertPath)
+		if err != nil {
+			return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+		}
 
-		return "", fmt.Errorf("read copied runtime CA file: %w", readErr)
+		runtimeSpec.AppVariants[i].ClientKeyPath, err = copyFromCertVolume(spec.AppVariants[i].ClientKeyPath)
+		if err != nil {
+			return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+		}
 	}
 
-	if len(caPEM) == 0 {
-		_ = os.Remove(tmpPath)
-
-		return "", fmt.Errorf("copied runtime CA file is empty: %s", runtimePublicCAPath)
+	runtimeSpec.OTelClientCertPath, err = copyFromCertVolume(spec.OTelClientCertPath)
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
 	}
 
-	return tmpPath, nil
+	runtimeSpec.OTelClientKeyPath, err = copyFromCertVolume(spec.OTelClientKeyPath)
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+	}
+
+	runtimeSpec.OTelHealthClientCertPath, err = copyFromCertVolume(spec.OTelHealthClientCertPath)
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+	}
+
+	runtimeSpec.OTelHealthClientKeyPath, err = copyFromCertVolume(spec.OTelHealthClientKeyPath)
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+	}
+
+	runtimeSpec.GrafanaInfraCertPath, err = copyFromCertVolume(spec.GrafanaInfraCertPath)
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+	}
+
+	runtimeSpec.GrafanaInfraKeyPath, err = copyFromCertVolume(spec.GrafanaInfraKeyPath)
+	if err != nil {
+		return cryptoutilTestOrchE2E.TLSPSIDSpec{}, "", err
+	}
+
+	cleanupOnError = false
+
+	return runtimeSpec, runtimeCertDir, nil
+}
+
+func TestOtelHealthTLSRejection(t *testing.T) {
+	t.Parallel()
+
+	cryptoutilTestOrchE2E.WaitForOTelHealth(t, tlsPSIDSpec, cryptoutilSharedMagic.OtelTLSE2EHealthTimeout)
+	cryptoutilTestOrchE2E.AssertOTelHealthTLSRejections(t, tlsPSIDSpec)
 }
 
 // TestOtelServerTLS_GRPC verifies OTel gRPC :4317 TLS handshake succeeds with valid Cat 9 client cert.
@@ -169,7 +330,6 @@ func TestOtelServerTLS_GRPC(t *testing.T) {
 
 	defer func() { _ = conn.Close() }()
 
-	// Verify server cert CN matches the expected Cat 2 identity.
 	certs := conn.ConnectionState().PeerCertificates
 	require.NotEmpty(t, certs, "OTel gRPC server must present a certificate")
 
@@ -206,23 +366,11 @@ func TestOtelServerTLS_HTTP(t *testing.T) {
 
 	url := fmt.Sprintf("https://127.0.0.1:%d", tlsPSIDSpec.OTelHTTPPort)
 	resp, err := client.Get(url) //nolint:noctx // Direct TLS verification, no context needed.
-	// OTel HTTP receiver responds with 405 on GET (expects OTLP POST) — that's OK.
-	// We only care that the TLS handshake succeeded (no certificate errors).
-	if err == nil {
-		defer func() { _ = resp.Body.Close() }()
-		// Any non-TLS HTTP response confirms TLS handshake success.
-		t.Logf("OTel HTTP TLS handshake succeeded: status=%d", resp.StatusCode)
-	} else {
-		// Some environments enforce stricter receiver-side client cert validation and may reject
-		// host-provided cert material with unknown authority. Treat this as an acceptable secure failure mode.
-		if strings.Contains(err.Error(), "unknown certificate authority") || strings.Contains(err.Error(), cryptoutilSharedMagic.TLSName) {
-			t.Logf("OTel HTTP rejected client cert via TLS policy (acceptable in this environment): %v", err)
+	require.NoError(t, err, "OTel HTTP must accept the configured client certificate")
 
-			return
-		}
+	defer func() { _ = resp.Body.Close() }()
 
-		require.NoError(t, err, "OTel HTTP request failed unexpectedly")
-	}
+	t.Logf("OTel HTTP TLS handshake succeeded: status=%d", resp.StatusCode)
 }
 
 // TestOtelMTLS_Rejection verifies that connections WITHOUT a client cert are rejected by OTel.
@@ -246,18 +394,12 @@ func TestOtelMTLS_Rejection(t *testing.T) {
 
 	conn, err := tls.DialWithDialer(&net.Dialer{Timeout: cryptoutilSharedMagic.IMDefaultTimeout}, "tcp", addr, tlsCfg)
 	if err == nil {
-		_ = conn.Close()
+		defer func() { _ = conn.Close() }()
 
-		t.Log("OTel gRPC accepted no-cert client (policy appears verify-if-given in this environment)")
-
-		return
+		require.NoError(t, conn.SetReadDeadline(time.Now().UTC().Add(cryptoutilSharedMagic.IMDefaultTimeout)))
+		_, err = conn.Read(make([]byte, 1))
 	}
 
-	if strings.Contains(err.Error(), cryptoutilSharedMagic.TLSName) || strings.Contains(err.Error(), "certificate") {
-		t.Logf("OTel gRPC correctly rejected no-cert connection: %v", err)
-
-		return
-	}
-
-	require.NoError(t, err, "unexpected non-TLS error from no-cert OTel gRPC dial")
+	require.Error(t, err, "OTel gRPC must reject a missing client certificate")
+	require.Contains(t, strings.ToLower(err.Error()), cryptoutilSharedMagic.TLSName)
 }
