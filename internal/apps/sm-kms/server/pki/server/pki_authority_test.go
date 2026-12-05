@@ -25,8 +25,6 @@ func TestGetOrCreateCA_PersistsAuthorityAcrossRestart(t *testing.T) {
 
 	db := lockAndResetPKITestDB(t)
 
-	defer unlockPKITestDB()
-
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
 
@@ -75,8 +73,6 @@ func TestGetOrCreateCA_DistributionURLsAreDeploymentConfiguration(t *testing.T) 
 
 	db := lockAndResetPKITestDB(t)
 
-	defer unlockPKITestDB()
-
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
 
@@ -124,8 +120,6 @@ func TestGetOrCreateCA_EncryptionFailureDoesNotPersistKey(t *testing.T) {
 
 	db := lockAndResetPKITestDB(t)
 
-	defer unlockPKITestDB()
-
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
 
@@ -151,8 +145,6 @@ func TestGetOrCreateCA_PersistenceFailureDoesNotReturnUnpersistedAuthority(t *te
 	t.Parallel()
 
 	db := lockAndResetPKITestDB(t)
-
-	defer unlockPKITestDB()
 
 	baseStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)
@@ -243,8 +235,6 @@ func TestGetOrCreateCA_ConfigurableIdentitySupportsRollover(t *testing.T) {
 	t.Parallel()
 
 	db := lockAndResetPKITestDB(t)
-
-	defer unlockPKITestDB()
 
 	authorityStore, err := cryptoutilCAStorage.NewGORMAuthorityStore(db)
 	require.NoError(t, err)

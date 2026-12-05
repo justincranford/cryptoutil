@@ -152,8 +152,8 @@ func TestTelemetryInitializers_ApplyMTLSCredentials(t *testing.T) {
 		otlpEnabled bool
 	}{
 		{name: testTelemetryProtocolHTTPS, endpoint: testHTTPSEndpoint, otlpEnabled: true},
-		{name: testTelemetryProtocolGRPCS, endpoint: testGRPCSEndpoint},
-		{name: "gRPCS mTLS", endpoint: "grpcs://localhost:4317"},
+		{name: testTelemetryProtocolGRPCS, endpoint: testGRPCSEndpoint, otlpEnabled: true},
+		{name: "gRPCS mTLS", endpoint: "grpcs://localhost:4317", otlpEnabled: true},
 	}
 
 	for _, tc := range tests {
@@ -182,10 +182,27 @@ func TestTelemetryInitializers_ApplyMTLSCredentials(t *testing.T) {
 			require.NotNil(t, tracesProvider)
 
 			if tc.otlpEnabled {
-				// Exporter shutdown tries the configured endpoint, where no test collector is listening.
-				_ = logsProvider.Shutdown(ctx)
-				_ = metricsProvider.Shutdown(ctx)
-				_ = tracesProvider.Shutdown(ctx)
+				counter, counterErr := metricsProvider.Meter(t.Name()).Int64Counter("test.counter")
+				require.NoError(t, counterErr)
+				counter.Add(ctx, 1)
+
+				_, span := tracesProvider.Tracer(t.Name()).Start(ctx, "test-span")
+				span.End()
+
+				canceledCtx, cancel := context.WithCancel(ctx)
+				cancel()
+				require.ErrorIs(t, metricsProvider.ForceFlush(canceledCtx), context.Canceled)
+				require.ErrorIs(t, tracesProvider.ForceFlush(canceledCtx), context.Canceled)
+
+				for _, shutdown := range []func(context.Context) error{
+					logsProvider.Shutdown,
+					metricsProvider.Shutdown,
+					tracesProvider.Shutdown,
+				} {
+					if shutdownErr := shutdown(canceledCtx); shutdownErr != nil {
+						require.ErrorIs(t, shutdownErr, context.Canceled)
+					}
+				}
 
 				return
 			}

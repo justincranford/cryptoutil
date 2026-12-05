@@ -372,12 +372,13 @@ func TestGORMStore_AllocateCRLNumberExhaustedSequence(t *testing.T) {
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
+	issuerKeyID := googleUuid.Must(googleUuid.NewV7()).String()
 	require.NoError(t, db.Create(&StoredCRLSequence{
-		IssuerKeyID: "exhausted-issuer",
+		IssuerKeyID: issuerKeyID,
 		Number:      math.MaxInt64,
 	}).Error)
 
-	_, err = store.AllocateCRLNumber(context.Background(), "exhausted-issuer")
+	_, err = store.AllocateCRLNumber(context.Background(), issuerKeyID)
 	require.ErrorContains(t, err, "exhausted or missing")
 }
 
@@ -529,8 +530,9 @@ func TestGORMStore_AllocateCRLNumberRejectsNonpositiveResult(t *testing.T) {
 	store, err := NewGORMStore(db)
 	require.NoError(t, err)
 
-	require.NoError(t, db.Create(&StoredCRLSequence{IssuerKeyID: "negative-sequence", Number: -1}).Error)
+	issuerKeyID := googleUuid.Must(googleUuid.NewV7()).String()
+	require.NoError(t, db.Create(&StoredCRLSequence{IssuerKeyID: issuerKeyID, Number: -1}).Error)
 
-	_, err = store.AllocateCRLNumber(context.Background(), "negative-sequence")
+	_, err = store.AllocateCRLNumber(context.Background(), issuerKeyID)
 	require.ErrorContains(t, err, "returned invalid number")
 }

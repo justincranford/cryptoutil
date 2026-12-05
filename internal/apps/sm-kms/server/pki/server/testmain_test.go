@@ -71,9 +71,7 @@ func lockAndResetPKITestDB(t *testing.T) *gorm.DB {
 		t.Fatal(err)
 	}
 
-	return testDB
-}
+	t.Cleanup(testDBMutex.Unlock)
 
-func unlockPKITestDB() {
-	testDBMutex.Unlock()
+	return testDB
 }

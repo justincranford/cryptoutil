@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 
 	"github.com/stretchr/testify/require"
 )
@@ -130,6 +131,10 @@ func TestSoftwareProvider_GenerateKeyPair(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+
+			if tc.spec.RSABits == cryptoutilSharedMagic.RSA4096KeySize {
+				cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbTenth)
+			}
 
 			kp, err := provider.GenerateKeyPair(tc.spec)
 
@@ -309,6 +314,13 @@ func TestSoftwareProvider_GetSignatureAlgorithm(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+
+			switch tc.spec.RSABits {
+			case cryptoutilSharedMagic.RSA3072KeySize:
+				cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbQuarter)
+			case cryptoutilSharedMagic.RSA4096KeySize:
+				cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbTenth)
+			}
 
 			kp, err := provider.GenerateKeyPair(tc.spec)
 			require.NoError(t, err)

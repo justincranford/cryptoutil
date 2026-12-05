@@ -25,12 +25,12 @@ import (
 	cryptoutilSharedTelemetry "cryptoutil/internal/shared/telemetry"
 )
 
+// The shared barrier records outlive individual -count repetitions.
+var rolloverUnsealKey joseJwk.Key
+
+// Sequential: shares barrier state and keeps the fixture lock through parallel subtests.
 func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t *testing.T) {
-	t.Parallel()
-
 	db := lockAndResetPKITestDB(t)
-
-	defer unlockPKITestDB()
 
 	ctx := context.Background()
 
@@ -43,13 +43,15 @@ func TestNewPKIComponentsProductionRollingRolloverPreservesHistoricalAuthority(t
 	require.NoError(t, err)
 	t.Cleanup(jwkGenService.Shutdown)
 
-	_, unsealJWK, _, _, _, err := jwkGenService.GenerateJWEJWK(
-		&cryptoutilSharedCryptoJose.EncA256GCM,
-		&cryptoutilSharedCryptoJose.AlgA256KW,
-	)
-	require.NoError(t, err)
+	if rolloverUnsealKey == nil {
+		_, rolloverUnsealKey, _, _, _, err = jwkGenService.GenerateJWEJWK(
+			&cryptoutilSharedCryptoJose.EncA256GCM,
+			&cryptoutilSharedCryptoJose.AlgA256KW,
+		)
+		require.NoError(t, err)
+	}
 
-	unsealKeysService, err := cryptoutilAppsFrameworkServiceUnsealKeys.NewUnsealKeysServiceSimple([]joseJwk.Key{unsealJWK})
+	unsealKeysService, err := cryptoutilAppsFrameworkServiceUnsealKeys.NewUnsealKeysServiceSimple([]joseJwk.Key{rolloverUnsealKey})
 	require.NoError(t, err)
 	t.Cleanup(unsealKeysService.Shutdown)
 

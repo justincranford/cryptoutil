@@ -334,14 +334,12 @@ func TestAllElasticKeyCipherAlgorithms(t *testing.T) {
 				t.Run(testCaseNamePrefix+"  Decrypt Data Key  "+algorithmSuffix, func(t *testing.T) {
 					decryptDataKeyRequest := RequireDecryptRequest(t, generateDataKeyResponse)
 					decryptedDataKey = RequireDecryptResponse(context, t, openapiClient, elasticKey.ElasticKeyID, decryptDataKeyRequest)
-					t.Log("decrypted data key", *decryptedDataKey)
 				})
 
 				t.Run(testCaseNamePrefix+"  Validate Data Key  "+algorithmSuffix, func(t *testing.T) {
 					dataKeyJWK, err := joseJwk.ParseKey([]byte(*decryptedDataKey))
 					require.NoError(t, err)
 					require.NotNil(t, dataKeyJWK)
-					logObjectAsJSON(t, dataKeyJWK)
 
 					kidUUID, err := cryptoutilSharedCryptoJose.ExtractKidUUID(dataKeyJWK)
 					require.NoError(t, err)
