@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	testOTLPHealthEndpoint = "https://otel-health:13133/health"
+	testOTLPHealthEndpoint = "https://otel-health:13133/livez"
 	testOTLPTLSCAFile      = "/run/secrets/otel-ca.pem"
 	testOTLPTLSCertFile    = "/run/secrets/otel-client.pem"
 	testOTLPTLSKeyFile     = "/run/secrets/otel-client-key.pem"

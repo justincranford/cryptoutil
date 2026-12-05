@@ -134,7 +134,7 @@ func TestParse_HappyPath_Overrides(t *testing.T) {
 		"--otlp-environment=development",
 		"--otlp-hostname=example.com",
 		"--otlp-endpoint=grpc://example.com:4317",
-		"--otlp-health-endpoint=https://example.com:13133/health",
+		"--otlp-health-endpoint=https://example.com:13133/livez",
 		"--otlp-tls-ca-file=/secrets/otlp-ca.pem",
 		"--otlp-tls-cert-file=/secrets/otlp-client.pem",
 		"--otlp-tls-key-file=/secrets/otlp-client-key.pem",

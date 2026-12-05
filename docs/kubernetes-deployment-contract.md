@@ -434,7 +434,8 @@ shutdown compatibility, documenting changed liveness-during-drain semantics.
   required dependency observations succeed. Restart only after the startup budget expires.
 - **Liveness** (`/admin/api/v1/livez`): the admin event loop serves a cheap response. Do not
   perform DB/OTLP/network checks, inspect startup state, or synchronize across replicas.
-  Restart only after the liveness failure threshold.
+  Application liveness is independent of database and collector outages; restart only after the
+  liveness failure threshold.
 - **Readiness** (`/admin/api/v1/readyz`): public listener responsive, startup complete, not
   draining, and required DB/collector observations are healthy and fresh. Remove the pod from
   Service endpoints on failure; never restart only for a dependency outage.
@@ -455,22 +456,28 @@ perfect instantaneous knowledge. Direct timed pings in every handler are the rej
 
 Provisional configurable monitor defaults: period 2s with jitter, check timeout 500ms, stale
 after 6s. DB check uses the real application pool (`PingContext` and a minimal schema-aware
-read), not a separate credentials-only connection. Collector check verifies its configured
-mTLS receiver reachability and receiver health contract; the extension's process-health
-endpoint alone **does not prove exporter delivery**. Receiver health/pipeline status must
-be configured/tested; report stale/failed receiver checks as unready. Collector->LGTM outages
-are visible as degraded/backpressure and trigger readiness failure only when the configured
-required collector acceptance policy fails; no global dependency restart cascade.
-Actual telemetry delivery remains an E2E acceptance assertion.
+read), not a separate credentials-only connection. The stock legacy OTel Collector `health_check`
+endpoint is an interim Ready/NotReady lifecycle proxy, not pure process liveness, proof that a
+receiver accepts telemetry, or proof of export/delivery. It may be used for bounded mTLS
+reachability, but its HTTP 200 must not be interpreted as telemetry acceptance or delivery.
+When `healthcheckv2` is supported by the deployed collector distribution, a readiness-specific
+check can replace the legacy endpoint; v2 readiness still does not prove telemetry delivery.
+Collector-to-LGTM outages must not cause an application liveness restart cascade. Actual
+telemetry delivery remains a separate E2E acceptance assertion against the downstream backend.
 
 When OTLP is enabled, framework configuration requires `--otlp-health-endpoint` plus the OTLP CA,
-client certificate, and key file settings. The health URL must be HTTPS with an explicit path and
-no userinfo, query, or fragment. The framework verifies the endpoint certificate against the
-configured CA, presents the client certificate using TLS 1.3, disables proxy and redirect
-forwarding, and accepts only HTTP 200. Configure this receiver-owned endpoint to return 200 only
-while the collector accepts the application's telemetry; a generic process-alive endpoint is not
-sufficient. This check is bounded by the monitor's 500ms context and does not itself prove
-end-to-end exporter delivery.
+client certificate, and key file settings. Use the collector's HTTPS `/livez` endpoint with an
+explicit non-root path and no userinfo, query, or fragment. The framework verifies the endpoint
+certificate against the configured CA, presents the client certificate using TLS 1.3, disables
+proxy and redirect forwarding, and accepts only HTTP 200 as the configured lifecycle signal. The
+check is bounded by the monitor's 500ms context. It does not prove that the receiver accepted
+telemetry or that telemetry reached its destination.
+
+Disabling OTLP export is distinct from supplying invalid TLS configuration. Even with export
+disabled, any supplied OTLP TLS configuration must be complete and valid, including with a
+plaintext OTLP endpoint; an absent TLS configuration remains valid. Log exporter initialization
+remains active, while remote metrics and trace exporters remain conditional on export being enabled.
+This strict-config policy is not evidence of telemetry delivery.
 
 Include bounded local-public-loop responsiveness observations (verified TLS, no recursive
 readyz calls); otherwise admin responsiveness could mask a dead public listener. During a

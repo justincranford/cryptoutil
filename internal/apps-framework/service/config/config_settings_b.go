@@ -263,8 +263,8 @@ var (
 		Name:        "otlp-health-endpoint",
 		Shorthand:   "",
 		Value:       "",
-		Usage:       "HTTPS mTLS receiver health endpoint; required when OTLP is enabled and must return HTTP 200 only while accepting telemetry",
-		Description: "OTLP Receiver Health Endpoint",
+		Usage:       "HTTPS mTLS /livez collector lifecycle endpoint; required when OTLP is enabled; HTTP 200 is not proof of telemetry delivery",
+		Description: "OTLP Collector Lifecycle Endpoint",
 	})
 	otlpTLSCertFile = *SetEnvAndRegisterSetting(allServiceFrameworkServerRegisteredSettings, &Setting{
 		Name:        "otlp-tls-cert-file",

@@ -28,7 +28,7 @@ import (
 )
 
 const (
-	testCollectorHealthEndpoint           = "https://collector.local/health"
+	testCollectorHealthEndpoint           = "https://collector.local/livez"
 	testCollectorHealthURLValidationError = "must be an HTTPS URL"
 )
 

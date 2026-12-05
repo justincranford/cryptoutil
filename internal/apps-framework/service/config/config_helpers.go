@@ -352,18 +352,18 @@ func validateConfiguration(s *ServiceFrameworkServerSettings) error {
 
 	if s.OTLPEnabled {
 		if s.OTLPHealthEndpoint == "" {
-			errors = append(errors, "OTLP receiver health endpoint is required when OTLP is enabled")
+			errors = append(errors, "OTLP Collector lifecycle endpoint is required when OTLP is enabled")
 		} else {
 			healthURL, err := url.Parse(s.OTLPHealthEndpoint)
 			if err != nil || healthURL.Scheme != cryptoutilSharedMagic.ProtocolHTTPS || healthURL.Host == "" ||
 				healthURL.Path == "" || healthURL.Path == "/" || healthURL.User != nil ||
 				healthURL.RawQuery != "" || healthURL.ForceQuery || healthURL.Fragment != "" {
-				errors = append(errors, "invalid OTLP receiver health endpoint: require an HTTPS URL with host and path, without credentials, query, or fragment")
+				errors = append(errors, "invalid OTLP Collector lifecycle endpoint: require an HTTPS URL with host and non-root path, without credentials, query, or fragment")
 			}
 		}
 
 		if s.OTLPTLSCAFile == "" || s.OTLPTLSCertFile == "" || s.OTLPTLSKeyFile == "" {
-			errors = append(errors, "OTLP receiver health endpoint requires OTLP TLS CA, client certificate, and client key files")
+			errors = append(errors, "OTLP Collector lifecycle endpoint requires OTLP TLS CA, client certificate, and client key files")
 		}
 	}
 

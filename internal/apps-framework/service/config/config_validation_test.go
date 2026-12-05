@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+const testInvalidOTLPCollectorLifecycleEndpointErr = "invalid OTLP Collector lifecycle endpoint"
+
 // validBaseSettings returns a valid base configuration for testing.
 // Test cases override specific fields to test validation.
 func validBaseSettings() *ServiceFrameworkServerSettings {
@@ -123,15 +125,15 @@ func TestValidateConfiguration(t *testing.T) {
 			wantErrorMessage: testInvalidOtlpEndpointFormat,
 		},
 		{
-			name: "OTLP enabled requires explicit receiver health contract",
+			name: "OTLP enabled requires explicit collector lifecycle endpoint",
 			modify: func(s *ServiceFrameworkServerSettings) {
 				s.OTLPEnabled = true
 				s.OTLPHealthEndpoint = ""
 			},
-			wantErrorMessage: "OTLP receiver health endpoint is required",
+			wantErrorMessage: "OTLP Collector lifecycle endpoint is required",
 		},
 		{
-			name: "OTLP receiver health URL rejects query strings",
+			name: "OTLP collector lifecycle URL rejects query strings",
 			modify: func(s *ServiceFrameworkServerSettings) {
 				s.OTLPEnabled = true
 				s.OTLPHealthEndpoint = testOTLPHealthEndpoint + "?"
@@ -139,7 +141,18 @@ func TestValidateConfiguration(t *testing.T) {
 				s.OTLPTLSCertFile = testOTLPTLSCertFile
 				s.OTLPTLSKeyFile = testOTLPTLSKeyFile
 			},
-			wantErrorMessage: "invalid OTLP receiver health endpoint",
+			wantErrorMessage: testInvalidOTLPCollectorLifecycleEndpointErr,
+		},
+		{
+			name: "OTLP collector lifecycle URL rejects root path",
+			modify: func(s *ServiceFrameworkServerSettings) {
+				s.OTLPEnabled = true
+				s.OTLPHealthEndpoint = "https://otel-health:13133/"
+				s.OTLPTLSCAFile = testOTLPTLSCAFile
+				s.OTLPTLSCertFile = testOTLPTLSCertFile
+				s.OTLPTLSKeyFile = testOTLPTLSKeyFile
+			},
+			wantErrorMessage: testInvalidOTLPCollectorLifecycleEndpointErr,
 		},
 		// Port edge cases.
 		{

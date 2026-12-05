@@ -425,7 +425,7 @@ func parseWithFlagSetAndGetenv(
 		fmt.Println("  -K, --otlp-environment string       OTLP environment (default " + formatDefault(cryptoutilSharedMagic.DefaultOTLPEnvironmentDefault) + ")")
 		fmt.Println("  -O, --otlp-hostname string          OTLP hostname (default " + formatDefault(cryptoutilSharedMagic.DefaultOTLPHostnameDefault) + ")")
 		fmt.Println("  -Q, --otlp-endpoint string          OTLP endpoint (default " + formatDefault(cryptoutilSharedMagic.DefaultOTLPEndpointDefault) + ")")
-		fmt.Println("      --otlp-health-endpoint URL      HTTPS mTLS receiver health endpoint (required when OTLP is enabled)")
+		fmt.Println("      --otlp-health-endpoint URL      HTTPS mTLS /livez Collector lifecycle endpoint; HTTP 200 does not prove delivery")
 		fmt.Println()
 		fmt.Println("ENVIRONMENT VARIABLES:")
 		fmt.Println("  All flags can be set via environment variables using the CRYPTOUTIL_ prefix.")
