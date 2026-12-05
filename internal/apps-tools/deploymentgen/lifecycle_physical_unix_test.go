@@ -47,10 +47,10 @@ func TestLifecyclePhysicalUnixPermissionAndLinkBoundaries(t *testing.T) {
 		{"protected import", func(_ *testing.T, _ string) {}, ""},
 		{"group readable file", func(t *testing.T, root string) {
 			require.NoError(t, os.Chmod(filepath.Join(root, "material"), 0o640))
-		}, "owner-only"},
+		}, testLifecycleOwnerOnlyError},
 		{"world writable directory", func(t *testing.T, root string) {
 			require.NoError(t, os.Chmod(root, 0o702))
-		}, "owner-only"},
+		}, testLifecycleOwnerOnlyError},
 		{"file symlink", func(t *testing.T, root string) {
 			require.NoError(t, os.Rename(filepath.Join(root, "material"), filepath.Join(root, "actual")))
 			require.NoError(t, os.Symlink("actual", filepath.Join(root, "material")))

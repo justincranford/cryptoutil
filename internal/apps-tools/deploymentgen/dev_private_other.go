@@ -7,5 +7,5 @@ package deploymentgen
 import "os"
 
 func secureDevelopmentDirectory(path string) error {
-	return os.Chmod(path, 0o700)
+	return os.Chmod(path, lifecyclePrivateDirectoryMode)
 }

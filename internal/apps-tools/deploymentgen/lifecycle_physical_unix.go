@@ -13,7 +13,7 @@ import (
 
 func validatePhysicalLifecycleHandle(_ *os.File, info fs.FileInfo, directory bool) error {
 	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || stat.Uid != uint32(os.Geteuid()) {
+	if !ok || int64(stat.Uid) != int64(os.Geteuid()) {
 		return fmt.Errorf("protected source must be owned by the current process user")
 	}
 

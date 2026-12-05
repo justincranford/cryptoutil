@@ -1,5 +1,7 @@
 // Copyright (c) 2025-2026 Justin Cranford.
 
+//go:build windows
+
 package cicd_deployment
 
 import (
