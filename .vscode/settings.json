@@ -14,6 +14,8 @@
   "github.copilot.nextEditSuggestions.enabled": false, // Enable next edit suggestions - Default: false, Recommended: true (experimental)
   "github.copilot.renameSuggestions.triggerAutomatically": false,
   "github.copilot.editor.enableCodeActions": false,
+  "chat.utilityModel": "gpt-4o-mini",
+  "chat.utilitySmallModel": "gpt-4o-mini",
   "github.copilot.chat.followUps": "off",
   "chat.implicitContext.enabled": {
     "panel": "never",
