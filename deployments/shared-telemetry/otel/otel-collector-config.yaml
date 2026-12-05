@@ -60,7 +60,11 @@ extensions:
   ###################################################################
   health_check:
     endpoint: 0.0.0.0:13133
-    path: "/"
+    path: "/health"
+    tls:
+      cert_file: /etc/pki-init/certs/public-https-server-entity-otel-collector-contrib/public-https-server-entity-otel-collector-contrib.crt
+      key_file: /etc/pki-init/certs/public-https-server-entity-otel-collector-contrib/public-https-server-entity-otel-collector-contrib.key
+      client_ca_file: /etc/pki-init/certs/otel-collector-contrib-https-client-issuing-ca/truststore/otel-collector-contrib-https-client-issuing-ca.crt
 
   ###################################################################
   # pprof provides CPU/memory profiling (useful for debugging)

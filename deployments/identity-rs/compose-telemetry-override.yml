@@ -6,6 +6,12 @@ services:
       pki-init:
         condition: service_completed_successfully
         restart: true
+    volumes:
+      - identity-rs-certs:/certs-source:ro
+    environment:
+      OTEL_HEALTH_CA_FILE: /certs-source/identity-rs/public-https-server-issuing-ca/truststore/public-https-server-issuing-ca.crt
+      OTEL_HEALTH_CLIENT_CERT_FILE: /certs-source/identity-rs/otel-collector-contrib-https-client-entity-identity-rs-sqlite-1/otel-collector-contrib-https-client-entity-identity-rs-sqlite-1.crt
+      OTEL_HEALTH_CLIENT_KEY_FILE: /certs-source/identity-rs/otel-collector-contrib-https-client-entity-identity-rs-sqlite-1/otel-collector-contrib-https-client-entity-identity-rs-sqlite-1.key
 
   # OTel Collector mTLS cert setup: Cat 2 server cert + Cat 8 client issuing CA.
   # CRITICAL: otel/opentelemetry-collector-contrib is distroless (no bash/sh).

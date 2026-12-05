@@ -2,5 +2,6 @@
 otlp: true
 #otlp-console: false
 otlp-endpoint: https://opentelemetry-collector-contrib:4318
+otlp-health-endpoint: https://opentelemetry-collector-contrib:13133/health
 otlp-version: "0.0.1"
 otlp-environment: "docker compose"

@@ -17,17 +17,17 @@ services:
       - sh
       - -c
       - |
-        apk add --no-cache wget
+        apk add --no-cache curl
         last_error=""
         for i in $(seq 1 30); do
-          if last_error=$$(wget --tries=1 --spider --timeout=2 http://opentelemetry-collector-contrib:13133/ 2>&1); then
+          if last_error=$$(curl --fail --silent --show-error --connect-timeout 2 --max-time 2 --cacert "$$OTEL_HEALTH_CA_FILE" --cert "$$OTEL_HEALTH_CLIENT_CERT_FILE" --key "$$OTEL_HEALTH_CLIENT_KEY_FILE" https://opentelemetry-collector-contrib:13133/health 2>&1); then
             echo "OpenTelemetry Collector is ready"
             exit 0
           fi
           echo "Waiting for OpenTelemetry Collector... ($$i/30)"
           sleep 2
         done
-        echo "OpenTelemetry Collector readiness check failed at http://opentelemetry-collector-contrib:13133/ after 30 attempts: $${last_error}" >&2
+        echo "OpenTelemetry Collector readiness check failed at https://opentelemetry-collector-contrib:13133/health after 30 attempts: $${last_error}" >&2
         exit 1
     depends_on:
       opentelemetry-collector-contrib:
@@ -55,7 +55,7 @@ services:
       - ./otel/otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
     healthcheck:
       # otel/opentelemetry-collector-contrib is a distroless image with no shell, wget, or curl.
-      # Readiness is verified by the healthcheck-opentelemetry-collector-contrib sidecar (Alpine + wget).
+      # Readiness is verified by the healthcheck-opentelemetry-collector-contrib sidecar (Alpine + curl).
       # App services depend on that sidecar completing successfully, NOT on this service's health state.
       # Disabling the built-in healthcheck avoids a spurious "unhealthy" Docker status.
       disable: true
