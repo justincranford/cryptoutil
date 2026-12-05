@@ -30,14 +30,15 @@ func TestMessageHandler_ListMessages(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name       string
-		invalidID  bool
-		seed       bool
-		wantStatus int
-		wantCount  int
+		name                   string
+		invalidID              bool
+		seed                   bool
+		repositoryQueryFailure bool
+		wantStatus             int
+		wantCount              int
 	}{
 		{name: "invalid recipient id", invalidID: true, wantStatus: fiber.StatusBadRequest},
-		{name: "repository query failure", wantStatus: fiber.StatusInternalServerError},
+		{name: "repository query failure", repositoryQueryFailure: true, wantStatus: fiber.StatusInternalServerError},
 		{name: "empty result", wantStatus: fiber.StatusOK},
 		{name: "matching message", seed: true, wantStatus: fiber.StatusOK, wantCount: 1},
 	}
@@ -47,7 +48,7 @@ func TestMessageHandler_ListMessages(t *testing.T) {
 			t.Parallel()
 
 			db := testDB
-			if tc.name == "repository query failure" {
+			if tc.repositoryQueryFailure {
 				db = cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 			}
 

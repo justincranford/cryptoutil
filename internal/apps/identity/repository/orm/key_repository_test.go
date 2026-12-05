@@ -320,11 +320,12 @@ func TestKeyRepository_FindByUsage(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name          string
-		setupKeys     []*cryptoutilIdentityDomain.Key
-		usage         string
-		active        bool
-		expectedCount int
+		name           string
+		setupKeys      []*cryptoutilIdentityDomain.Key
+		usage          string
+		active         bool
+		noMatchingKeys bool
+		expectedCount  int
 	}{
 		{
 			name: "find_active_signing_keys_filter",
@@ -393,11 +394,12 @@ func TestKeyRepository_FindByUsage(t *testing.T) {
 			expectedCount: 2,
 		},
 		{
-			name:          "no_matching_keys",
-			setupKeys:     []*cryptoutilIdentityDomain.Key{},
-			usage:         testNonexistent,
-			active:        true,
-			expectedCount: 0,
+			name:           "no_matching_keys",
+			setupKeys:      []*cryptoutilIdentityDomain.Key{},
+			usage:          testNonexistent,
+			active:         true,
+			noMatchingKeys: true,
+			expectedCount:  0,
 		},
 	}
 
@@ -419,7 +421,7 @@ func TestKeyRepository_FindByUsage(t *testing.T) {
 			keys, err := repo.FindByUsage(ctx, tc.usage, tc.active)
 			require.NoError(t, err)
 
-			if tc.name == "no_matching_keys" {
+			if tc.noMatchingKeys {
 				require.Empty(t, keys)
 			} else {
 				require.GreaterOrEqual(t, len(keys), tc.expectedCount)
