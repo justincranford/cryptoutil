@@ -2,6 +2,7 @@
 package docker_secrets
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -240,6 +241,8 @@ services:
 	violations, err := CheckComposeFileSecrets(composeFile)
 	require.NoError(t, err)
 	require.Len(t, violations, 3, "should detect 3 inline credentials")
+	require.Equal(t, "POSTGRES_PASSWORD: [REDACTED]", violations[1].Content)
+	require.NotContains(t, violations[1].Content, "secretpass")
 }
 
 func TestCheckComposeFileSecrets_MixedValidInvalid(t *testing.T) {
@@ -273,16 +276,17 @@ secrets:
 func TestCheck_FailedToOpenComposeFile(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
+	var output bytes.Buffer
 
-	// Pass a compose file path that doesn't exist → CheckComposeFileSecrets fails
-	// → triggers the "Warning: failed to check" log in Check(), continues execution.
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test", &output)
+
 	filesByExtension := map[string][]string{
 		testYml: {"/nonexistent/path/compose.yml"},
 	}
 
 	err := Check(logger, filesByExtension)
-	require.NoError(t, err, "Check() should succeed (with warning) when a compose file cannot be opened")
+	require.ErrorContains(t, err, "/nonexistent/path/compose.yml")
+	require.Contains(t, output.String(), "/nonexistent/path/compose.yml")
 }
 
 func TestCheckComposeFileSecrets_EnvironmentSectionExit(t *testing.T) {

@@ -266,6 +266,14 @@ func TestFindViolationsInDir_InvalidContent(t *testing.T) {
 				assert.Failf(t, cryptoutilSharedMagic.CICDTestErrorfFailureMessage, "expected %d violations, got %d: %v", tc.wantViolations, len(violations), violations)
 			}
 
+			for _, content := range tc.setupFiles {
+				if content != "" {
+					for _, violation := range violations {
+						require.NotContains(t, violation, content)
+					}
+				}
+			}
+
 			if tc.wantSubstring != "" && len(violations) > 0 {
 				found := false
 

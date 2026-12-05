@@ -185,8 +185,8 @@ func validateDeploymentSecrets(secretsDir, deploymentName string, info deploymen
 
 		if rule.NeverContent != "" {
 			if line != rule.NeverContent {
-				violations = append(violations, fmt.Sprintf("%s/%s: expected %q, got %q",
-					deploymentName, rule.Filename, rule.NeverContent, line))
+				violations = append(violations, fmt.Sprintf("%s/%s: content does not match expected marker",
+					deploymentName, rule.Filename))
 			}
 
 			continue
@@ -204,8 +204,8 @@ func validateDeploymentSecrets(secretsDir, deploymentName string, info deploymen
 
 		re := regexp.MustCompile(expandedPattern)
 		if !re.MatchString(line) {
-			violations = append(violations, fmt.Sprintf("%s/%s: content does not match expected pattern %s: %q",
-				deploymentName, rule.Filename, expandedPattern, line))
+			violations = append(violations, fmt.Sprintf("%s/%s: content does not match expected pattern %s",
+				deploymentName, rule.Filename, expandedPattern))
 		}
 	}
 

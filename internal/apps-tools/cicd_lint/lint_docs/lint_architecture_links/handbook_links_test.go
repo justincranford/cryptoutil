@@ -20,11 +20,13 @@ func TestValidateCustomizationLink(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, filepath.FromSlash(cryptoutilSharedMagic.CICDGithubInstructionsDir))
 	require.NoError(t, os.MkdirAll(dir, 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "test.md"), []byte("# Heading\n## Heading\n###### Deep\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "test.md"), []byte("# Heading\n## Heading\n###### Deep\n````markdown\n# Fenced\n```\n# Still Fenced\n````\n~~~\n# Tilde Fenced\n~~~\n## After Fence\n"), 0o600))
 
 	source := filepath.Join(root, filepath.FromSlash(cryptoutilSharedMagic.CICDDocsHandbookPath))
 
 	const invalidLink = "invalid link"
+
+	const missingAnchor = "missing anchor"
 
 	tests := []struct {
 		name    string
@@ -35,10 +37,14 @@ func TestValidateCustomizationLink(t *testing.T) {
 		{name: "root path", target: "/.github/instructions/test.md#heading"},
 		{name: "duplicate heading", target: "../.github/instructions/test.md#heading-1"},
 		{name: "deep heading", target: "../.github/instructions/test.md#deep"},
+		{name: "heading after fence", target: "../.github/instructions/test.md#after-fence"},
+		{name: "fenced heading", target: "../.github/instructions/test.md#fenced", wantErr: missingAnchor},
+		{name: "shorter fence does not close", target: "../.github/instructions/test.md#still-fenced", wantErr: missingAnchor},
+		{name: "tilde fenced heading", target: "../.github/instructions/test.md#tilde-fenced", wantErr: missingAnchor},
 		{name: "directory", target: "../.github/instructions/"},
 		{name: "missing file", target: "../.github/instructions/missing.md", wantErr: invalidLink},
 		{name: "incorrect relative path", target: ".github/instructions/test.md", wantErr: invalidLink},
-		{name: "unresolved fragment", target: "../.github/instructions/test.md#missing", wantErr: "missing anchor"},
+		{name: "unresolved fragment", target: "../.github/instructions/test.md#missing", wantErr: missingAnchor},
 		{name: "directory anchor", target: "../.github/instructions/#heading", wantErr: "anchor on a directory"},
 		{name: "invalid escape", target: "../.github/instructions/%zz", wantErr: "invalid URL escape"},
 	}

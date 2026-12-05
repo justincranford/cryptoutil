@@ -240,6 +240,12 @@ func TestProcessGoFileForTimeNowUTC_SpecialPaths(t *testing.T) {
 func TestEnforce_Scenarios(t *testing.T) {
 	t.Parallel()
 
+	const (
+		testInvalidGo      = "invalid.go"
+		testParseFileError = "failed to parse file"
+		testInvalidContent = "package main\n\nthis is not valid Go code!\n"
+	)
+
 	noModContent := `package main
 
 import "time"
@@ -295,8 +301,24 @@ func main() {
 			},
 		},
 		{
-			name:  "invalid Go file parsed without error",
-			files: map[string]string{"invalid.go": "package main\n\nthis is not valid Go code!\n"},
+			name:    "invalid Go file reports parse error",
+			files:   map[string]string{testInvalidGo: testInvalidContent},
+			wantErr: testParseFileError,
+		},
+		{
+			name: "invalid file does not prevent other fixes",
+			files: map[string]string{
+				testInvalidGo: testInvalidContent,
+				testTestGo:    "package main\nimport \"time\"\nfunc f() { _ = time.Now() }\n",
+			},
+			wantErr: testParseFileError,
+			validate: func(t *testing.T, dir string) {
+				t.Helper()
+
+				content, err := os.ReadFile(filepath.Join(dir, testTestGo))
+				require.NoError(t, err)
+				require.Contains(t, string(content), "time.Now().UTC()")
+			},
 		},
 		{
 			name: "empty file map",

@@ -427,3 +427,14 @@ func TestValidateConfigSecretRefs_NoDatabaseURL(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, result.Valid)
 }
+
+func TestValidateConfigSecretRefs_RedactsUnexpectedURL(t *testing.T) {
+	t.Parallel()
+
+	result := &ConfigValidationResult{Valid: true}
+	validateConfigSecretRefs(map[string]any{"database-url": "unexpected://private-fixture-value"}, result)
+
+	require.Len(t, result.Warnings, 1)
+	require.Contains(t, result.Warnings[0], "database-url")
+	require.NotContains(t, result.Warnings[0], "private-fixture-value")
+}

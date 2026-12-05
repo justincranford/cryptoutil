@@ -2,6 +2,7 @@
 package admin_port_exposure
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -81,16 +82,18 @@ func TestCheck_WithAdminPortExposure(t *testing.T) {
 func TestCheck_FailedToOpenComposeFile(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test", &output)
 	filesByExtension := map[string][]string{
 		testYml: {"/nonexistent/path/compose.yml"},
 	}
 
 	// FindComposeFiles returns files named compose.yml/compose.yaml/etc.
 	// This file doesn't exist, so CheckComposeFile returns an error.
-	// Check() logs a warning and continues, so the result is nil.
 	err := Check(logger, filesByExtension)
-	require.NoError(t, err, "Warning on non-existent file should not fail Check()")
+	require.ErrorContains(t, err, "/nonexistent/path/compose.yml")
+	require.Contains(t, output.String(), "/nonexistent/path/compose.yml")
 }
 
 func TestCheckComposeFile_NoPortsSection(t *testing.T) {

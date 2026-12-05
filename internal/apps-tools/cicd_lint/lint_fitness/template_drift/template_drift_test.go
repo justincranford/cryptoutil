@@ -15,6 +15,8 @@ import (
 // testBase64String is a 47-character base64 string used across multiple comparison tests.
 const testBase64String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv"
 
+const testSecretTemplatePath = "deployments/test/secrets/password.secret"
+
 func TestLoadTemplatesDir_Happy(t *testing.T) {
 	t.Parallel()
 
@@ -242,11 +244,26 @@ func TestCompareExpectedFS_SecretsPlaceholder(t *testing.T) {
 	require.NoError(t, os.WriteFile(filePath, []byte("test-password-"+realB64), cryptoutilSharedMagic.CacheFilePermissions))
 
 	expected := map[string]string{
-		"deployments/test/secrets/password.secret": "test-password-" + cryptoutilSharedMagic.CICDTemplateBase64Char43Placeholder,
+		testSecretTemplatePath: "test-password-" + cryptoutilSharedMagic.CICDTemplateBase64Char43Placeholder,
 	}
 
 	err := CompareExpectedFS(expected, tmpDir)
 	require.NoError(t, err)
+}
+
+func TestCompareExpectedFS_SecretMismatchRedactsContent(t *testing.T) {
+	t.Parallel()
+
+	tmpDir := t.TempDir()
+	path := testSecretTemplatePath
+	filePath := filepath.Join(tmpDir, filepath.FromSlash(path))
+	require.NoError(t, os.MkdirAll(filepath.Dir(filePath), cryptoutilSharedMagic.CICDTempDirPermissions))
+	require.NoError(t, os.WriteFile(filePath, []byte("private-fixture-value"), cryptoutilSharedMagic.CacheFilePermissions))
+
+	err := CompareExpectedFS(map[string]string{path: "expected-fixture-value"}, tmpDir)
+	require.ErrorContains(t, err, path)
+	require.NotContains(t, err.Error(), "private-fixture-value")
+	require.NotContains(t, err.Error(), "expected-fixture-value")
 }
 
 func TestChooseComparison_ExactMatch(t *testing.T) {

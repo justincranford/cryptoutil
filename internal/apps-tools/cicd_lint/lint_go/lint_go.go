@@ -53,6 +53,10 @@ func lintWithLinters(logger *cryptoutilCmdCicdCommon.Logger, linters []registere
 
 		if err := l.linter(logger); err != nil {
 			errors = append(errors, fmt.Errorf("%s: %w", l.name, err))
+
+			if logger.IsQuiet() {
+				logger.LogError(fmt.Errorf("go linter %s failed; rerun without quiet mode for details", l.name))
+			}
 		}
 	}
 

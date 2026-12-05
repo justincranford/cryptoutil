@@ -2,6 +2,7 @@
 package test_presence
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -65,11 +66,50 @@ func TestCheckInDir_MissingTestFile(t *testing.T) {
 	require.NoError(t, os.MkdirAll(pkgDir, cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupOtherReadExecute))
 	require.NoError(t, os.WriteFile(filepath.Join(pkgDir, "logic.go"), []byte("package myproduct\nfunc Hello() {}"), cryptoutilSharedMagic.CacheFilePermissions))
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test", &output)
 	err := CheckInDir(logger, tmpDir)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "test presence violations")
 	require.Contains(t, err.Error(), "missing test files")
+	require.Contains(t, output.String(), filepath.Join("internal", "apps", "myproduct"))
+}
+
+func TestCheckInDir_RepositoryScanBoundaries(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		dirName    string
+		markerFile bool
+		markerDir  bool
+	}{
+		{name: "build output", dirName: cryptoutilSharedMagic.CICDExcludeDirBuild},
+		{name: "nested repository", dirName: "nested", markerDir: true},
+		{name: "nested worktree", dirName: "worktree-fixture", markerFile: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rootDir := t.TempDir()
+			pkgDir := filepath.Join(rootDir, "internal", "apps", tc.dirName)
+			require.NoError(t, os.MkdirAll(pkgDir, cryptoutilSharedMagic.DirPermissions))
+			require.NoError(t, os.WriteFile(filepath.Join(pkgDir, "logic.go"), []byte("package sample\nfunc Hello() {}"), cryptoutilSharedMagic.CacheFilePermissions))
+
+			if tc.markerFile {
+				require.NoError(t, os.WriteFile(filepath.Join(pkgDir, cryptoutilSharedMagic.CICDExcludeDirGit), []byte("gitdir: elsewhere"), cryptoutilSharedMagic.CacheFilePermissions))
+			}
+
+			if tc.markerDir {
+				require.NoError(t, os.Mkdir(filepath.Join(pkgDir, cryptoutilSharedMagic.CICDExcludeDirGit), cryptoutilSharedMagic.DirPermissions))
+			}
+
+			require.NoError(t, CheckInDir(cryptoutilCmdCicdCommon.NewQuietLogger(t.Name()), rootDir))
+		})
+	}
 }
 
 func TestCheckInDir_ExcludedMagicDir(t *testing.T) {
@@ -326,6 +366,15 @@ func TestCheckInDir_OperationPaths(t *testing.T) {
 			},
 			wantErr:   testFailedToWalkAppsErrorMessage,
 			wantErrIs: walkError,
+		},
+		{
+			name: "scan boundary error is reported",
+			setup: func(_ *testing.T, operations *testPresenceOperations, _ string) {
+				operations.skipDirFn = func(string, string) (bool, error) {
+					return false, fmt.Errorf("injected marker error")
+				}
+			},
+			wantErr: "failed to inspect scan boundary",
 		},
 		{
 			name: "walk callback error is reported",

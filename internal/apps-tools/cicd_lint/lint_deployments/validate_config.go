@@ -200,7 +200,7 @@ func validateConfigSecretRefs(config map[string]any, result *ConfigValidationRes
 	}
 
 	result.Warnings = append(result.Warnings,
-		fmt.Sprintf("'database-url' has unexpected format: %q", strVal))
+		"'database-url' has unexpected format")
 }
 
 // validateOTLPConfig checks OTLP telemetry settings for consistency.

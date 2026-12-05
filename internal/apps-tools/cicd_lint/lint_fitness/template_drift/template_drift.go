@@ -121,6 +121,10 @@ func CompareExpectedFS(expected map[string]string, projectRoot string) error {
 		// Choose comparison strategy based on path.
 		diff := chooseComparison(relPath, expectedContent, string(actual))
 		if diff != "" {
+			if strings.Contains(filepath.ToSlash(relPath), cryptoutilSharedMagic.DeploymentSecretsDirectoryPathSegment) {
+				diff = "  secret content differs (value redacted)"
+			}
+
 			errs = append(errs, fmt.Sprintf("%s: content drift:\n%s", relPath, diff))
 		}
 	}

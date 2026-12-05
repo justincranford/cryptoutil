@@ -27,6 +27,14 @@ func LintInDir(logger *cryptoutilCmdCicdCommon.Logger, rootDir string) error {
 	logger.Log(FormatAllValidationResult(result))
 
 	if !result.AllPassed() {
+		if logger.IsQuiet() {
+			for _, validation := range result.Results {
+				if validation.Name == validatorNameSecrets && !validation.Passed {
+					logger.LogError(fmt.Errorf("%s (%s): %s", validation.Name, validation.Target, validation.Output))
+				}
+			}
+		}
+
 		return fmt.Errorf("lint-deployments failed: %d of %d validators failed (duration: %s)",
 			countFailed(result), len(result.Results), result.TotalDuration)
 	}

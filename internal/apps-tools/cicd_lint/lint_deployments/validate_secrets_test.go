@@ -121,7 +121,7 @@ func TestValidateSecrets_UnreadableSecretFile(t *testing.T) {
 
 	var readAttempted bool
 
-	result := &SecretValidationResult{}
+	result := &SecretValidationResult{Valid: true}
 	validateSecretFileLengthsWithReadFile(secretsDir, result, func(string) ([]byte, error) {
 		readAttempted = true
 
@@ -129,8 +129,9 @@ func TestValidateSecrets_UnreadableSecretFile(t *testing.T) {
 	})
 
 	require.True(t, readAttempted)
-	require.Len(t, result.Warnings, 1)
-	require.Contains(t, result.Warnings[0], "cannot read secret file")
+	require.False(t, result.Valid)
+	require.Len(t, result.Errors, 1)
+	require.Contains(t, result.Errors[0], "cannot read secret file")
 }
 
 func TestValidateSecretHelpers_ReadFailures(t *testing.T) {
@@ -179,11 +180,12 @@ func TestValidateSecretHelpers_ReadFailures(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			result := &SecretValidationResult{}
+			result := &SecretValidationResult{Valid: true}
 			tc.run(t, result)
 
-			require.Len(t, result.Warnings, 1)
-			require.Contains(t, result.Warnings[0], tc.wantWarning)
+			require.False(t, result.Valid)
+			require.Len(t, result.Errors, 1)
+			require.Contains(t, result.Errors[0], tc.wantWarning)
 		})
 	}
 }
@@ -202,9 +204,12 @@ func TestValidateSecrets_ConfigFiles(t *testing.T) {
 		{name: testInlineSecretDetected, filename: testAppYml, content: "database-password: supersecretpassword123\n", wantErrContains: []string{testInlineSecret}},
 		{name: "safe file reference", filename: testAppYml, content: "database-password: file:///run/secrets/db_password\n", wantValid: true},
 		{name: "nested inline secret", filename: testAppYml, content: "auth:\n  api-key: my-hardcoded-api-key-value\n", wantErrContains: []string{"auth.api-key"}},
+		{name: "nested sequence secret", filename: testAppYml, content: "users:\n  - password: private-fixture-value\n", wantErrContains: []string{"users[0].password"}},
+		{name: "secret string sequence", filename: testAppYml, content: "api-key:\n  - private-fixture-value\n", wantErrContains: []string{"api-key[0]"}},
+		{name: "nested sequences", filename: testAppYml, content: "groups:\n  - - password: private-fixture-value\n", wantErrContains: []string{"groups[0][0].password"}},
 		{name: testEmptySecretValueAccepted, filename: testAppYml, content: "database-password: \"\"\n", wantValid: true},
 		{name: "non-secret field accepted", filename: testAppYml, content: "bind-public-port: 8080\nhost: localhost\n", wantValid: true},
-		{name: testInvalidYAMLTolerated, filename: testBadYml, content: testStringValue, wantValid: true},
+		{name: "invalid config YAML rejected", filename: testBadYml, content: testStringValue, wantErrContains: []string{"cannot parse config file"}},
 		{name: "non-YAML file ignored", filename: testReadmeMd, content: "api-key: secret", wantValid: true},
 		{name: "subdirectory ignored", makeSubdir: true, wantValid: true},
 	}
@@ -255,8 +260,8 @@ func TestValidateSecrets_ComposeFiles(t *testing.T) {
 		{name: "secret file reference accepted", compose: "services:\n  myapp:\n    image: myapp:latest\n    environment:\n      DB_PASSWORD_FILE: \"/run/secrets/db_password\"\n", wantValid: true},
 		{name: "non-secret env accepted", compose: "services:\n  myapp:\n    image: myapp:latest\n    environment:\n      APP_NAME: \"my-service\"\n", wantValid: true},
 		{name: testEmptySecretValueAccepted, compose: "services:\n  myapp:\n    image: myapp:latest\n    environment:\n      DB_PASSWORD: \"\"\n", wantValid: true},
-		{name: testInvalidYAMLTolerated, compose: testStringValue, wantValid: true},
-		{name: "non-map env format accepted", compose: "services:\n  myapp:\n    image: myapp:latest\n    environment:\n      - DB_PASSWORD=hardcoded\n", wantValid: true},
+		{name: "invalid compose YAML rejected", compose: testStringValue, wantErrContains: []string{"cannot parse compose file"}},
+		{name: "list env secret rejected", compose: "services:\n  myapp:\n    image: myapp:latest\n    environment:\n      - DB_PASSWORD=hardcoded\n", wantErrContains: []string{testInlineSecret}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

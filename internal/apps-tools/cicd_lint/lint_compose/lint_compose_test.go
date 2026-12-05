@@ -221,31 +221,29 @@ services:
 	require.Contains(t, err.Error(), "2 admin port exposure violations")
 }
 
-// TestLint_FileOpenErrorContinues tests that Lint continues processing when one file cannot be opened.
+// TestLint_FileOpenErrorContinues tests that Lint reports an unreadable file.
 func TestLint_FileOpenErrorContinues(t *testing.T) {
 	t.Parallel()
 
-	// Create temp dir with one valid compose file.
+	// Create temp dir with one compose file containing a violation.
 	tempDir := t.TempDir()
 	composeFile := filepath.Join(tempDir, cryptoutilSharedMagic.COMPOSE_YML)
 
-	validContent := `version: '3.8'
-services:
+	violatingContent := `services:
   app:
-    image: myapp:latest
     ports:
-      - "8080:8080"
+      - "9090:9090"
 `
-	err := os.WriteFile(composeFile, []byte(validContent), cryptoutilSharedMagic.CacheFilePermissions)
+	err := os.WriteFile(composeFile, []byte(violatingContent), cryptoutilSharedMagic.CacheFilePermissions)
 	require.NoError(t, err)
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Include both a valid file and a non-existent file.
+	logger := cryptoutilCmdCicdCommon.NewQuietLogger("test")
+	// Include both the violating file and a non-existent file.
 	filesByExtension := map[string][]string{
 		testYml: {composeFile, "/nonexistent/compose.yml"},
 	}
 
-	// Lint should succeed (warning for non-existent file, but no violations).
 	err = Lint(logger, filesByExtension)
-	require.NoError(t, err, "lint should pass even with one file error")
+	require.ErrorContains(t, err, "/nonexistent/compose.yml")
+	require.ErrorContains(t, err, "admin port exposure violations")
 }

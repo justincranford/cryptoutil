@@ -2,6 +2,7 @@
 package lint_fitness
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -77,11 +78,15 @@ func TestLint_ErrorPropagation(t *testing.T) {
 		{"always-fail", func(_ *cryptoutilCmdCicdCommon.Logger) error { return fmt.Errorf("mock linter failure") }},
 	}
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test-lint-fitness-error")
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test-lint-fitness-error", &output)
 
 	err := Lint(logger)
 	require.Error(t, err, "Lint should return error when a linter fails")
 	require.Contains(t, err.Error(), "lint-fitness failed with 1 errors")
+	require.Contains(t, output.String(), "always-fail")
+	require.NotContains(t, output.String(), "mock linter failure")
 }
 
 // Sequential: mutates registeredLinters package-level state.

@@ -2,6 +2,7 @@
 package enforce_time_now_utc
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -56,10 +57,12 @@ func Enforce(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string
 	filesModified := 0
 	totalReplacements := 0
 
+	var processingErrors []error
+
 	for _, filePath := range goFiles {
 		replacements, err := ProcessGoFileForTimeNowUTC(filePath)
 		if err != nil {
-			logger.Log(fmt.Sprintf("Error processing %s: %v", filePath, err))
+			processingErrors = append(processingErrors, fmt.Errorf("error processing %s: %w", filePath, err))
 
 			continue
 		}
@@ -81,7 +84,11 @@ func Enforce(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string
 		fmt.Fprintln(os.Stderr, "\n Successfully applied time.Now().UTC() fixes")
 		fmt.Fprintln(os.Stderr, "Please review and commit the changes")
 
-		return fmt.Errorf("modified %d files with %d total replacements", filesModified, totalReplacements)
+		processingErrors = append(processingErrors, fmt.Errorf("modified %d files with %d total replacements", filesModified, totalReplacements))
+	}
+
+	if len(processingErrors) > 0 {
+		return errors.Join(processingErrors...)
 	}
 
 	fmt.Fprintln(os.Stderr, "\n All Go files already use time.Now().UTC()")

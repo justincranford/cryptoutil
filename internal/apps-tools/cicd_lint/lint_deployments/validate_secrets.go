@@ -1,6 +1,7 @@
 package lint_deployments
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -64,22 +65,43 @@ func ValidateSecrets(deploymentPath string) (*SecretValidationResult, error) {
 
 	secretsDir := filepath.Join(deploymentPath, validatorNameSecrets)
 
-	if dirInfo, err := os.Stat(secretsDir); err == nil && dirInfo.IsDir() {
-		validateSecretFileLengths(secretsDir, result)
+	if dirInfo, err := os.Stat(secretsDir); err == nil {
+		if dirInfo.IsDir() {
+			validateSecretFileLengths(secretsDir, result)
+		} else {
+			addSecretValidationError(result, fmt.Sprintf("secrets path is not a directory: %s", secretsDir))
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		addSecretValidationError(result, fmt.Sprintf("cannot inspect secrets directory: %s: %v", secretsDir, err))
 	}
 
 	configsDir := filepath.Join(deploymentPath, cryptoutilSharedMagic.CICDConfigsDir)
 
-	if dirInfo, err := os.Stat(configsDir); err == nil && dirInfo.IsDir() {
-		validateConfigInlineSecrets(configsDir, result)
+	if dirInfo, err := os.Stat(configsDir); err == nil {
+		if dirInfo.IsDir() {
+			validateConfigInlineSecrets(configsDir, result)
+		} else {
+			addSecretValidationError(result, fmt.Sprintf("configs path is not a directory: %s", configsDir))
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		addSecretValidationError(result, fmt.Sprintf("cannot inspect configs directory: %s: %v", configsDir, err))
 	}
 
-	composePath := findComposeFile(deploymentPath)
+	composePath, err := findComposeFile(deploymentPath)
+	if err != nil {
+		addSecretValidationError(result, err.Error())
+	}
+
 	if composePath != "" {
 		validateComposeInlineSecrets(composePath, result)
 	}
 
 	return result, nil
+}
+
+func addSecretValidationError(result *SecretValidationResult, message string) {
+	result.Valid = false
+	result.Errors = append(result.Errors, message)
 }
 
 // validateSecretFileLengths checks that secret files meet minimum length requirements.
@@ -94,8 +116,7 @@ func validateSecretFileLengthsWithReadFile(
 ) {
 	entries, err := os.ReadDir(secretsDir)
 	if err != nil {
-		result.Warnings = append(result.Warnings,
-			fmt.Sprintf("cannot read secrets directory: %s", secretsDir))
+		addSecretValidationError(result, fmt.Sprintf("cannot read secrets directory: %s: %v", secretsDir, err))
 
 		return
 	}
@@ -114,8 +135,7 @@ func validateSecretFileLengthsWithReadFile(
 
 		content, readErr := readFileFn(filePath)
 		if readErr != nil {
-			result.Warnings = append(result.Warnings,
-				fmt.Sprintf("cannot read secret file: %s", name))
+			addSecretValidationError(result, fmt.Sprintf("cannot read secret file: %s: %v", name, readErr))
 
 			continue
 		}
@@ -173,8 +193,7 @@ func checkSecretLength(name string, value string, result *SecretValidationResult
 func validateConfigInlineSecrets(configsDir string, result *SecretValidationResult) {
 	entries, err := os.ReadDir(configsDir)
 	if err != nil {
-		result.Warnings = append(result.Warnings,
-			fmt.Sprintf("cannot read configs directory: %s", configsDir))
+		addSecretValidationError(result, fmt.Sprintf("cannot read configs directory: %s: %v", configsDir, err))
 
 		return
 	}
@@ -197,14 +216,15 @@ func validateConfigInlineSecrets(configsDir string, result *SecretValidationResu
 func checkConfigFileForInlineSecrets(filePath string, fileName string, result *SecretValidationResult) {
 	data, err := os.ReadFile(filePath)
 	if err != nil {
-		result.Warnings = append(result.Warnings,
-			fmt.Sprintf("cannot read config file: %s", fileName))
+		addSecretValidationError(result, fmt.Sprintf("cannot read config file: %s: %v", fileName, err))
 
 		return
 	}
 
 	var config map[string]any
 	if yamlErr := yaml.Unmarshal(data, &config); yamlErr != nil {
+		addSecretValidationError(result, fmt.Sprintf("cannot parse config file: %s", fileName))
+
 		return
 	}
 
@@ -219,33 +239,27 @@ func scanConfigMapForSecrets(config map[string]any, fileName string, prefix stri
 			fullKey = prefix + "." + key
 		}
 
-		if nested, ok := val.(map[string]any); ok {
-			scanConfigMapForSecrets(nested, fileName, fullKey, result)
-
-			continue
-		}
-
-		strVal, ok := val.(string)
-		if !ok {
-			continue
-		}
-
-		if !isSecretFieldName(key) {
-			continue
-		}
-
-		if isSafeReference(strVal) {
-			continue
-		}
-
-		if strVal == "" {
-			continue
-		}
-
-		result.Valid = false
-		result.Errors = append(result.Errors,
-			fmt.Sprintf("[ValidateSecrets] config '%s': field '%s' contains inline secret | Fix: use 'file:///run/secrets/' reference or move to external vault | See: ENG-HANDBOOK.md Section 13.3", fileName, fullKey))
+		scanConfigSecretValue(key, val, fileName, fullKey, result)
 	}
+}
+
+func scanConfigSecretValue(key string, value any, fileName, path string, result *SecretValidationResult) {
+	switch typed := value.(type) {
+	case map[string]any:
+		scanConfigMapForSecrets(typed, fileName, path, result)
+	case []any:
+		for index, item := range typed {
+			scanConfigSecretValue(key, item, fileName, fmt.Sprintf("%s[%d]", path, index), result)
+		}
+	case string:
+		if isSecretFieldName(key) && typed != "" && !isSafeReference(typed) {
+			addInlineConfigSecretError(result, fileName, path)
+		}
+	}
+}
+
+func addInlineConfigSecretError(result *SecretValidationResult, fileName, key string) {
+	addSecretValidationError(result, fmt.Sprintf("[ValidateSecrets] config '%s': field '%s' contains inline secret | Fix: use 'file:///run/secrets/' reference or move to external vault | See: ENG-HANDBOOK.md Section 13.3", fileName, key))
 }
 
 // isSecretFieldName returns true if the field name matches known credential patterns.
@@ -273,54 +287,47 @@ func isSafeReference(value string) bool {
 }
 
 // findComposeFile locates the compose file in a deployment directory.
-func findComposeFile(deploymentPath string) string {
+func findComposeFile(deploymentPath string) (string, error) {
 	candidates := []string{cryptoutilSharedMagic.COMPOSE_YML, cryptoutilSharedMagic.COMPOSE_YAML, cryptoutilSharedMagic.DOCKER_COMPOSE_YML}
 
 	for _, name := range candidates {
 		path := filepath.Join(deploymentPath, name)
 		if _, err := os.Stat(path); err == nil {
-			return path
+			return path, nil
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("cannot inspect compose file %s: %w", path, err)
 		}
 	}
 
-	return ""
+	return "", nil
 }
 
 // validateComposeInlineSecrets checks compose environment variables for inline credential values.
 func validateComposeInlineSecrets(composePath string, result *SecretValidationResult) {
 	data, err := os.ReadFile(composePath)
 	if err != nil {
-		result.Warnings = append(result.Warnings,
-			fmt.Sprintf("cannot read compose file: %s", filepath.Base(composePath)))
+		addSecretValidationError(result, fmt.Sprintf("cannot read compose file: %s: %v", filepath.Base(composePath), err))
 
 		return
 	}
 
 	var compose composeFile
 	if yamlErr := yaml.Unmarshal(data, &compose); yamlErr != nil {
+		addSecretValidationError(result, fmt.Sprintf("cannot parse compose file: %s", filepath.Base(composePath)))
+
 		return
 	}
 
 	fileName := filepath.Base(composePath)
 
 	for svcName, svc := range compose.Services {
-		envMap, ok := svc.Environment.(map[string]any)
-		if !ok {
-			continue
-		}
-
-		checkServiceEnvForInlineSecrets(svcName, envMap, fileName, result)
+		checkServiceEnvForInlineSecrets(svcName, extractEnvironmentVars(&svc), fileName, result)
 	}
 }
 
 // checkServiceEnvForInlineSecrets checks a service's environment variables for inline secrets.
-func checkServiceEnvForInlineSecrets(svcName string, env map[string]any, fileName string, result *SecretValidationResult) {
-	for key, val := range env {
-		strVal, ok := val.(string)
-		if !ok {
-			continue
-		}
-
+func checkServiceEnvForInlineSecrets(svcName string, env map[string]string, fileName string, result *SecretValidationResult) {
+	for key, strVal := range env {
 		if !isSecretFieldName(key) {
 			continue
 		}

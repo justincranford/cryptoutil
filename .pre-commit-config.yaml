@@ -473,9 +473,16 @@ repos:
           (
             ^\.pre-commit-config\.yaml$
             | ^api/cryptosuite-registry/(k8s/|registry\.yaml$|templates/kubernetes/cryptoutil-(runtime|infra)/)
+            | ^api/sm-kms/models/
             | ^deployments/k8s/charts/cryptoutil-(runtime|infra)/
-            | ^internal/apps-tools/deploymentgen/
-            | ^internal/shared/magic/magic_kubernetes\.go$
+            | ^cmd/cicd-deployment/
+            | ^internal/apps-tools/(cicd_deployment/|cicd_checkov/|deploymentgen/|deploymentrun/(database|lifecycle|materializer)/|cicd_lint/lint_fitness/registry/)
+            | ^internal/apps/identity-(authz|idp|rp|rs|spa)/server/repository/
+            | ^internal/apps/(skeleton-template|sm-kms)/server/(model|repository)/
+            | ^internal/apps-framework/service/(config/|server/(barrier/|domain/|repository/))
+            | ^internal/shared/(apperr/|crypto/(certificate|digests|jose|keygen|tls)/|dbtypes/|magic/|pool/|telemetry/|util/)
+            | ^go\.(mod|sum)$
+            | ^\.github/workflows/ci-helm-checkov\.yml$
           )
         pass_filenames: false
         require_serial: true

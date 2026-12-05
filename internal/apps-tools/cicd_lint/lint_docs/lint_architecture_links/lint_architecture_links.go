@@ -137,10 +137,42 @@ func checkDir(
 // extractAnchors parses ENG-HANDBOOK.md content and returns all heading anchors as a set.
 // The anchor format follows GitHub's heading-to-anchor conversion algorithm.
 func extractAnchors(content string) map[string]struct{} {
+	const maxFenceIndent = 3
+
+	const minFenceLength = 3
+
 	anchors := make(map[string]struct{})
 	counts := make(map[string]int)
 
+	var fence byte
+
+	var fenceLength int
+
 	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimLeft(line, " ")
+		if len(line)-len(trimmed) <= maxFenceIndent && len(trimmed) >= minFenceLength && (trimmed[0] == '`' || trimmed[0] == '~') {
+			marker := trimmed[0]
+			length := len(trimmed) - len(strings.TrimLeft(trimmed, string(marker)))
+
+			if length >= minFenceLength {
+				if fence == 0 && (marker != '`' || !strings.Contains(trimmed[length:], "`")) {
+					fence, fenceLength = marker, length
+
+					continue
+				}
+
+				if marker == fence && length >= fenceLength && strings.TrimSpace(trimmed[length:]) == "" {
+					fence, fenceLength = 0, 0
+
+					continue
+				}
+			}
+		}
+
+		if fence != 0 {
+			continue
+		}
+
 		matches := headingRegex.FindStringSubmatch(line)
 		if matches == nil {
 			continue

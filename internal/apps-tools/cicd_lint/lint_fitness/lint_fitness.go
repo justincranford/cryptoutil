@@ -256,6 +256,10 @@ func Lint(logger *cryptoutilCmdCicdCommon.Logger) error {
 
 		if err := l.linter(logger); err != nil {
 			errors = append(errors, fmt.Errorf("%s: %w", l.name, err))
+
+			if logger.IsQuiet() {
+				logger.LogError(fmt.Errorf("fitness linter %s failed; rerun without quiet mode for details", l.name))
+			}
 		}
 	}
 

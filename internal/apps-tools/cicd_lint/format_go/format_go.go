@@ -2,6 +2,7 @@
 package format_go
 
 import (
+	"errors"
 	"fmt"
 	"runtime"
 
@@ -40,7 +41,7 @@ var registeredSimpleFormatters = []struct {
 func Format(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string][]string) error {
 	logger.Log("Running Go formatters...")
 
-	var errors []error
+	var formatterErrors []error
 
 	goVersion := runtime.Version()
 	rootDir := "."
@@ -51,7 +52,7 @@ func Format(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string]
 
 		processed, modified, fixed, err := f.formatter(logger, rootDir, goVersion)
 		if err != nil {
-			errors = append(errors, fmt.Errorf("%s: %w", f.name, err))
+			formatterErrors = append(formatterErrors, fmt.Errorf("%s: %w", f.name, err))
 		} else {
 			logger.Log(fmt.Sprintf("%s: processed=%d, modified=%d, fixed=%d", f.name, processed, modified, fixed))
 		}
@@ -62,14 +63,17 @@ func Format(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string]
 		logger.Log(fmt.Sprintf("Running formatter: %s", f.name))
 
 		if err := f.formatter(logger, filesByExtension); err != nil {
-			errors = append(errors, fmt.Errorf("%s: %w", f.name, err))
+			formatterErrors = append(formatterErrors, fmt.Errorf("%s: %w", f.name, err))
 		}
 	}
 
-	if len(errors) > 0 {
-		logger.Log(fmt.Sprintf("format-go completed with %d errors", len(errors)))
+	if len(formatterErrors) > 0 {
+		logger.Log(fmt.Sprintf("format-go completed with %d errors", len(formatterErrors)))
 
-		return fmt.Errorf("format-go completed with modifications - please commit the changes")
+		err := fmt.Errorf("format-go completed with modifications or errors: %w", errors.Join(formatterErrors...))
+		logger.LogError(err)
+
+		return err
 	}
 
 	logger.Log("format-go completed successfully")

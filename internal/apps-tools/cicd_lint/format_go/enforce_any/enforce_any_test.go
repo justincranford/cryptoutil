@@ -68,14 +68,16 @@ func TestEnforceAny_WithModifications(t *testing.T) {
 func TestEnforceAny_ErrorProcessingFile(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
+	logger := cryptoutilCmdCicdCommon.NewQuietLogger("test")
+	testFile := filepath.Join(t.TempDir(), "server.go")
+	require.NoError(t, os.WriteFile(testFile, []byte(testGoContentWithInterfaceBraces), cryptoutilSharedMagic.CacheFilePermissions))
 	filesByExtension := map[string][]string{
-		testGo: {"/nonexistent/path/to/file.go"},
+		testGo: {"/nonexistent/path/to/file.go", testFile},
 	}
 
 	err := Enforce(logger, filesByExtension)
-	// Should continue processing and return nil (errors are logged, not returned).
-	require.NoError(t, err, "enforceAny should continue after file errors")
+	require.ErrorContains(t, err, "/nonexistent/path/to/file.go")
+	require.ErrorContains(t, err, "modified 1 files")
 }
 
 func TestProcessGoFile_NoChanges(t *testing.T) {

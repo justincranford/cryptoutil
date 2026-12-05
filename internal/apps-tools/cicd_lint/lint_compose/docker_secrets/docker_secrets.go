@@ -3,6 +3,7 @@ package docker_secrets
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -55,10 +56,14 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string][
 
 	var violations []SecretsViolation
 
+	var checkErrors []error
+
 	for _, file := range composeFiles {
 		fileViolations, err := CheckComposeFileSecrets(file)
 		if err != nil {
-			logger.Log(fmt.Sprintf("Warning: failed to check %s: %v", file, err))
+			checkErr := fmt.Errorf("failed to check %s: %w", file, err)
+			logger.LogError(checkErr)
+			checkErrors = append(checkErrors, checkErr)
 
 			continue
 		}
@@ -69,7 +74,11 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string][
 	if len(violations) > 0 {
 		printSecretsViolations(violations)
 
-		return fmt.Errorf("lint-compose-secrets failed: %d inline credential violations found", len(violations))
+		checkErrors = append(checkErrors, fmt.Errorf("lint-compose-secrets failed: %d inline credential violations found", len(violations)))
+	}
+
+	if len(checkErrors) > 0 {
+		return errors.Join(checkErrors...)
 	}
 
 	logger.Log("lint-compose-secrets passed: no inline credential violations")
@@ -140,10 +149,11 @@ func CheckComposeFileSecrets(filePath string) ([]SecretsViolation, error) {
 		// Check for inline credential patterns.
 		for _, pattern := range inlineCredentialPatterns {
 			if pattern.MatchString(line) {
+				key, _, _ := strings.Cut(strings.TrimSpace(line), ":")
 				violations = append(violations, SecretsViolation{
 					File:    filePath,
 					Line:    lineNum,
-					Content: strings.TrimSpace(line),
+					Content: key + ": [REDACTED]",
 					Reason:  "Inline credential found - MUST use Docker secrets pattern (see ENG-HANDBOOK.md Section 13.3)",
 				})
 

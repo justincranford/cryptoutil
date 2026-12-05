@@ -245,17 +245,17 @@ func checkDatabaseIsolation(deploymentsList []string, deploymentsRoot string) []
 
 	var errors []string
 
-	for dbName, services := range databaseNames {
+	for _, services := range databaseNames {
 		if len(services) > 1 {
 			errors = append(errors,
-				fmt.Sprintf("Database '%s' shared by services: %v (MUST be unique per service)", dbName, services))
+				fmt.Sprintf("Database shared by services: %v (MUST be unique per service)", services))
 		}
 	}
 
-	for username, services := range usernames {
+	for _, services := range usernames {
 		if len(services) > 1 {
 			errors = append(errors,
-				fmt.Sprintf("Username '%s' shared by services: %v (MUST be unique per service)", username, services))
+				fmt.Sprintf("Username shared by services: %v (MUST be unique per service)", services))
 		}
 	}
 

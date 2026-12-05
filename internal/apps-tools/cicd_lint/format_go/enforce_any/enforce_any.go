@@ -2,6 +2,7 @@
 package enforce_any
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"regexp"
@@ -40,10 +41,12 @@ func Enforce(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string
 	filesModified := 0
 	totalReplacements := 0
 
+	var processingErrors []error
+
 	for _, filePath := range goFiles {
 		replacements, err := ProcessGoFile(filePath)
 		if err != nil {
-			logger.Log(fmt.Sprintf("Error processing %s: %v", filePath, err))
+			processingErrors = append(processingErrors, fmt.Errorf("error processing %s: %w", filePath, err))
 
 			continue
 		}
@@ -65,7 +68,11 @@ func Enforce(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string
 		logger.LogWithPrefix("enforce-any", "✅ Successfully applied custom Go source code fixes")
 		logger.LogWithPrefix("enforce-any", "Please review and commit the changes")
 
-		return fmt.Errorf("modified %d files with %d total replacements", filesModified, totalReplacements)
+		processingErrors = append(processingErrors, fmt.Errorf("modified %d files with %d total replacements", filesModified, totalReplacements))
+	}
+
+	if len(processingErrors) > 0 {
+		return errors.Join(processingErrors...)
 	}
 
 	logger.LogWithPrefix("enforce-any", "✅ All Go files are already properly formatted")

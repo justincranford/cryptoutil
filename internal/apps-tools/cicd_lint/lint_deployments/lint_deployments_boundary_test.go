@@ -1,6 +1,7 @@
 package lint_deployments
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -237,6 +238,22 @@ func TestLint_WithInvalidDir(t *testing.T) {
 	err := LintInDir(logger, emptyDir)
 	require.Error(t, err, "Lint must fail when deployments/ and configs/ do not exist")
 	require.Contains(t, err.Error(), "lint-deployments failed")
+}
+
+func TestLint_QuietReportsSecretValidationFailure(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	deployment := filepath.Join(root, defaultDeploymentsDir, cryptoutilSharedMagic.OTLPServiceSMKMS)
+	require.NoError(t, os.MkdirAll(deployment, cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupReadExecute))
+	require.NoError(t, os.WriteFile(filepath.Join(deployment, cryptoutilSharedMagic.COMPOSE_YML), []byte("services: [invalid"), cryptoutilSharedMagic.CacheFilePermissions))
+
+	var output bytes.Buffer
+
+	logger := cryptoutilCicdCommon.NewQuietLoggerWithWriter("test", &output)
+	require.Error(t, LintInDir(logger, root))
+	require.Contains(t, output.String(), "cannot parse compose file")
+	require.Contains(t, output.String(), cryptoutilSharedMagic.OTLPServiceSMKMS)
 }
 
 // TestFormatResults_EmptySlicesSectionsOmitted verifies that empty MissingDirs

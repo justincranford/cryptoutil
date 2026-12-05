@@ -5,6 +5,7 @@ package golangci_config
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -73,10 +74,14 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string][
 
 	var violations []ConfigViolation
 
+	var checkErrors []error
+
 	for _, file := range configFiles {
 		fileViolations, err := CheckGolangCIConfig(file)
 		if err != nil {
-			logger.Log(fmt.Sprintf("Warning: failed to check %s: %v", file, err))
+			checkErr := fmt.Errorf("failed to check %s: %w", file, err)
+			logger.LogError(checkErr)
+			checkErrors = append(checkErrors, checkErr)
 
 			continue
 		}
@@ -87,7 +92,11 @@ func Check(logger *cryptoutilCmdCicdCommon.Logger, filesByExtension map[string][
 	if len(violations) > 0 {
 		printConfigViolations(violations)
 
-		return fmt.Errorf("lint-golangci-config failed: %d v2 compatibility violations found", len(violations))
+		checkErrors = append(checkErrors, fmt.Errorf("lint-golangci-config failed: %d v2 compatibility violations found", len(violations)))
+	}
+
+	if len(checkErrors) > 0 {
+		return errors.Join(checkErrors...)
 	}
 
 	logger.Log("lint-golangci-config passed: no v2 compatibility violations")

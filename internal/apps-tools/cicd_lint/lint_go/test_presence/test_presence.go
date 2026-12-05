@@ -48,6 +48,7 @@ type testPresenceOperations struct {
 	readDirFn  func(string) ([]os.DirEntry, error)
 	readFileFn func(string) ([]byte, error)
 	relFn      func(string, string) (string, error)
+	skipDirFn  func(string, string) (bool, error)
 }
 
 func productionTestPresenceOperations() testPresenceOperations {
@@ -57,6 +58,7 @@ func productionTestPresenceOperations() testPresenceOperations {
 		readDirFn:  os.ReadDir,
 		readFileFn: os.ReadFile,
 		relFn:      filepath.Rel,
+		skipDirFn:  cryptoutilCmdCicdCommon.ShouldSkipRepositoryScanDir,
 	}
 }
 
@@ -89,6 +91,15 @@ func checkInDirWithOperations(logger *cryptoutilCmdCicdCommon.Logger, rootDir st
 
 		if !info.IsDir() {
 			return nil
+		}
+
+		skip, skipErr := operations.skipDirFn(rootDir, path)
+		if skipErr != nil {
+			return fmt.Errorf("failed to inspect scan boundary: %w", skipErr)
+		}
+
+		if skip {
+			return filepath.SkipDir
 		}
 
 		dirName := info.Name()
@@ -134,11 +145,17 @@ func checkInDirWithOperations(logger *cryptoutilCmdCicdCommon.Logger, rootDir st
 	}
 
 	if len(errors) > 0 {
+		err := fmt.Errorf("test presence violations: %d package(s) missing test files:\n%s", len(errors), strings.Join(errors, "\n"))
+
+		if logger.IsQuiet() {
+			logger.LogError(err)
+		}
+
 		for _, violation := range errors {
 			logger.Log(fmt.Sprintf("VIOLATION: %s", violation))
 		}
 
-		return fmt.Errorf("test presence violations: %d package(s) missing test files:\n%s", len(errors), strings.Join(errors, "\n"))
+		return err
 	}
 
 	logger.Log("test-presence: all packages have test files")

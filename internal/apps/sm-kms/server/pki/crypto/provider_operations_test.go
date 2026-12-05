@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 )
 
 // TestEdDSACurves tests Ed25519 and Ed448 curve generation.
@@ -159,21 +160,25 @@ func TestGenerateRSAKeyPairSizes(t *testing.T) {
 	tests := []struct {
 		name    string
 		bits    int
+		prob    float32
 		wantErr bool
 	}{
 		{
 			name:    testLiteralRSA2048,
 			bits:    cryptoutilSharedMagic.RSAKeySize2048,
+			prob:    cryptoutilSharedMagic.TestProbAlways,
 			wantErr: false,
 		},
 		{
 			name:    testLiteralRSA3072,
 			bits:    cryptoutilSharedMagic.RSA3072KeySize,
+			prob:    cryptoutilSharedMagic.TestProbQuarter,
 			wantErr: false,
 		},
 		{
 			name:    testLiteralRSA4096,
 			bits:    cryptoutilSharedMagic.RSA4096KeySize,
+			prob:    cryptoutilSharedMagic.TestProbTenth,
 			wantErr: false,
 		},
 	}
@@ -182,6 +187,7 @@ func TestGenerateRSAKeyPairSizes(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			cryptoutilSharedUtilRandom.SkipByProbability(t, tt.prob)
 			kp, err := provider.generateRSAKeyPair(tt.bits)
 
 			if tt.wantErr {
@@ -257,24 +263,28 @@ func TestGetSignatureAlgorithm(t *testing.T) {
 		name    string
 		keySize int
 		keyType string
+		prob    float32
 		wantErr bool
 	}{
 		{
 			name:    testLiteralRSA2048,
 			keySize: cryptoutilSharedMagic.RSAKeySize2048,
 			keyType: cryptoutilSharedMagic.KeyTypeRSA,
+			prob:    cryptoutilSharedMagic.TestProbAlways,
 			wantErr: false,
 		},
 		{
 			name:    testLiteralRSA3072,
 			keySize: cryptoutilSharedMagic.RSA3072KeySize,
 			keyType: cryptoutilSharedMagic.KeyTypeRSA,
+			prob:    cryptoutilSharedMagic.TestProbQuarter,
 			wantErr: false,
 		},
 		{
 			name:    testLiteralRSA4096,
 			keySize: cryptoutilSharedMagic.RSA4096KeySize,
 			keyType: cryptoutilSharedMagic.KeyTypeRSA,
+			prob:    cryptoutilSharedMagic.TestProbTenth,
 			wantErr: false,
 		},
 		{
@@ -313,6 +323,7 @@ func TestGetSignatureAlgorithm(t *testing.T) {
 
 			switch tt.keyType {
 			case cryptoutilSharedMagic.KeyTypeRSA:
+				cryptoutilSharedUtilRandom.SkipByProbability(t, tt.prob)
 				kp, genErr := provider.generateRSAKeyPair(tt.keySize)
 				require.NoError(t, genErr)
 

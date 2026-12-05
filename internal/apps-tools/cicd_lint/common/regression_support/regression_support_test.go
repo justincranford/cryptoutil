@@ -2,6 +2,7 @@
 package regression_support
 
 import (
+	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -21,6 +22,9 @@ const (
 	internalKeepTestPath = "internal/keep_test.go"
 	cicdLintDirectory    = "internal/apps-tools/cicd_lint"
 	internalDirectory    = "internal"
+	testSampleFile       = "sample_test.go"
+	nestedGitMarkerPath  = "internal/nested/.git"
+	nestedIgnoredPath    = "internal/nested/ignored_test.go"
 )
 
 func TestScanTestFiles(t *testing.T) {
@@ -57,8 +61,20 @@ func TestScanTestFiles(t *testing.T) {
 			name: "skips generated and dependency directories",
 			files: fstest.MapFS{
 				"vendor/dependency/ignored_test.go": &fstest.MapFile{Data: []byte("package sample\n")},
+				"internal/build/ignored_test.go":    &fstest.MapFile{Data: []byte("package sample\n")},
+				nestedGitMarkerPath:                 &fstest.MapFile{Data: []byte("gitdir: elsewhere")},
+				nestedIgnoredPath:                   &fstest.MapFile{Data: []byte("package sample\n")},
 				"internal/kept_test.go":             &fstest.MapFile{Data: []byte("package sample\n")},
 			},
+			wantFiles: 1,
+		},
+		{
+			name: "skips dangling repository marker",
+			files: danglingGitMarkerFS{fstest.MapFS{
+				nestedGitMarkerPath:  &fstest.MapFile{Mode: fs.ModeSymlink},
+				nestedIgnoredPath:    &fstest.MapFile{Data: []byte("package sample\n")},
+				internalKeepTestPath: &fstest.MapFile{Data: []byte("package sample\n")},
+			}},
 			wantFiles: 1,
 		},
 		{
@@ -97,6 +113,20 @@ func TestScanTestFiles(t *testing.T) {
 	}
 }
 
+func TestReport_QuietIncludesViolation(t *testing.T) {
+	t.Parallel()
+
+	const violationMessage = "bad"
+
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter(t.Name(), &output)
+
+	err := Report(logger, "sample-check", []Violation{{Path: testSampleFile, Message: violationMessage}})
+	require.Error(t, err)
+	require.Contains(t, output.String(), "sample-check: "+testSampleFile+": "+violationMessage)
+}
+
 func TestScanTestFiles_PropagatesWalkErrors(t *testing.T) {
 	t.Parallel()
 
@@ -121,6 +151,18 @@ func (missingRootFS) Open(string) (fs.File, error) {
 	return nil, fs.ErrNotExist
 }
 
+type danglingGitMarkerFS struct {
+	fstest.MapFS
+}
+
+func (f danglingGitMarkerFS) Stat(name string) (fs.FileInfo, error) {
+	if name == nestedGitMarkerPath {
+		return nil, fs.ErrNotExist
+	}
+
+	return fs.Stat(f.MapFS, name)
+}
+
 func TestReport(t *testing.T) {
 	t.Parallel()
 
@@ -130,7 +172,7 @@ func TestReport(t *testing.T) {
 		wantError  bool
 	}{
 		{name: "clean", wantError: false},
-		{name: "violation", violations: []Violation{{Path: "sample_test.go", Message: "bad"}}, wantError: true},
+		{name: "violation", violations: []Violation{{Path: testSampleFile, Message: "bad"}}, wantError: true},
 	}
 
 	for _, tc := range tests {
@@ -236,7 +278,7 @@ func TestImportedPackageNameAndSelectorCall(t *testing.T) {
 import operatingSystem "os"
 func example() { operatingSystem.Chdir(".") }
 `
-	file, err := parser.ParseFile(token.NewFileSet(), "sample_test.go", source, 0)
+	file, err := parser.ParseFile(token.NewFileSet(), testSampleFile, source, 0)
 	require.NoError(t, err)
 	require.Equal(t, "operatingSystem", ImportedPackageName(file, "os"))
 	require.Empty(t, ImportedPackageName(file, "time"))
@@ -265,9 +307,10 @@ import rsaPackage "crypto/rsa"
 func TestRSA(t *testing.T) {
     _, _ = rsaPackage.GenerateKey(nil, cryptoutilSharedMagic.RSAKeySize4096)
     _, _ = GenerateRSAKeyPair(rsaBits)
+    _, _ = provider.generateRSAKeyPair(cryptoutilSharedMagic.RSAKeySize3072)
 }
 `
-	file, err := parser.ParseFile(token.NewFileSet(), "sample_test.go", source, 0)
+	file, err := parser.ParseFile(token.NewFileSet(), testSampleFile, source, 0)
 	require.NoError(t, err)
 
 	var callArguments []ast.Expr
@@ -284,11 +327,12 @@ func TestRSA(t *testing.T) {
 
 		return true
 	})
-	require.Len(t, callArguments, 2)
+	require.Len(t, callArguments, 3)
 	require.True(t, HasNamedRSAKeySize(callArguments[0]))
 	require.True(t, IsHighRSAKeySize(callArguments[0]))
 	require.True(t, HasNamedRSAKeySize(callArguments[1]))
 	require.False(t, IsHighRSAKeySize(callArguments[1]))
+	require.True(t, IsHighRSAKeySize(callArguments[2]))
 
 	require.False(t, IsHighRSAKeySize(ast.NewIdent("cryptoutilSharedMagic.RSAKeySize2048")))
 	require.True(t, IsHighRSAKeySize(&ast.BasicLit{Kind: token.INT, Value: "3072"}))

@@ -113,7 +113,7 @@ func TestCheckInDir_PostgresURLValidation(t *testing.T) {
 		url     string
 		wantErr string
 	}{
-		{name: "invalid url", url: "://bad-url", wantErr: "not a valid URL"},
+		{name: "invalid url", url: "postgres://sensitive-user:sensitive-pass@%zz", wantErr: "not a valid URL"},
 		{name: "wrong scheme", url: "mysql://sm_user:sm_pass@postgres-leader:5432/sm_db", wantErr: "must use postgres/postgresql scheme"},
 		{name: "missing credentials", url: "postgres://postgres-leader:5432/sm_db", wantErr: "is missing credentials"},
 		{name: "missing password", url: "postgres://sm_user@postgres-leader:5432/sm_db", wantErr: "is missing password"},
@@ -132,6 +132,10 @@ func TestCheckInDir_PostgresURLValidation(t *testing.T) {
 
 			err := lintFitnessComposeTierOverrideIntegrity.CheckInDir(testLogger(), root)
 			require.ErrorContains(t, err, tt.wantErr)
+			require.NotContains(t, err.Error(), tt.url)
+			require.NotContains(t, err.Error(), "sm_user")
+			require.NotContains(t, err.Error(), "sm_pass")
+			require.NotContains(t, err.Error(), "sensitive-pass")
 		})
 	}
 }

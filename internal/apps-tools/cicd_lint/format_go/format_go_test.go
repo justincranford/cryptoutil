@@ -2,6 +2,7 @@
 package format_go
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -56,16 +57,18 @@ func TestFormat_ErrorPath(t *testing.T) {
 	err := os.WriteFile(testFile, []byte(testGoContentInvalid), cryptoutilSharedMagic.CacheFilePermissions)
 	require.NoError(t, err)
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test", &output)
 	filesByExtension := map[string][]string{
 		testGo: {testFile},
 	}
 
 	err = Format(logger, filesByExtension)
 
-	// Format may return error due to parse failure or succeed if file filtered out.
-	// We just verify it doesn't panic.
-	_ = err
+	require.ErrorContains(t, err, "failed to parse file")
+	require.ErrorContains(t, err, testFile)
+	require.Contains(t, output.String(), testFile)
 }
 
 // Sequential: modifies package-level registeredFormatters seam.

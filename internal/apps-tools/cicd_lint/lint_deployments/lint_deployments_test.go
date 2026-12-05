@@ -405,4 +405,9 @@ func TestValidateAllDeployments_SharedDatabaseIsolation(t *testing.T) {
 	require.False(t, dbResult.Valid)
 	// Both the database-name collision and the username collision must be reported.
 	require.GreaterOrEqual(t, len(dbResult.Errors), 2)
+
+	for _, diagnostic := range dbResult.Errors {
+		require.NotContains(t, diagnostic, "shared_db_name")
+		require.NotContains(t, diagnostic, "shared_db_user")
+	}
 }

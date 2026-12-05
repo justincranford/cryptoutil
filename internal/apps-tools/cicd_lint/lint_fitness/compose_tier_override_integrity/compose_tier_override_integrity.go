@@ -137,11 +137,11 @@ func validatePostgresURLSync(secretsDir string) error {
 
 	parsedURL, err := url.Parse(postgresURL)
 	if err != nil {
-		return fmt.Errorf("postgres-url.secret is not a valid URL: %w", err)
+		return fmt.Errorf("postgres-url.secret is not a valid URL")
 	}
 
 	if parsedURL.Scheme != cryptoutilSharedMagic.DockerServicePostgres && parsedURL.Scheme != "postgresql" {
-		return fmt.Errorf("postgres-url.secret must use postgres/postgresql scheme, got %q", parsedURL.Scheme)
+		return fmt.Errorf("postgres-url.secret must use postgres/postgresql scheme")
 	}
 
 	if parsedURL.User == nil {
@@ -156,7 +156,7 @@ func validatePostgresURLSync(secretsDir string) error {
 	}
 
 	if urlUser != username {
-		return fmt.Errorf("postgres-url.secret username %q does not match postgres-username.secret %q", urlUser, username)
+		return fmt.Errorf("postgres-url.secret username does not match postgres-username.secret")
 	}
 
 	if urlPass != password {
@@ -165,7 +165,7 @@ func validatePostgresURLSync(secretsDir string) error {
 
 	pathDB := strings.TrimPrefix(parsedURL.Path, "/")
 	if pathDB != database {
-		return fmt.Errorf("postgres-url.secret database %q does not match postgres-database.secret %q", pathDB, database)
+		return fmt.Errorf("postgres-url.secret database does not match postgres-database.secret")
 	}
 
 	return nil

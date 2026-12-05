@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	cryptoutilCmdCicdCommon "cryptoutil/internal/apps-tools/cicd_lint/common"
-	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedRepositoryScan "cryptoutil/internal/shared/util/repositoryscan"
 )
 
 const (
@@ -22,6 +22,7 @@ const (
 	skipByProbabilityName        = "SkipByProbability"
 	testProbQuarterName          = "TestProbQuarter"
 	testProbTenthName            = "TestProbTenth"
+	dotImportAlias               = "."
 )
 
 type TestFile struct {
@@ -86,13 +87,12 @@ func ScanTestFiles(fsys fs.FS, include func(string) bool, inspect func(TestFile)
 		}
 
 		if entry.IsDir() {
-			switch entry.Name() {
-			case cryptoutilSharedMagic.CICDExcludeDirGit,
-				".worktrees",
-				cryptoutilSharedMagic.CICDExcludeDirNodeModules,
-				cryptoutilSharedMagic.CICDExcludeDirTestOutput,
-				cryptoutilSharedMagic.CICDExcludeDirVendor,
-				cryptoutilSharedMagic.CICDExcludeDirVenv:
+			skip, skipErr := cryptoutilSharedRepositoryScan.ShouldSkipDirFS(fsys, ".", filePath, cryptoutilCmdCicdCommon.IsRepositoryScanExcludedDir)
+			if skipErr != nil {
+				return fmt.Errorf("inspect repository marker in %s: %w", filePath, skipErr)
+			}
+
+			if skip {
 				return fs.SkipDir
 			}
 
@@ -132,7 +132,7 @@ func ScanTestFiles(fsys fs.FS, include func(string) bool, inspect func(TestFile)
 
 func Report(logger *cryptoutilCmdCicdCommon.Logger, name string, violations []Violation) error {
 	for _, violation := range violations {
-		logger.Log(fmt.Sprintf("VIOLATION: %s: %s", violation.Path, violation.Message))
+		logger.LogError(fmt.Errorf("%s: %s: %s", name, violation.Path, violation.Message))
 	}
 
 	if len(violations) > 0 {
@@ -171,6 +171,24 @@ func IsSelectorCall(call *ast.CallExpr, receiver, method string) bool {
 	return ok && identifier.Name == receiver
 }
 
+// IsImportedName matches a package member without accepting shadowed identifiers.
+func IsImportedName(expression ast.Expr, alias, name string) bool {
+	if alias == "" || alias == "_" {
+		return false
+	}
+
+	switch value := expression.(type) {
+	case *ast.Ident:
+		return alias == dotImportAlias && value.Name == name && value.Obj == nil
+	case *ast.SelectorExpr:
+		receiver, ok := value.X.(*ast.Ident)
+
+		return ok && alias != dotImportAlias && receiver.Name == alias && receiver.Obj == nil && value.Sel.Name == name
+	default:
+		return false
+	}
+}
+
 func RSAKeySizeArgument(call *ast.CallExpr, file *ast.File) (ast.Expr, bool) {
 	if len(call.Args) == 0 {
 		return nil, false
@@ -186,15 +204,11 @@ func RSAKeySizeArgument(call *ast.CallExpr, file *ast.File) (ast.Expr, bool) {
 	}
 
 	switch callName {
-	case "GenerateRSAKeyPair":
+	case "GenerateRSAKeyPair", "generateRSAKeyPair":
 		return call.Args[0], true
 	case "GenerateKey", rsaGenerateMultiPrimeKeyName:
-		if _, ok := call.Fun.(*ast.SelectorExpr); !ok {
-			return nil, false
-		}
-
 		rsaAlias := ImportedPackageName(file, "crypto/rsa")
-		if rsaAlias == "" || !IsSelectorCall(call, rsaAlias, callName) {
+		if !IsImportedName(call.Fun, rsaAlias, callName) {
 			return nil, false
 		}
 

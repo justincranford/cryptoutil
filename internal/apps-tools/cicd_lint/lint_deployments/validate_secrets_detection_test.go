@@ -277,7 +277,9 @@ func TestFindComposeFile(t *testing.T) {
 				require.NoError(t, os.WriteFile(filepath.Join(dir, tc.filename), []byte("services: {}"), cryptoutilSharedMagic.CacheFilePermissions))
 			}
 
-			result := findComposeFile(dir)
+			result, err := findComposeFile(dir)
+			require.NoError(t, err)
+
 			if tc.found {
 				require.NotEmpty(t, result)
 				require.Contains(t, result, tc.filename)
@@ -344,10 +346,11 @@ func TestValidateSecrets_ComposeEnvNonStringValue(t *testing.T) {
 
 	result, err := ValidateSecrets(dir)
 	require.NoError(t, err)
-	require.True(t, result.Valid)
+	require.False(t, result.Valid)
+	require.Contains(t, result.Errors[0], "DB_PASSWORD")
 }
 
-func TestValidateSecrets_ComposeInvalidYAMLSilentSkip(t *testing.T) {
+func TestValidateSecrets_ComposeInvalidYAML(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	invalidYAML := []byte("services:\n  - [invalid: yaml: {broken")
@@ -356,8 +359,36 @@ func TestValidateSecrets_ComposeInvalidYAMLSilentSkip(t *testing.T) {
 	result, err := ValidateSecrets(dir)
 	require.NoError(t, err)
 	require.NotNil(t, result)
-	// Invalid YAML in compose is silently skipped (no error, result still valid).
-	require.True(t, result.Valid)
+	require.False(t, result.Valid)
+	require.Contains(t, result.Errors[0], "cannot parse compose file")
+}
+
+func TestValidateSecrets_ComposeEnvironmentList(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	compose := "services:\n  myapp:\n    environment:\n      - DB_PASSWORD=private-fixture-value\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, cryptoutilSharedMagic.COMPOSE_YML), []byte(compose), cryptoutilSharedMagic.CacheFilePermissions))
+
+	result, err := ValidateSecrets(dir)
+	require.NoError(t, err)
+	require.False(t, result.Valid)
+	require.Contains(t, result.Errors[0], "DB_PASSWORD")
+	require.NotContains(t, result.Errors[0], "private-fixture-value")
+}
+
+func TestValidateSecrets_ConfigInvalidYAML(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	configDir := filepath.Join(dir, cryptoutilSharedMagic.CICDConfigsDir)
+	require.NoError(t, os.Mkdir(configDir, cryptoutilSharedMagic.FilePermOwnerReadWriteExecuteGroupReadExecute))
+	require.NoError(t, os.WriteFile(filepath.Join(configDir, "invalid.yml"), []byte("password: [broken"), cryptoutilSharedMagic.CacheFilePermissions))
+
+	result, err := ValidateSecrets(dir)
+	require.NoError(t, err)
+	require.False(t, result.Valid)
+	require.Contains(t, result.Errors[0], "cannot parse config file")
 }
 
 func TestValidateSecrets_ComposeEnvSafeFileRef(t *testing.T) {

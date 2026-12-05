@@ -2,6 +2,7 @@
 package lint_go
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -68,6 +69,22 @@ func TestLintWithLinters(t *testing.T) {
 	}
 }
 
+func TestLintWithLinters_QuietFailure(t *testing.T) {
+	t.Parallel()
+
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test-lint", &output)
+	linters := []registeredLinter{
+		{name: testFirstLinterName, linter: func(_ *cryptoutilCmdCicdCommon.Logger) error { return fmt.Errorf("sensitive diagnostic") }},
+	}
+
+	err := lintWithLinters(logger, linters)
+	require.Error(t, err)
+	require.Contains(t, output.String(), testFirstLinterName)
+	require.NotContains(t, output.String(), "sensitive diagnostic")
+}
+
 // findProjectRoot finds the project root by looking for go.mod.
 func findProjectRoot() (string, error) {
 	// Start from current directory and walk up.
@@ -121,10 +138,6 @@ func TestLint_Integration(t *testing.T) {
 
 	output, err := cmd.CombinedOutput()
 	require.NoError(t, removeGoWorkDir(output))
-
-	if err != nil && strings.Contains(string(output), "literal-use-string [blocking]") {
-		t.Skipf("Skipping integration assertion while repository has magic-usage debt: %s", output)
-	}
 
 	require.NoError(t, err, "Project should pass all lint checks: %s", output)
 }

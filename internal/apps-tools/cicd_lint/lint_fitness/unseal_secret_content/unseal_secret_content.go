@@ -143,7 +143,7 @@ func validateUnsealContent(content, deploymentName, expectedPrefix, filename str
 
 	matches := unsealPattern.FindStringSubmatch(content)
 	if matches == nil {
-		violations = append(violations, fmt.Sprintf("%s/%s: content does not match pattern {prefix}-unseal-key-{N}-of-5-{64hex}: %q", deploymentName, filename, content))
+		violations = append(violations, fmt.Sprintf("%s/%s: content does not match pattern {prefix}-unseal-key-{N}-of-5-{64hex}", deploymentName, filename))
 
 		return violations
 	}
@@ -154,7 +154,7 @@ func validateUnsealContent(content, deploymentName, expectedPrefix, filename str
 
 	// Validate prefix matches expected prefix (may differ from deployment name for suites).
 	if prefix != expectedPrefix {
-		violations = append(violations, fmt.Sprintf("%s/%s: prefix %q does not match expected prefix %q", deploymentName, filename, prefix, expectedPrefix))
+		violations = append(violations, fmt.Sprintf("%s/%s: prefix does not match expected prefix %q", deploymentName, filename, expectedPrefix))
 	}
 
 	// Validate shard number matches filename.

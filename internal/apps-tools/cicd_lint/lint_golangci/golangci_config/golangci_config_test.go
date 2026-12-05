@@ -2,6 +2,7 @@
 package golangci_config
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -260,21 +261,23 @@ func TestFindGolangCIConfigFiles_AllFormats(t *testing.T) {
 	require.NotContains(t, files, otherFile, "should not include non-golangci yml files")
 }
 
-// TestLintGolangCIConfig_FileReadError tests that LintGolangCIConfig logs a warning
-// and continues when a config file cannot be opened (covers the warning+continue path).
+// TestLintGolangCIConfig_FileReadError tests that unreadable configs fail validation.
 func TestLintGolangCIConfig_FileReadError(t *testing.T) {
 	t.Parallel()
 
-	logger := cryptoutilCmdCicdCommon.NewLogger("test")
-	// Pass a nonexistent .golangci.yml path - FindGolangCIConfigFiles will include it
-	// but checkGolangCIConfig will fail to open it.
+	var output bytes.Buffer
+
+	logger := cryptoutilCmdCicdCommon.NewQuietLoggerWithWriter("test", &output)
+	configFile := filepath.Join(t.TempDir(), ".golangci.yml")
+	require.NoError(t, os.WriteFile(configFile, []byte("linters-settings:\n  wsl:\n"), cryptoutilSharedMagic.FilePermissionsDefault))
 	filesByExtension := map[string][]string{
-		valueYml: {"/nonexistent/path/.golangci.yml"},
+		valueYml: {"/nonexistent/path/.golangci.yml", configFile},
 	}
 
-	// Should not return error - file errors are logged as warnings and skipped.
 	err := Check(logger, filesByExtension)
-	require.NoError(t, err, "LintGolangCIConfig should continue after file open error")
+	require.ErrorContains(t, err, "/nonexistent/path/.golangci.yml")
+	require.ErrorContains(t, err, "v2 compatibility violations")
+	require.Contains(t, output.String(), "/nonexistent/path/.golangci.yml")
 }
 
 // TestCheckGolangCIConfig_SectionExitOnTopLevelKey tests that section tracking is reset

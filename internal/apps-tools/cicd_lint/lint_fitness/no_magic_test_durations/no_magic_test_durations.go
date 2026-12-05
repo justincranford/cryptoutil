@@ -109,14 +109,14 @@ func checkFile(file lintFitnessRegressionSupport.TestFile) []lintFitnessRegressi
 }
 
 func durationCallArgument(call *ast.CallExpr, timeAlias, contextAlias string) (ast.Expr, bool) {
-	if lintFitnessRegressionSupport.IsSelectorCall(call, timeAlias, "Sleep") ||
-		lintFitnessRegressionSupport.IsSelectorCall(call, timeAlias, "After") {
+	if lintFitnessRegressionSupport.IsImportedName(call.Fun, timeAlias, "Sleep") ||
+		lintFitnessRegressionSupport.IsImportedName(call.Fun, timeAlias, "After") {
 		if len(call.Args) > 0 {
 			return call.Args[0], true
 		}
 	}
 
-	if lintFitnessRegressionSupport.IsSelectorCall(call, contextAlias, "WithTimeout") && len(call.Args) > 1 {
+	if lintFitnessRegressionSupport.IsImportedName(call.Fun, contextAlias, "WithTimeout") && len(call.Args) > 1 {
 		return call.Args[1], true
 	}
 
@@ -136,19 +136,13 @@ func durationUnitAndFactor(expression *ast.BinaryExpr, timeAlias string) (string
 }
 
 func durationUnit(expression ast.Expr, timeAlias string) (string, bool) {
-	selector, ok := expression.(*ast.SelectorExpr)
-	if !ok {
-		return "", false
+	for name, unit := range timeUnitNames {
+		if lintFitnessRegressionSupport.IsImportedName(expression, timeAlias, name) {
+			return unit, true
+		}
 	}
 
-	packageName, ok := selector.X.(*ast.Ident)
-	if !ok || packageName.Name != timeAlias {
-		return "", false
-	}
-
-	unit, ok := timeUnitNames[selector.Sel.Name]
-
-	return unit, ok
+	return "", false
 }
 
 func isNonDurationFactor(expression ast.Expr, unit string) bool {
@@ -167,18 +161,18 @@ func isNonDurationFactor(expression ast.Expr, unit string) bool {
 func isNonDurationName(name, unit string) bool {
 	lowerName := strings.ToLower(name)
 	switch {
-	case strings.HasSuffix(lowerName, "seconds") && unit != timeUnitSecond:
-		return true
-	case strings.HasSuffix(lowerName, "milliseconds") && unit != timeUnitMillisecond:
-		return true
-	case strings.HasSuffix(lowerName, "minutes") && unit != timeUnitMinute:
-		return true
-	case strings.HasSuffix(lowerName, "hours") && unit != timeUnitHour:
-		return true
-	case strings.HasSuffix(lowerName, "nanoseconds") && unit != timeUnitNanosecond:
-		return true
-	case strings.HasSuffix(lowerName, "microseconds") && unit != timeUnitMicrosecond:
-		return true
+	case strings.HasSuffix(lowerName, "milliseconds"):
+		return unit != timeUnitMillisecond
+	case strings.HasSuffix(lowerName, "minutes"):
+		return unit != timeUnitMinute
+	case strings.HasSuffix(lowerName, "hours"):
+		return unit != timeUnitHour
+	case strings.HasSuffix(lowerName, "nanoseconds"):
+		return unit != timeUnitNanosecond
+	case strings.HasSuffix(lowerName, "microseconds"):
+		return unit != timeUnitMicrosecond
+	case strings.HasSuffix(lowerName, "seconds"):
+		return unit != timeUnitSecond
 	case strings.Contains(lowerName, "duration") || strings.Contains(lowerName, "timeout") ||
 		strings.Contains(lowerName, "interval") || strings.Contains(lowerName, "delay"):
 		return false
