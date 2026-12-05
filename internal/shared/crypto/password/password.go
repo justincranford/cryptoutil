@@ -1,18 +1,19 @@
 // Copyright (c) 2025 ZREV Enterprises LLC. All rights reserved.
 // Use of this source code is governed by the MIT License.
 
-// Package password provides FIPS-compliant PBKDF2-HMAC-SHA256 password hashing.
+// Package password provides password hashing and compatibility verification.
 package password
 
 import (
 	"fmt"
+	"strings"
 
+	cryptoutilSharedCryptoDigests "cryptoutil/internal/shared/crypto/digests"
 	cryptoutilSharedCryptoPbkdf2 "cryptoutil/internal/shared/crypto/pbkdf2"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
-// HashPassword generates a FIPS-compliant PBKDF2-HMAC-SHA256 hash.
-// Always use this for new passwords.
+// HashPassword generates the legacy unversioned PBKDF2-HMAC-SHA3-256 format.
 func HashPassword(password string) (string, error) {
 	return hashPasswordInternal(password, cryptoutilSharedCryptoPbkdf2.HashPassword)
 }
@@ -26,7 +27,7 @@ func hashPasswordInternal(password string, passwordHashFn func(string) (string, 
 	return hash, nil
 }
 
-// VerifyPassword verifies a password against a PBKDF2-HMAC-SHA256 hash.
+// VerifyPassword verifies versioned hashes and both historical unversioned digest variants.
 //
 // Returns: (match bool, needsUpgrade bool, error)
 //   - match: true if password matches hash
@@ -41,11 +42,31 @@ func VerifyPassword(password, storedHash string) (bool, bool, error) {
 		return false, false, fmt.Errorf("stored hash cannot be empty")
 	}
 
+	if strings.HasPrefix(storedHash, "{") {
+		match, err := cryptoutilSharedCryptoDigests.VerifySecret(storedHash, password)
+		if err != nil {
+			return false, false, fmt.Errorf("pbkdf2 verification failed: %w", err)
+		}
+
+		return match, false, nil
+	}
+
 	hashType := cryptoutilSharedCryptoPbkdf2.DetectHashType(storedHash)
 
 	switch hashType {
 	case cryptoutilSharedMagic.PBKDF2:
-		return verifyPasswordInternal(password, storedHash, cryptoutilSharedCryptoPbkdf2.VerifyPassword)
+		match, needsUpgrade, err := verifyPasswordInternal(password, storedHash, cryptoutilSharedCryptoPbkdf2.VerifyPassword)
+		if err != nil || match {
+			return match, needsUpgrade, err
+		}
+
+		// Older email-password profiles used SHA-256 with the same unversioned label.
+		match, err = cryptoutilSharedCryptoDigests.VerifySecret("{legacy}"+storedHash, password)
+		if err != nil {
+			return false, false, fmt.Errorf("legacy pbkdf2 verification failed: %w", err)
+		}
+
+		return match, false, nil
 
 	default:
 		return false, false, fmt.Errorf("unknown hash type: %s", hashType)

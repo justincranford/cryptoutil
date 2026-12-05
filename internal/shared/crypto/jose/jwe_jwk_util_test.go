@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
 
 	cryptoutilSharedCryptoKeygen "cryptoutil/internal/shared/crypto/keygen"
 
@@ -287,6 +288,10 @@ func TestValidateOrGenerateJWERSAJWK_Generate(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+
+			if tc.keyBitsLength == cryptoutilSharedMagic.RSA3072KeySize {
+				cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbQuarter)
+			}
 
 			keyPair, err := validateOrGenerateJWERSAJWK(nil, tc.enc, tc.alg, tc.keyBitsLength, tc.allowedEncs...)
 

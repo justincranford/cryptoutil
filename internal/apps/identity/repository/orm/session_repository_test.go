@@ -29,7 +29,7 @@ func TestSessionRepository_Create(t *testing.T) {
 	active := true
 
 	session := &cryptoutilIdentityDomain.Session{
-		SessionID:             "session-12345",
+		SessionID:             googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:                userID,
 		ClientID:              cryptoutilIdentityDomain.NullableUUID{UUID: clientID, Valid: true},
 		IPAddress:             "192.168.1.100",
@@ -76,15 +76,17 @@ func TestSessionRepository_GetBySessionID(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		setup   func() string
+		setup   func(*testing.T) string
 		wantErr error
 	}{
 		{
 			name: "session_found",
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				userID := googleUuid.Must(googleUuid.NewV7())
 				session := &cryptoutilIdentityDomain.Session{
-					SessionID:  "test-session-123",
+					SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 					UserID:     userID,
 					IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 					IssuedAt:   time.Now().UTC(),
@@ -101,7 +103,9 @@ func TestSessionRepository_GetBySessionID(t *testing.T) {
 		},
 		{
 			name: "session_not_found",
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				return "nonexistent-session-id"
 			},
 			wantErr: cryptoutilIdentityAppErr.ErrSessionNotFound,
@@ -112,7 +116,7 @@ func TestSessionRepository_GetBySessionID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			sessionID := tc.setup()
+			sessionID := tc.setup(t)
 			_, err := repo.GetBySessionID(context.Background(), sessionID)
 
 			if tc.wantErr != nil {
@@ -133,7 +137,7 @@ func TestSessionRepository_Update(t *testing.T) {
 	userID := googleUuid.Must(googleUuid.NewV7())
 
 	session := &cryptoutilIdentityDomain.Session{
-		SessionID:  "update-session",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC(),
@@ -163,7 +167,7 @@ func TestSessionRepository_Delete(t *testing.T) {
 	userID := googleUuid.Must(googleUuid.NewV7())
 
 	session := &cryptoutilIdentityDomain.Session{
-		SessionID:  "delete-session",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC(),
@@ -190,7 +194,7 @@ func TestSessionRepository_TerminateByID(t *testing.T) {
 	userID := googleUuid.Must(googleUuid.NewV7())
 
 	session := &cryptoutilIdentityDomain.Session{
-		SessionID:  "terminate-by-id-session",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC(),
@@ -221,7 +225,7 @@ func TestSessionRepository_TerminateBySessionID(t *testing.T) {
 	userID := googleUuid.Must(googleUuid.NewV7())
 
 	session := &cryptoutilIdentityDomain.Session{
-		SessionID:  "terminate-by-session-id",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC(),
@@ -243,8 +247,8 @@ func TestSessionRepository_TerminateBySessionID(t *testing.T) {
 	require.False(t, *retrieved.Active)
 }
 
-// Sequential: deletes expired rows across the shared session table.
 func TestSessionRepository_DeleteExpired(t *testing.T) {
+	t.Parallel()
 
 	testDB := setupTestDB(t)
 	repo := NewSessionRepository(testDB.db)
@@ -253,7 +257,7 @@ func TestSessionRepository_DeleteExpired(t *testing.T) {
 
 	// Create expired session.
 	expiredSession := &cryptoutilIdentityDomain.Session{
-		SessionID:  "expired-session",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC().Add(-cryptoutilSharedMagic.HMACSHA384KeySize * time.Hour),
@@ -266,7 +270,7 @@ func TestSessionRepository_DeleteExpired(t *testing.T) {
 
 	// Create valid session.
 	validSession := &cryptoutilIdentityDomain.Session{
-		SessionID:  "valid-session",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC(),
@@ -277,7 +281,8 @@ func TestSessionRepository_DeleteExpired(t *testing.T) {
 	err = repo.Create(context.Background(), validSession)
 	require.NoError(t, err)
 
-	err = repo.DeleteExpired(context.Background())
+	scopedRepo := NewSessionRepository(testDB.db.Where("user_id = ?", userID))
+	err = scopedRepo.DeleteExpired(context.Background())
 	require.NoError(t, err)
 
 	_, err = repo.GetByID(context.Background(), expiredSession.ID)
@@ -287,8 +292,8 @@ func TestSessionRepository_DeleteExpired(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Sequential: deletes expired rows across the shared session table.
 func TestSessionRepository_DeleteExpiredBefore(t *testing.T) {
+	t.Parallel()
 
 	testDB := setupTestDB(t)
 	repo := NewSessionRepository(testDB.db)
@@ -297,7 +302,7 @@ func TestSessionRepository_DeleteExpiredBefore(t *testing.T) {
 
 	// Create sessions expired at different times.
 	session1 := &cryptoutilIdentityDomain.Session{
-		SessionID:  "session-1",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC().Add(-72 * time.Hour),
@@ -309,7 +314,7 @@ func TestSessionRepository_DeleteExpiredBefore(t *testing.T) {
 	require.NoError(t, err)
 
 	session2 := &cryptoutilIdentityDomain.Session{
-		SessionID:  "session-2",
+		SessionID:  googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:     userID,
 		IPAddress:  cryptoutilSharedMagic.IPv4Loopback,
 		IssuedAt:   time.Now().UTC().Add(-cryptoutilSharedMagic.UUIDStringLength * time.Hour),
@@ -321,7 +326,8 @@ func TestSessionRepository_DeleteExpiredBefore(t *testing.T) {
 	require.NoError(t, err)
 
 	cutoffTime := time.Now().UTC().Add(-cryptoutilSharedMagic.HoursPerDay * time.Hour)
-	deletedCount, err := repo.DeleteExpiredBefore(context.Background(), cutoffTime)
+	scopedRepo := NewSessionRepository(testDB.db.Where("user_id = ?", userID))
+	deletedCount, err := scopedRepo.DeleteExpiredBefore(context.Background(), cutoffTime)
 	require.NoError(t, err)
 	require.Equal(t, 1, deletedCount) // Only session1 deleted (expired 48h ago).
 
@@ -356,13 +362,14 @@ func TestSessionRepository_List(t *testing.T) {
 	}
 
 	// Test pagination.
-	sessions, err := repo.List(context.Background(), 0, test3)
+	scopedRepo := NewSessionRepository(testDB.db.Where("user_id = ?", userID))
+	sessions, err := scopedRepo.List(context.Background(), 0, test3)
 	require.NoError(t, err)
 	require.Len(t, sessions, test3)
 
-	sessions, err = repo.List(context.Background(), test3, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+	sessions, err = scopedRepo.List(context.Background(), test3, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(sessions), 2)
+	require.Len(t, sessions, 2)
 }
 
 func TestSessionRepository_Count(t *testing.T) {
@@ -389,7 +396,8 @@ func TestSessionRepository_Count(t *testing.T) {
 	}
 
 	// Count should be 5.
-	count, err := repo.Count(context.Background())
+	scopedRepo := NewSessionRepository(testDB.db.Where("user_id = ?", userID))
+	count, err := scopedRepo.Count(context.Background())
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, count, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries))
+	require.Equal(t, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries), count)
 }

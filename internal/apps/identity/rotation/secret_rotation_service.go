@@ -39,7 +39,7 @@ func NewSecretRotationService(db *gorm.DB) *SecretRotationService {
 		db:               db,
 		generateSecretFn: generateRandomSecret,
 		hashSecretFn:     cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic,
-		verifySecretFn:   cryptoutilSharedCryptoDigests.VerifySecret,
+		verifySecretFn:   cryptoutilSharedCryptoDigests.VerifyClientSecret,
 	}
 }
 

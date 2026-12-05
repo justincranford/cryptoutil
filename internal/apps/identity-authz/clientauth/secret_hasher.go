@@ -7,6 +7,7 @@ package clientauth
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	googleUuid "github.com/google/uuid"
 
@@ -44,7 +45,7 @@ func MigrateClientSecrets(ctx context.Context, clientRepo cryptoutilIdentityRepo
 			continue
 		}
 
-		// Check if secret is already hashed (PBKDF2 hashes start with "$pbkdf2-sha256$").
+		// Preserve already hashed credentials in either supported format.
 		if isPBKDF2Hash(client.ClientSecret) {
 			continue
 		}
@@ -68,10 +69,16 @@ func MigrateClientSecrets(ctx context.Context, clientRepo cryptoutilIdentityRepo
 	return migrated, nil
 }
 
-// isPBKDF2Hash checks if a string is a PBKDF2-HMAC-SHA256 hash.
+// isPBKDF2Hash checks for legacy or versioned PBKDF2 hash prefixes.
 func isPBKDF2Hash(secret string) bool {
-	// PBKDF2 hashes have format: $pbkdf2-sha256$iterations$salt$hash.
-	return len(secret) > len("$"+cryptoutilSharedMagic.PBKDF2DefaultHashName+"$") && secret[:len("$"+cryptoutilSharedMagic.PBKDF2DefaultHashName+"$")] == "$"+cryptoutilSharedMagic.PBKDF2DefaultHashName+"$"
+	legacyPrefix := "$" + cryptoutilSharedMagic.PBKDF2DefaultHashName + "$"
+	if len(secret) > len(legacyPrefix) && strings.HasPrefix(secret, legacyPrefix) {
+		return true
+	}
+
+	version, rest, found := strings.Cut(secret, "}")
+
+	return found && len(version) > 1 && strings.HasPrefix(version, "{") && strings.HasPrefix(rest, "$pbkdf2-")
 }
 
 // SecretBasedAuthenticator provides client authentication with FIPS 140-3 approved PBKDF2-HMAC-SHA256 hashing.

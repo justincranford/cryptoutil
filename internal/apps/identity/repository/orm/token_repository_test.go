@@ -27,7 +27,7 @@ func TestTokenRepository_Create(t *testing.T) {
 
 	token := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_create",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
 		ClientID:       googleUuid.Must(googleUuid.NewV7()),
@@ -86,7 +86,7 @@ func TestTokenRepository_GetByTokenValue(t *testing.T) {
 
 	testToken := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     testAccessTokenGetbyvalue,
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
 		ClientID:       googleUuid.Must(googleUuid.NewV7()),
@@ -108,7 +108,7 @@ func TestTokenRepository_GetByTokenValue(t *testing.T) {
 	}{
 		{
 			name:       "token found",
-			tokenValue: testAccessTokenGetbyvalue,
+			tokenValue: testToken.TokenValue,
 			wantErr:    nil,
 		},
 		{
@@ -145,7 +145,7 @@ func TestTokenRepository_Update(t *testing.T) {
 
 	token := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_update",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
 		ClientID:       googleUuid.Must(googleUuid.NewV7()),
@@ -178,7 +178,7 @@ func TestTokenRepository_Delete(t *testing.T) {
 
 	token := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_delete",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
 		ClientID:       googleUuid.Must(googleUuid.NewV7()),
@@ -210,7 +210,7 @@ func TestTokenRepository_RevokeByID(t *testing.T) {
 
 	token := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_revoke",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
 		ClientID:       googleUuid.Must(googleUuid.NewV7()),
@@ -242,7 +242,7 @@ func TestTokenRepository_RevokeByTokenValue(t *testing.T) {
 
 	token := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_revoke_value",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
 		ClientID:       googleUuid.Must(googleUuid.NewV7()),
@@ -257,10 +257,10 @@ func TestTokenRepository_RevokeByTokenValue(t *testing.T) {
 	err := repo.Create(ctx, token)
 	require.NoError(t, err)
 
-	err = repo.RevokeByTokenValue(ctx, "access_token_revoke_value")
+	err = repo.RevokeByTokenValue(ctx, token.TokenValue)
 	require.NoError(t, err)
 
-	retrieved, err := repo.GetByTokenValue(ctx, "access_token_revoke_value")
+	retrieved, err := repo.GetByTokenValue(ctx, token.TokenValue)
 	require.NoError(t, err)
 	require.True(t, retrieved.Revoked.Bool())
 }
@@ -271,14 +271,15 @@ func TestTokenRepository_List(t *testing.T) {
 	testDB := setupTestDB(t)
 	repo := NewTokenRepository(testDB.db)
 	ctx := context.Background()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		token := &cryptoutilIdentityDomain.Token{
 			ID:             googleUuid.Must(googleUuid.NewV7()),
-			TokenValue:     "access_token_list_" + string(rune('0'+i)),
+			TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 			TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 			TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
-			ClientID:       googleUuid.Must(googleUuid.NewV7()),
+			ClientID:       clientID,
 			UserID:         cryptoutilIdentityDomain.NullableUUID{UUID: googleUuid.Must(googleUuid.NewV7()), Valid: true},
 			Scopes:         []string{cryptoutilSharedMagic.ScopeOpenID, cryptoutilSharedMagic.ClaimProfile},
 			IssuedAt:       time.Now().UTC(),
@@ -290,13 +291,14 @@ func TestTokenRepository_List(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	tokens, err := repo.List(ctx, 0, test3)
+	scopedRepo := NewTokenRepository(testDB.db.Where("client_id = ?", clientID))
+	tokens, err := scopedRepo.List(ctx, 0, test3)
 	require.NoError(t, err)
 	require.Len(t, tokens, test3)
 
-	tokens, err = repo.List(ctx, test3, test3)
+	tokens, err = scopedRepo.List(ctx, test3, test3)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(tokens), 2)
+	require.Len(t, tokens, 2)
 }
 
 func TestTokenRepository_Count(t *testing.T) {
@@ -305,14 +307,15 @@ func TestTokenRepository_Count(t *testing.T) {
 	testDB := setupTestDB(t)
 	repo := NewTokenRepository(testDB.db)
 	ctx := context.Background()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		token := &cryptoutilIdentityDomain.Token{
 			ID:             googleUuid.Must(googleUuid.NewV7()),
-			TokenValue:     "access_token_count_" + string(rune('0'+i)),
+			TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 			TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 			TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
-			ClientID:       googleUuid.Must(googleUuid.NewV7()),
+			ClientID:       clientID,
 			UserID:         cryptoutilIdentityDomain.NullableUUID{UUID: googleUuid.Must(googleUuid.NewV7()), Valid: true},
 			Scopes:         []string{cryptoutilSharedMagic.ScopeOpenID, cryptoutilSharedMagic.ClaimProfile},
 			IssuedAt:       time.Now().UTC(),
@@ -324,25 +327,27 @@ func TestTokenRepository_Count(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	count, err := repo.Count(ctx)
+	scopedRepo := NewTokenRepository(testDB.db.Where("client_id = ?", clientID))
+	count, err := scopedRepo.Count(ctx)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, count, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries))
+	require.Equal(t, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries), count)
 }
 
-// Sequential: deletes expired rows across the shared token table.
 func TestTokenRepository_DeleteExpired(t *testing.T) {
+	t.Parallel()
 
 	testDB := setupTestDB(t)
 	repo := NewTokenRepository(testDB.db)
 	ctx := context.Background()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 
 	// Create expired token.
 	expiredToken := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_expired",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
-		ClientID:       googleUuid.Must(googleUuid.NewV7()),
+		ClientID:       clientID,
 		UserID:         cryptoutilIdentityDomain.NullableUUID{UUID: googleUuid.Must(googleUuid.NewV7()), Valid: true},
 		Scopes:         []string{cryptoutilSharedMagic.ScopeOpenID},
 		IssuedAt:       time.Now().UTC().Add(-2 * time.Hour),
@@ -356,10 +361,10 @@ func TestTokenRepository_DeleteExpired(t *testing.T) {
 	// Create valid token.
 	validToken := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_valid",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
-		ClientID:       googleUuid.Must(googleUuid.NewV7()),
+		ClientID:       clientID,
 		UserID:         cryptoutilIdentityDomain.NullableUUID{UUID: googleUuid.Must(googleUuid.NewV7()), Valid: true},
 		Scopes:         []string{cryptoutilSharedMagic.ScopeOpenID},
 		IssuedAt:       time.Now().UTC(),
@@ -371,7 +376,8 @@ func TestTokenRepository_DeleteExpired(t *testing.T) {
 	require.NoError(t, err)
 
 	// Delete expired tokens.
-	err = repo.DeleteExpired(ctx)
+	scopedRepo := NewTokenRepository(testDB.db.Where("client_id = ?", clientID))
+	err = scopedRepo.DeleteExpired(ctx)
 	require.NoError(t, err)
 
 	// Expired token should be gone.
@@ -383,20 +389,21 @@ func TestTokenRepository_DeleteExpired(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Sequential: deletes expired rows across the shared token table.
 func TestTokenRepository_DeleteExpiredBefore(t *testing.T) {
+	t.Parallel()
 
 	testDB := setupTestDB(t)
 	repo := NewTokenRepository(testDB.db)
 	ctx := context.Background()
+	clientID := googleUuid.Must(googleUuid.NewV7())
 
 	// Create token expired 2 hours ago.
 	token1 := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_expired_2h",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
-		ClientID:       googleUuid.Must(googleUuid.NewV7()),
+		ClientID:       clientID,
 		UserID:         cryptoutilIdentityDomain.NullableUUID{UUID: googleUuid.Must(googleUuid.NewV7()), Valid: true},
 		Scopes:         []string{cryptoutilSharedMagic.ScopeOpenID},
 		IssuedAt:       time.Now().UTC().Add(-test3 * time.Hour),
@@ -410,10 +417,10 @@ func TestTokenRepository_DeleteExpiredBefore(t *testing.T) {
 	// Create token expired 30 minutes ago.
 	token2 := &cryptoutilIdentityDomain.Token{
 		ID:             googleUuid.Must(googleUuid.NewV7()),
-		TokenValue:     "access_token_expired_30m",
+		TokenValue:     googleUuid.Must(googleUuid.NewV7()).String(),
 		TokenType:      cryptoutilIdentityDomain.TokenTypeAccess,
 		TokenFormat:    cryptoutilIdentityDomain.TokenFormatUUID,
-		ClientID:       googleUuid.Must(googleUuid.NewV7()),
+		ClientID:       clientID,
 		UserID:         cryptoutilIdentityDomain.NullableUUID{UUID: googleUuid.Must(googleUuid.NewV7()), Valid: true},
 		Scopes:         []string{cryptoutilSharedMagic.ScopeOpenID},
 		IssuedAt:       time.Now().UTC().Add(-1 * time.Hour),
@@ -426,7 +433,8 @@ func TestTokenRepository_DeleteExpiredBefore(t *testing.T) {
 
 	// Delete tokens expired before 1 hour ago.
 	cutoffTime := time.Now().UTC().Add(-1 * time.Hour)
-	deletedCount, err := repo.DeleteExpiredBefore(ctx, cutoffTime)
+	scopedRepo := NewTokenRepository(testDB.db.Where("client_id = ?", clientID))
+	deletedCount, err := scopedRepo.DeleteExpiredBefore(ctx, cutoffTime)
 	require.NoError(t, err)
 	require.Equal(t, 1, deletedCount) // Only token1 deleted.
 

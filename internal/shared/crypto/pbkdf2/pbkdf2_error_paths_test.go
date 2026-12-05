@@ -24,6 +24,11 @@ func TestHashPasswordWithIterations_CrandReadError(t *testing.T) {
 func TestVerifyPassword_FormatErrors(t *testing.T) {
 	t.Parallel()
 
+	const (
+		invalidIterations = "invalid iterations"
+		mustNotBeEmpty    = "must not be empty"
+	)
+
 	tests := []struct {
 		name    string
 		stored  string
@@ -42,7 +47,27 @@ func TestVerifyPassword_FormatErrors(t *testing.T) {
 		{
 			name:    "non-numeric iterations",
 			stored:  "$pbkdf2-sha256$notanumber$aGVsbG8$aGVsbG8",
-			wantErr: "invalid iterations",
+			wantErr: invalidIterations,
+		},
+		{
+			name:    "zero iterations",
+			stored:  "$pbkdf2-sha256$0$aGVsbG8$aGVsbG8",
+			wantErr: invalidIterations,
+		},
+		{
+			name:    "iteration suffix",
+			stored:  "$pbkdf2-sha256$12oops$aGVsbG8$aGVsbG8",
+			wantErr: invalidIterations,
+		},
+		{
+			name:    "empty derived key",
+			stored:  "$pbkdf2-sha256$1$aGVsbG8$",
+			wantErr: mustNotBeEmpty,
+		},
+		{
+			name:    "empty salt",
+			stored:  "$pbkdf2-sha256$1$$aGVsbG8",
+			wantErr: mustNotBeEmpty,
 		},
 		{
 			name:    "invalid salt base64",

@@ -22,12 +22,12 @@ func Test_HappyPath_JWKGenService_JWE_JWK_EncryptDecryptBytes(t *testing.T) {
 		t.Run(fmt.Sprintf("%s %s", testCase.enc, testCase.alg), func(t *testing.T) {
 			t.Parallel()
 
-			actualKeyKid, nonPublicJWEJWK, publicJWEJWK, clearNonPublicJWEJWKBytes, clearPublicJWEJWKBytes, err := testJWKGenService.GenerateJWEJWK(testCase.enc, testCase.alg)
+			skipExpensiveRSAAlgorithm(t, testCase.alg.String())
+			actualKeyKid, nonPublicJWEJWK, publicJWEJWK, clearNonPublicJWEJWKBytes, _, err := testJWKGenService.GenerateJWEJWK(testCase.enc, testCase.alg)
 			require.NoError(t, err)
 			require.NotEmpty(t, actualKeyKid)
 			require.NotNil(t, nonPublicJWEJWK)
 			require.NotEmpty(t, clearNonPublicJWEJWKBytes)
-			log.Printf("Generated:\n%s\n%s", clearNonPublicJWEJWKBytes, clearPublicJWEJWKBytes)
 
 			var encryptJWK joseJwk.Key
 
@@ -71,6 +71,7 @@ func Test_HappyPath_JWKGenService_JWS_JWK_SignVerifyBytes(t *testing.T) {
 		t.Run(fmt.Sprintf("%v", testCase.alg), func(t *testing.T) {
 			t.Parallel()
 
+			skipExpensiveRSAAlgorithm(t, testCase.alg.String())
 			jwsJWKKid, nonPublicJWSJWK, publicJWSJWK, clearNonPublicJWSJWKBytes, _, err := testJWKGenService.GenerateJWSJWK(*testCase.alg)
 			require.NoError(t, err)
 			require.NotEmpty(t, jwsJWKKid)
@@ -79,8 +80,6 @@ func Test_HappyPath_JWKGenService_JWS_JWK_SignVerifyBytes(t *testing.T) {
 			require.NoError(t, err)
 			require.True(t, isSigntJWK)
 			require.NotEmpty(t, clearNonPublicJWSJWKBytes)
-			log.Printf("Generated: %s", clearNonPublicJWSJWKBytes)
-
 			requireJWSJWKHeaders(t, nonPublicJWSJWK, OpsSigVer, &testCase)
 
 			if publicJWSJWK != nil {

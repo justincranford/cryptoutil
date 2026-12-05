@@ -74,12 +74,14 @@ func TestAuthFlowRepository_GetByID(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		setup     func() googleUuid.UUID
+		setup     func(*testing.T) googleUuid.UUID
 		wantError error
 	}{
 		{
 			name: testAuthFlowFound,
-			setup: func() googleUuid.UUID {
+			setup: func(t *testing.T) googleUuid.UUID {
+				t.Helper()
+
 				flow := &cryptoutilIdentityDomain.AuthFlow{
 					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
@@ -94,14 +96,18 @@ func TestAuthFlowRepository_GetByID(t *testing.T) {
 		},
 		{
 			name: testAuthFlowNotFound,
-			setup: func() googleUuid.UUID {
+			setup: func(t *testing.T) googleUuid.UUID {
+				t.Helper()
+
 				return googleUuid.Must(googleUuid.NewV7())
 			},
 			wantError: cryptoutilIdentityAppErr.ErrAuthFlowNotFound,
 		},
 		{
 			name: "database_error_invalid_uuid",
-			setup: func() googleUuid.UUID {
+			setup: func(t *testing.T) googleUuid.UUID {
+				t.Helper()
+
 				return googleUuid.Nil
 			},
 			wantError: cryptoutilIdentityAppErr.ErrAuthFlowNotFound,
@@ -112,7 +118,7 @@ func TestAuthFlowRepository_GetByID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			flowID := tc.setup()
+			flowID := tc.setup(t)
 			flow, err := repo.GetByID(context.Background(), flowID)
 
 			if tc.wantError != nil {
@@ -135,12 +141,14 @@ func TestAuthFlowRepository_GetByName(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		setup   func() string
+		setup   func(*testing.T) string
 		wantErr error
 	}{
 		{
 			name: testAuthFlowFound,
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				flowName := googleUuid.Must(googleUuid.NewV7()).String()
 				flow := &cryptoutilIdentityDomain.AuthFlow{
 					Name:        flowName,
@@ -156,14 +164,18 @@ func TestAuthFlowRepository_GetByName(t *testing.T) {
 		},
 		{
 			name: testAuthFlowNotFound,
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				return "nonexistent_flow"
 			},
 			wantErr: cryptoutilIdentityAppErr.ErrAuthFlowNotFound,
 		},
 		{
 			name: "database_error_empty_name",
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				return ""
 			},
 			wantErr: cryptoutilIdentityAppErr.ErrAuthFlowNotFound,
@@ -174,7 +186,7 @@ func TestAuthFlowRepository_GetByName(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			flowName := tc.setup()
+			flowName := tc.setup(t)
 			flow, err := repo.GetByName(context.Background(), flowName)
 
 			if tc.wantErr != nil {
@@ -197,14 +209,16 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		setup     func() *cryptoutilIdentityDomain.AuthFlow
+		setup     func(*testing.T) *cryptoutilIdentityDomain.AuthFlow
 		modify    func(*cryptoutilIdentityDomain.AuthFlow)
-		verify    func(*cryptoutilIdentityDomain.AuthFlow)
+		verify    func(*testing.T, *cryptoutilIdentityDomain.AuthFlow)
 		wantError bool
 	}{
 		{
 			name: "successful update",
-			setup: func() *cryptoutilIdentityDomain.AuthFlow {
+			setup: func(t *testing.T) *cryptoutilIdentityDomain.AuthFlow {
+				t.Helper()
+
 				flow := &cryptoutilIdentityDomain.AuthFlow{
 					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
@@ -219,7 +233,8 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 				flow.Description = updatedDescription
 				flow.RequireConsent = true
 			},
-			verify: func(flow *cryptoutilIdentityDomain.AuthFlow) {
+			verify: func(t *testing.T, flow *cryptoutilIdentityDomain.AuthFlow) {
+				t.Helper()
 				require.Equal(t, updatedDescription, flow.Description)
 				require.True(t, flow.RequireConsent)
 			},
@@ -227,10 +242,12 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 		},
 		{
 			name: "update_with_invalid_id",
-			setup: func() *cryptoutilIdentityDomain.AuthFlow {
+			setup: func(t *testing.T) *cryptoutilIdentityDomain.AuthFlow {
+				t.Helper()
+
 				return &cryptoutilIdentityDomain.AuthFlow{
 					ID:          googleUuid.Nil,
-					Name:        "invalid_flow",
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
@@ -239,7 +256,7 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 			modify: func(flow *cryptoutilIdentityDomain.AuthFlow) {
 				flow.Description = "Should not persist"
 			},
-			verify:    func(_ *cryptoutilIdentityDomain.AuthFlow) {},
+			verify:    func(_ *testing.T, _ *cryptoutilIdentityDomain.AuthFlow) {},
 			wantError: false,
 		},
 	}
@@ -248,7 +265,7 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			flow := tc.setup()
+			flow := tc.setup(t)
 			tc.modify(flow)
 
 			err := repo.Update(context.Background(), flow)
@@ -261,7 +278,7 @@ func TestAuthFlowRepository_Update(t *testing.T) {
 				if flow.ID != googleUuid.Nil {
 					retrieved, err := repo.GetByID(context.Background(), flow.ID)
 					require.NoError(t, err)
-					tc.verify(retrieved)
+					tc.verify(t, retrieved)
 				}
 			}
 		})
@@ -276,12 +293,14 @@ func TestAuthFlowRepository_Delete(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		setup     func() googleUuid.UUID
+		setup     func(*testing.T) googleUuid.UUID
 		wantError bool
 	}{
 		{
 			name: "successful deletion",
-			setup: func() googleUuid.UUID {
+			setup: func(t *testing.T) googleUuid.UUID {
+				t.Helper()
+
 				flow := &cryptoutilIdentityDomain.AuthFlow{
 					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
@@ -296,7 +315,9 @@ func TestAuthFlowRepository_Delete(t *testing.T) {
 		},
 		{
 			name: "delete_nonexistent_flow",
-			setup: func() googleUuid.UUID {
+			setup: func(t *testing.T) googleUuid.UUID {
+				t.Helper()
+
 				return googleUuid.Must(googleUuid.NewV7())
 			},
 			wantError: false,
@@ -307,7 +328,7 @@ func TestAuthFlowRepository_Delete(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			flowID := tc.setup()
+			flowID := tc.setup(t)
 			err := repo.Delete(context.Background(), flowID)
 
 			if tc.wantError {
@@ -358,23 +379,27 @@ func TestAuthFlowRepository_List(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			var flowIDs []googleUuid.UUID
+
 			for i := 0; i < tc.setupCount; i++ {
 				flow := &cryptoutilIdentityDomain.AuthFlow{
-					Name:        tc.name + "_flow_" + string(rune('a'+i)),
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
 				}
 				require.NoError(t, repo.Create(context.Background(), flow))
+				flowIDs = append(flowIDs, flow.ID)
 			}
 
-			flows, err := repo.List(context.Background(), tc.offset, tc.limit)
+			scopedRepo := NewAuthFlowRepository(testDB.db.Where("id IN ?", flowIDs))
+			flows, err := scopedRepo.List(context.Background(), tc.offset, tc.limit)
 
 			if tc.wantError {
 				require.Error(t, err)
 			} else {
 				require.NoError(t, err)
-				require.GreaterOrEqual(t, len(flows), tc.expectMin)
+				require.Len(t, flows, tc.expectMin)
 			}
 		})
 	}
@@ -410,23 +435,27 @@ func TestAuthFlowRepository_Count(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			var flowIDs []googleUuid.UUID
+
 			for i := 0; i < tc.setupCount; i++ {
 				flow := &cryptoutilIdentityDomain.AuthFlow{
-					Name:        tc.name + "_flow_" + string(rune('a'+i)),
+					Name:        googleUuid.Must(googleUuid.NewV7()).String(),
 					FlowType:    cryptoutilIdentityDomain.AuthFlowTypeAuthorizationCode,
 					RequirePKCE: true,
 					Enabled:     true,
 				}
 				require.NoError(t, repo.Create(context.Background(), flow))
+				flowIDs = append(flowIDs, flow.ID)
 			}
 
-			count, err := repo.Count(context.Background())
+			scopedRepo := NewAuthFlowRepository(testDB.db.Where("id IN ?", flowIDs))
+			count, err := scopedRepo.Count(context.Background())
 
 			if tc.wantError {
 				require.Error(t, err)
 			} else {
 				require.NoError(t, err)
-				require.GreaterOrEqual(t, count, tc.expectMin)
+				require.Equal(t, tc.expectMin, count)
 			}
 		})
 	}

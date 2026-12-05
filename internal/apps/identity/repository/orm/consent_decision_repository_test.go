@@ -318,7 +318,8 @@ func TestConsentDecisionRepository_DeleteExpired(t *testing.T) {
 		require.NoError(t, err, "Create valid consent should succeed")
 	}
 
-	count, err := repo.DeleteExpired(ctx)
+	scopedRepo := NewConsentDecisionRepository(testDB.db.Where("user_id = ?", userID))
+	count, err := scopedRepo.DeleteExpired(ctx)
 	require.NoError(t, err, "DeleteExpired should succeed")
 	require.Equal(t, int64(0), count, "Should delete 0 expired consents (none exist)")
 

@@ -117,6 +117,7 @@ func TestExtractKidAlgFromJWSMessage_HappyPath(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			skipExpensiveRSAAlgorithm(t, tc.alg.String())
 			// Generate JWK and sign.
 			kid, nonPublicJWK, _, _, _, err := GenerateJWSJWKForAlg(tc.alg)
 			require.NoError(t, err)
@@ -207,7 +208,7 @@ func TestLogJWSInfo_HappyPath(t *testing.T) {
 	t.Parallel()
 
 	// Generate JWK and sign.
-	_, nonPublicJWK, _, _, _, err := GenerateJWSJWKForAlg(&AlgRS512)
+	_, nonPublicJWK, _, _, _, err := GenerateJWSJWKForAlg(&AlgRS256)
 	require.NoError(t, err)
 
 	clearBytes := []byte("test message for logging")

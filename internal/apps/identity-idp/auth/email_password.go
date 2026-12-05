@@ -11,23 +11,21 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
-	cryptoutilIdentityClientAuth "cryptoutil/internal/apps/identity-authz/clientauth"
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
+	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 )
 
 // EmailPasswordProfile implements email/password authentication.
 type EmailPasswordProfile struct {
 	userRepo cryptoutilIdentityRepository.UserRepository
-	hasher   *cryptoutilIdentityClientAuth.PBKDF2Hasher
 }
 
 // NewEmailPasswordProfile creates a new email/password authentication profile.
 func NewEmailPasswordProfile(userRepo cryptoutilIdentityRepository.UserRepository) *EmailPasswordProfile {
 	return &EmailPasswordProfile{
 		userRepo: userRepo,
-		hasher:   cryptoutilIdentityClientAuth.NewPBKDF2Hasher(),
 	}
 }
 
@@ -54,8 +52,9 @@ func (p *EmailPasswordProfile) Authenticate(ctx context.Context, credentials map
 		return nil, fmt.Errorf("%w: user lookup failed: %w", cryptoutilIdentityAppErr.ErrInvalidCredentials, err)
 	}
 
-	// Validate password hash using PBKDF2-HMAC-SHA256 (FIPS 140-3 approved).
-	if err := p.hasher.CompareSecret(user.PasswordHash, password); err != nil {
+	// Validate versioned and historical password hashes.
+	match, _, err := cryptoutilSharedCryptoPassword.VerifyPassword(password, user.PasswordHash)
+	if err != nil || !match {
 		return nil, fmt.Errorf("%w: invalid credentials", cryptoutilIdentityAppErr.ErrInvalidCredentials)
 	}
 

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"hash"
+	"strconv"
 	"strings"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -96,6 +97,16 @@ func VerifySecret(stored, provided string) (bool, error) {
 	return VerifySecretWithParams(stored, provided, &PBKDF2Params{Pepper: ""})
 }
 
+// VerifyClientSecret also supports legacy client hashes generated with PBKDF2-HMAC-SHA256.
+// Unversioned password hashes use a different digest and must not use this verifier.
+func VerifyClientSecret(stored, provided string) (bool, error) {
+	if strings.HasPrefix(stored, "$"+cryptoutilSharedMagic.PBKDF2DefaultHashName+"$") {
+		stored = "{legacy}" + stored
+	}
+
+	return VerifySecret(stored, provided)
+}
+
 // VerifySecretWithParams verifies a stored hash against a provided secret using specified parameter set.
 // CRITICAL: OWASP MANDATORY requirement - pepper MUST be concatenated with secret before PBKDF2.
 // Reference: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#peppering
@@ -169,9 +180,13 @@ func parsePbkdf2Params(stored string) (string, string, int, []byte, []byte, erro
 	version := versionPart[1 : len(versionPart)-1]
 	hashname := parts[1]
 
-	var iter int
-	if _, err := fmt.Sscanf(parts[2], "%d", &iter); err != nil || iter <= 0 {
+	iter, err := strconv.Atoi(parts[2])
+	if err != nil {
 		return "", "", 0, nil, nil, fmt.Errorf("invalid iterations: %w", err)
+	}
+
+	if iter <= 0 {
+		return "", "", 0, nil, nil, errors.New("invalid iterations: must be positive")
 	}
 
 	saltB64 := parts[3]
@@ -185,6 +200,10 @@ func parsePbkdf2Params(stored string) (string, string, int, []byte, []byte, erro
 	expectedDK, err := base64.RawStdEncoding.DecodeString(dkB64)
 	if err != nil {
 		return "", "", 0, nil, nil, fmt.Errorf("invalid dk encoding: %w", err)
+	}
+
+	if len(salt) == 0 || len(expectedDK) == 0 {
+		return "", "", 0, nil, nil, errors.New("salt and derived key must not be empty")
 	}
 
 	return version, hashname, iter, salt, expectedDK, nil

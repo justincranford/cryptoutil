@@ -34,6 +34,7 @@ func TestClientSecretJWTValidator_JTIReplayProtection(t *testing.T) {
 	}
 
 	// Create first JWT with jti claim
+	jti := googleUuid.Must(googleUuid.NewV7()).String()
 	now := time.Now().UTC()
 	firstToken := joseJwt.New()
 	require.NoError(t, firstToken.Set(joseJwt.IssuerKey, client.ClientID))
@@ -41,7 +42,7 @@ func TestClientSecretJWTValidator_JTIReplayProtection(t *testing.T) {
 	require.NoError(t, firstToken.Set(joseJwt.AudienceKey, []string{testTokenEndpointURL}))
 	require.NoError(t, firstToken.Set(joseJwt.IssuedAtKey, now))
 	require.NoError(t, firstToken.Set(joseJwt.ExpirationKey, now.Add(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Minute)))
-	require.NoError(t, firstToken.Set(joseJwt.JwtIDKey, "unique-jti-1"))
+	require.NoError(t, firstToken.Set(joseJwt.JwtIDKey, jti))
 
 	// First validation should succeed (JTI stored in cache)
 	err := validator.validateClaims(context.Background(), firstToken, client)
@@ -54,7 +55,7 @@ func TestClientSecretJWTValidator_JTIReplayProtection(t *testing.T) {
 	require.NoError(t, secondToken.Set(joseJwt.AudienceKey, []string{testTokenEndpointURL}))
 	require.NoError(t, secondToken.Set(joseJwt.IssuedAtKey, now))
 	require.NoError(t, secondToken.Set(joseJwt.ExpirationKey, now.Add(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries*time.Minute)))
-	require.NoError(t, secondToken.Set(joseJwt.JwtIDKey, "unique-jti-1")) // Same JTI!
+	require.NoError(t, secondToken.Set(joseJwt.JwtIDKey, jti))
 
 	err = validator.validateClaims(context.Background(), secondToken, client)
 	require.Error(t, err)

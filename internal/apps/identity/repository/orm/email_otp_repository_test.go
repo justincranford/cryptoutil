@@ -315,8 +315,9 @@ func TestEmailOTPRepository_DeleteByUserID(t *testing.T) {
 }
 
 // TestEmailOTPRepository_DeleteExpired tests DeleteExpired paths.
-// Sequential: the table-driven cases delete expired rows across the shared table.
 func TestEmailOTPRepository_DeleteExpired(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name           string
 		setupOTPs      func() []*cryptoutilIdentityDomain.EmailOTP
@@ -373,6 +374,8 @@ func TestEmailOTPRepository_DeleteExpired(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			db := setupTestDB(t)
 			repo := cryptoutilIdentityORM.NewEmailOTPRepository(db)
@@ -384,18 +387,23 @@ func TestEmailOTPRepository_DeleteExpired(t *testing.T) {
 					require.NoError(t, db.Unscoped().Delete(&cryptoutilIdentityDomain.EmailOTP{}, "id = ?", otp.ID).Error)
 				}
 			})
+
+			var ids []googleUuid.UUID
+
 			for _, otp := range otps {
 				require.NoError(t, repo.Create(ctx, otp))
+				ids = append(ids, otp.ID)
 			}
 
-			count, err := repo.DeleteExpired(ctx)
+			scopedRepo := cryptoutilIdentityORM.NewEmailOTPRepository(db.Where("id IN ?", ids))
+			count, err := scopedRepo.DeleteExpired(ctx)
 			require.NoError(t, err)
 			require.Equal(t, tt.expectedCount, count)
 
 			// Verify remaining count.
 			var remaining []cryptoutilIdentityDomain.EmailOTP
 
-			require.NoError(t, db.Find(&remaining).Error)
+			require.NoError(t, db.Where("id IN ?", ids).Find(&remaining).Error)
 			require.Len(t, remaining, tt.remainingCount)
 		})
 	}

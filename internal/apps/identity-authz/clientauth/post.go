@@ -24,7 +24,7 @@ type PostAuthenticator struct {
 func NewPostAuthenticator(clientRepo cryptoutilIdentityRepository.ClientRepository) *PostAuthenticator {
 	return &PostAuthenticator{
 		clientRepo:     clientRepo,
-		verifySecretFn: cryptoutilSharedCryptoDigests.VerifySecret,
+		verifySecretFn: cryptoutilSharedCryptoDigests.VerifyClientSecret,
 	}
 }
 
@@ -48,9 +48,7 @@ func (p *PostAuthenticator) Authenticate(ctx context.Context, clientID, credenti
 		return nil, cryptoutilIdentityAppErr.ErrClientNotFound
 	}
 
-	// Validate client secret using PBKDF2-HMAC-SHA256 hash comparison.
-	// Use cryptoutilCrypto.VerifySecret (format: pbkdf2$iter$salt$hash) instead of
-	// clientauth.CompareSecret (format: salt:hash).
+	// Validate versioned and legacy client-secret hashes.
 	match, err := p.verifySecretFn(client.ClientSecret, clientSecret)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compare client secret: %w", err)

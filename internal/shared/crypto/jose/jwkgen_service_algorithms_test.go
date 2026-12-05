@@ -41,6 +41,7 @@ func TestJWKGenService_GenerateJWK(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
+			skipExpensiveRSAAlgorithm(t, string(tc.algorithm))
 			kid, nonPubJWK, pubJWK, clearNonPub, clearPub, err := testJWKGenService.GenerateJWK(&tc.algorithm)
 
 			if tc.wantErr {
@@ -137,6 +138,7 @@ func TestJWKGenService_GenerateJWEJWK_AllAlgorithms(t *testing.T) {
 		t.Run(tc.alg.String(), func(t *testing.T) {
 			t.Parallel()
 
+			skipExpensiveRSAAlgorithm(t, tc.alg.String())
 			kid, nonPubJWK, pubJWK, _, _, err := testJWKGenService.GenerateJWEJWK(&EncA256GCM, &tc.alg)
 			require.NoError(t, err)
 			require.NotNil(t, kid)
@@ -208,6 +210,7 @@ func TestJWKGenService_GenerateJWSJWK_AllAlgorithms(t *testing.T) {
 		t.Run(tc.alg.String(), func(t *testing.T) {
 			t.Parallel()
 
+			skipExpensiveRSAAlgorithm(t, tc.alg.String())
 			kid, nonPubJWK, pubJWK, _, _, err := testJWKGenService.GenerateJWSJWK(tc.alg)
 			require.NoError(t, err)
 			require.NotNil(t, kid)

@@ -262,7 +262,7 @@ func TestVerifyBytes_MixedAlgAlgorithms(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, publicJWK1)
 
-	_, _, publicJWK2, _, _, err := GenerateJWSJWKForAlg(&AlgRS384)
+	_, _, publicJWK2, _, _, err := GenerateJWSJWKForAlg(&AlgPS256)
 	require.NoError(t, err)
 	require.NotNil(t, publicJWK2)
 

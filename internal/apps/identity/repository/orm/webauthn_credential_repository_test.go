@@ -87,7 +87,7 @@ func TestWebAuthnCredentialRepository_StoreCredential(t *testing.T) {
 		{
 			name: "store new credential succeeds",
 			credential: &Credential{
-				ID:              "new-cred-id-webauthn-store-new-1",
+				ID:              googleUuid.Must(googleUuid.NewV7()).String(),
 				UserID:          googleUuid.Must(googleUuid.NewV7()).String(),
 				Type:            CredentialTypePasskey,
 				PublicKey:       []byte("public-key-data"),
@@ -171,7 +171,7 @@ func TestWebAuthnCredentialRepository_UpdateCredential(t *testing.T) {
 	// Create initial credential.
 	userID := googleUuid.Must(googleUuid.NewV7()).String()
 	cred := &Credential{
-		ID:              "update-cred-id-webauthn-update-1",
+		ID:              googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:          userID,
 		Type:            CredentialTypePasskey,
 		PublicKey:       []byte("public-key-data"),
@@ -205,6 +205,7 @@ func TestWebAuthnCredentialRepository_GetCredential(t *testing.T) {
 	t.Parallel()
 
 	userID := googleUuid.Must(googleUuid.NewV7()).String()
+	credentialID := googleUuid.Must(googleUuid.NewV7()).String()
 
 	tests := []struct {
 		name         string
@@ -214,9 +215,9 @@ func TestWebAuthnCredentialRepository_GetCredential(t *testing.T) {
 	}{
 		{
 			name:         "get existing credential succeeds",
-			credentialID: testExistingCredIDWebauthnGet1,
+			credentialID: credentialID,
 			setupCred: &Credential{
-				ID:              testExistingCredIDWebauthnGet1,
+				ID:              credentialID,
 				UserID:          userID,
 				Type:            CredentialTypePasskey,
 				PublicKey:       []byte("public-key-data"),
@@ -286,7 +287,7 @@ func TestWebAuthnCredentialRepository_GetUserCredentials(t *testing.T) {
 			userID: userID1,
 			setupCreds: []*Credential{
 				{
-					ID:              "user-cred-1-webauthn-list-1",
+					ID:              googleUuid.Must(googleUuid.NewV7()).String(),
 					UserID:          userID1,
 					Type:            CredentialTypePasskey,
 					PublicKey:       []byte("public-key-1"),
@@ -296,7 +297,7 @@ func TestWebAuthnCredentialRepository_GetUserCredentials(t *testing.T) {
 					LastUsedAt:      time.Now().UTC(),
 				},
 				{
-					ID:              "user-cred-2-webauthn-list-2",
+					ID:              googleUuid.Must(googleUuid.NewV7()).String(),
 					UserID:          userID1,
 					Type:            CredentialTypePasskey,
 					PublicKey:       []byte("public-key-2"),
@@ -369,6 +370,7 @@ func TestWebAuthnCredentialRepository_DeleteCredential(t *testing.T) {
 	t.Parallel()
 
 	userID1 := googleUuid.Must(googleUuid.NewV7()).String()
+	credentialID := googleUuid.Must(googleUuid.NewV7()).String()
 	tests := []struct {
 		name         string
 		credentialID string
@@ -377,9 +379,9 @@ func TestWebAuthnCredentialRepository_DeleteCredential(t *testing.T) {
 	}{
 		{
 			name:         "delete existing credential succeeds",
-			credentialID: testDeleteCredIDWebauthnDelete1,
+			credentialID: credentialID,
 			setupCred: &Credential{
-				ID:              testDeleteCredIDWebauthnDelete1,
+				ID:              credentialID,
 				UserID:          userID1,
 				Type:            CredentialTypePasskey,
 				PublicKey:       []byte("public-key-data"),
@@ -446,7 +448,7 @@ func TestWebAuthnCredentialRepository_CounterIncrement(t *testing.T) {
 
 	// Create credential with initial counter.
 	cred := &Credential{
-		ID:              "counter-cred-id-webauthn-counter-1",
+		ID:              googleUuid.Must(googleUuid.NewV7()).String(),
 		UserID:          userID,
 		Type:            CredentialTypePasskey,
 		PublicKey:       []byte("public-key-data"),

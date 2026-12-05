@@ -91,6 +91,8 @@ func TestPBKDF2WithParams_ErrorPaths(t *testing.T) {
 func TestVerifySecret_ErrorPaths(t *testing.T) {
 	t.Parallel()
 
+	const emptySaltOrKey = "salt and derived key must not be empty"
+
 	tests := []struct {
 		name          string
 		stored        string
@@ -148,6 +150,13 @@ func TestVerifySecret_ErrorPaths(t *testing.T) {
 			errorContains: testInvalidIterations,
 		},
 		{
+			name:          "iterations_with_suffix",
+			stored:        "{1}$pbkdf2-sha256$1suffix$c2FsdA$ZGVyaXZlZA",
+			provided:      testTestSecret,
+			expectedError: true,
+			errorContains: testInvalidIterations,
+		},
+		{
 			name:          "malformed_base64_salt",
 			stored:        "{1}$pbkdf2-sha256$600000$!!!invalid!!!$ZGVyaXZlZA",
 			provided:      testTestSecret,
@@ -162,6 +171,20 @@ func TestVerifySecret_ErrorPaths(t *testing.T) {
 			expectedValid: false,
 			expectedError: true,
 			errorContains: "invalid dk encoding",
+		},
+		{
+			name:          "empty_salt",
+			stored:        "{1}$pbkdf2-sha256$1$$ZGVyaXZlZA",
+			provided:      testTestSecret,
+			expectedError: true,
+			errorContains: emptySaltOrKey,
+		},
+		{
+			name:          "empty_derived_key",
+			stored:        "{1}$pbkdf2-sha256$1$c2FsdA$",
+			provided:      testTestSecret,
+			expectedError: true,
+			errorContains: emptySaltOrKey,
 		},
 		{
 			name:          "unsupported_hash_algorithm",

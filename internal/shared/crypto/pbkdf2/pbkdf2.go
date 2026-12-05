@@ -1,7 +1,7 @@
 // Copyright (c) 2025 ZREV Enterprises LLC. All rights reserved.
 // Use of this source code is governed by the MIT License.
 
-// Package pbkdf2 provides FIPS 140-2/140-3 compliant password hashing using PBKDF2-HMAC-SHA256.
+// Package pbkdf2 provides the legacy unversioned PBKDF2-HMAC-SHA3-256 password format.
 package pbkdf2
 
 import (
@@ -9,6 +9,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"strconv"
 	"strings"
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
@@ -34,8 +35,8 @@ const (
 	PHCFormatParts = 5
 )
 
-// HashPassword generates a FIPS-compliant PBKDF2-HMAC-SHA256 hash of the password.
-// Returns PHC format: $pbkdf2-sha256$600000$<base64-salt>$<base64-hash>.
+// HashPassword generates a legacy PBKDF2-HMAC-SHA3-256 hash of the password.
+// Its historical PHC label is $pbkdf2-sha256$600000$<base64-salt>$<base64-hash>.
 func HashPassword(password string) (string, error) {
 	return HashPasswordWithIterations(password, Iterations600k)
 }
@@ -61,7 +62,7 @@ func hashPasswordWithIterationsInternal(password string, iterations int, randRea
 		return "", fmt.Errorf("failed to generate salt: %w", err)
 	}
 
-	// Derive key using PBKDF2-HMAC-SHA256.
+	// Preserve the historical SHA3-256 digest despite the format's SHA-256 label.
 	hash := pbkdf2.Key([]byte(password), salt, iterations, KeyLength32, sha3.New256)
 
 	// Encode in PHC format.
@@ -96,9 +97,13 @@ func VerifyPassword(password, storedHash string) (bool, error) {
 		return false, fmt.Errorf("invalid hash algorithm: expected pbkdf2-sha256, got %s", parts[1])
 	}
 
-	var iterations int
-	if _, err := fmt.Sscanf(parts[2], "%d", &iterations); err != nil {
+	iterations, err := strconv.Atoi(parts[2])
+	if err != nil {
 		return false, fmt.Errorf("invalid iterations: %w", err)
+	}
+
+	if iterations <= 0 {
+		return false, fmt.Errorf("invalid iterations: must be positive")
 	}
 
 	salt, err := base64.RawStdEncoding.DecodeString(parts[3])
@@ -109,6 +114,10 @@ func VerifyPassword(password, storedHash string) (bool, error) {
 	storedHashBytes, err := base64.RawStdEncoding.DecodeString(parts[4])
 	if err != nil {
 		return false, fmt.Errorf("invalid hash encoding: %w", err)
+	}
+
+	if len(salt) == 0 || len(storedHashBytes) == 0 {
+		return false, fmt.Errorf("salt and derived key must not be empty")
 	}
 
 	// Derive key with same parameters.

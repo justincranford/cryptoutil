@@ -40,7 +40,7 @@ func TestDeviceAuthorizationRepository_Create(t *testing.T) {
 				ID:         googleUuid.New(),
 				ClientID:   "test-client-123",
 				DeviceCode: "device-" + googleUuid.NewString(),
-				UserCode:   "ABCD-1234",
+				UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 				Scope:      testOpenidProfile,
 				Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 				CreatedAt:  time.Now().UTC(),
@@ -70,6 +70,7 @@ func TestDeviceAuthorizationRepository_Create(t *testing.T) {
 func TestDeviceAuthorizationRepository_GetByDeviceCode(t *testing.T) {
 	t.Parallel()
 
+	deviceCode := googleUuid.Must(googleUuid.NewV7()).String()
 	tests := []struct {
 		name           string
 		deviceCode     string
@@ -79,12 +80,12 @@ func TestDeviceAuthorizationRepository_GetByDeviceCode(t *testing.T) {
 	}{
 		{
 			name:       testFound,
-			deviceCode: testDeviceTestCode123,
+			deviceCode: deviceCode,
 			setupAuth: &cryptoutilIdentityDomain.DeviceAuthorization{
 				ID:         googleUuid.New(),
 				ClientID:   "test-client",
-				DeviceCode: testDeviceTestCode123,
-				UserCode:   "WXYZ-9876",
+				DeviceCode: deviceCode,
+				UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 				Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 				CreatedAt:  time.Now().UTC(),
 				ExpiresAt:  time.Now().UTC().Add(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries * time.Minute).UTC(),
@@ -93,7 +94,7 @@ func TestDeviceAuthorizationRepository_GetByDeviceCode(t *testing.T) {
 			validateResult: func(t *testing.T, result *cryptoutilIdentityDomain.DeviceAuthorization) {
 				t.Helper()
 				require.NotNil(t, result)
-				require.Equal(t, testDeviceTestCode123, result.DeviceCode)
+				require.Equal(t, deviceCode, result.DeviceCode)
 				require.Equal(t, "test-client", result.ClientID)
 			},
 		},
@@ -136,6 +137,7 @@ func TestDeviceAuthorizationRepository_GetByDeviceCode(t *testing.T) {
 func TestDeviceAuthorizationRepository_GetByUserCode(t *testing.T) {
 	t.Parallel()
 
+	userCode := googleUuid.Must(googleUuid.NewV7()).String()
 	tests := []struct {
 		name           string
 		userCode       string
@@ -145,12 +147,12 @@ func TestDeviceAuthorizationRepository_GetByUserCode(t *testing.T) {
 	}{
 		{
 			name:     testFound,
-			userCode: testAbcd5678,
+			userCode: userCode,
 			setupAuth: &cryptoutilIdentityDomain.DeviceAuthorization{
 				ID:         googleUuid.New(),
 				ClientID:   "test-client-user-code",
 				DeviceCode: "device-" + googleUuid.NewString(),
-				UserCode:   testAbcd5678,
+				UserCode:   userCode,
 				Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 				CreatedAt:  time.Now().UTC(),
 				ExpiresAt:  time.Now().UTC().Add(15 * time.Minute).UTC(),
@@ -159,7 +161,7 @@ func TestDeviceAuthorizationRepository_GetByUserCode(t *testing.T) {
 			validateResult: func(t *testing.T, result *cryptoutilIdentityDomain.DeviceAuthorization) {
 				t.Helper()
 				require.NotNil(t, result)
-				require.Equal(t, testAbcd5678, result.UserCode)
+				require.Equal(t, userCode, result.UserCode)
 				require.Equal(t, "test-client-user-code", result.ClientID)
 			},
 		},
@@ -216,7 +218,7 @@ func TestDeviceAuthorizationRepository_GetByID(t *testing.T) {
 				ID:         googleUuid.UUID{}, // Overwritten below.
 				ClientID:   cryptoutilSharedMagic.TestClientID,
 				DeviceCode: "device-" + googleUuid.NewString(),
-				UserCode:   "QRST-4321",
+				UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 				Status:     cryptoutilIdentityDomain.DeviceAuthStatusAuthorized,
 				CreatedAt:  time.Now().UTC(),
 				ExpiresAt:  time.Now().UTC().Add(cryptoutilSharedMagic.MaxErrorDisplay * time.Minute).UTC(),
@@ -282,7 +284,7 @@ func TestDeviceAuthorizationRepository_Update(t *testing.T) {
 				ID:         googleUuid.New(),
 				ClientID:   "update-test-client",
 				DeviceCode: "device-" + googleUuid.NewString(),
-				UserCode:   "UPDATE-1234",
+				UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 				Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 				CreatedAt:  time.Now().UTC(),
 				ExpiresAt:  time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute).UTC(),
@@ -362,8 +364,8 @@ func TestDeviceAuthorizationRepository_DeleteExpired(t *testing.T) {
 				{
 					ID:         googleUuid.New(),
 					ClientID:   "expired-1",
-					DeviceCode: "device-expired-1",
-					UserCode:   "EXP1-0000",
+					DeviceCode: googleUuid.Must(googleUuid.NewV7()).String(),
+					UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 					Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 					CreatedAt:  time.Now().UTC().Add(-cryptoutilSharedMagic.MaxErrorDisplay * time.Minute).UTC(),
 					ExpiresAt:  time.Now().UTC().Add(-cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute).UTC(),
@@ -371,22 +373,22 @@ func TestDeviceAuthorizationRepository_DeleteExpired(t *testing.T) {
 				{
 					ID:         googleUuid.New(),
 					ClientID:   "valid-1",
-					DeviceCode: "device-valid-1",
-					UserCode:   "VAL1-9999",
+					DeviceCode: googleUuid.Must(googleUuid.NewV7()).String(),
+					UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 					Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 					CreatedAt:  time.Now().UTC(),
 					ExpiresAt:  time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute).UTC(),
 				},
 			},
 			expectedError: nil,
-			validateResult: func(t *testing.T, repo *cryptoutilIdentityORM.DeviceAuthorizationRepository, _ []googleUuid.UUID) {
+			validateResult: func(t *testing.T, repo *cryptoutilIdentityORM.DeviceAuthorizationRepository, ids []googleUuid.UUID) {
 				t.Helper()
 
-				expired, err := repo.GetByDeviceCode(context.Background(), "device-expired-1")
+				expired, err := repo.GetByID(context.Background(), ids[0])
 				require.ErrorIs(t, err, cryptoutilIdentityAppErr.ErrDeviceAuthorizationNotFound)
 				require.Nil(t, expired)
 
-				valid, err := repo.GetByDeviceCode(context.Background(), "device-valid-1")
+				valid, err := repo.GetByID(context.Background(), ids[1])
 				require.NoError(t, err)
 				require.Equal(t, "valid-1", valid.ClientID)
 			},
@@ -397,18 +399,18 @@ func TestDeviceAuthorizationRepository_DeleteExpired(t *testing.T) {
 				{
 					ID:         googleUuid.New(),
 					ClientID:   "valid-2",
-					DeviceCode: "device-valid-2",
-					UserCode:   "VAL2-5555",
+					DeviceCode: googleUuid.Must(googleUuid.NewV7()).String(),
+					UserCode:   googleUuid.Must(googleUuid.NewV7()).String(),
 					Status:     cryptoutilIdentityDomain.DeviceAuthStatusPending,
 					CreatedAt:  time.Now().UTC(),
 					ExpiresAt:  time.Now().UTC().Add(15 * time.Minute).UTC(),
 				},
 			},
 			expectedError: nil,
-			validateResult: func(t *testing.T, repo *cryptoutilIdentityORM.DeviceAuthorizationRepository, _ []googleUuid.UUID) {
+			validateResult: func(t *testing.T, repo *cryptoutilIdentityORM.DeviceAuthorizationRepository, ids []googleUuid.UUID) {
 				t.Helper()
 
-				valid, err := repo.GetByDeviceCode(context.Background(), "device-valid-2")
+				valid, err := repo.GetByID(context.Background(), ids[0])
 				require.NoError(t, err)
 				require.Equal(t, "valid-2", valid.ClientID)
 			},
@@ -429,7 +431,8 @@ func TestDeviceAuthorizationRepository_DeleteExpired(t *testing.T) {
 				ids[i] = auth.ID
 			}
 
-			err := repo.DeleteExpired(context.Background())
+			scopedRepo := cryptoutilIdentityORM.NewDeviceAuthorizationRepository(cryptoutilIdentityORM.ExportedTestDB().Where("id IN ?", ids))
+			err := scopedRepo.DeleteExpired(context.Background())
 
 			if tt.expectedError != nil {
 				require.ErrorIs(t, err, tt.expectedError)

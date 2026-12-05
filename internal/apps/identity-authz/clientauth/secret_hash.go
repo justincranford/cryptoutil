@@ -34,9 +34,9 @@ func hashLowEntropyNonDeterministicWithFn(
 }
 
 // CompareSecret compares a hashed secret with a plain secret using constant-time comparison.
-// hashed format: versioned PBKDF2 format.
+// The hash may use either versioned or legacy client-secret PBKDF2 format.
 func CompareSecret(hashed, plain string) (bool, error) {
-	return compareSecretWithFn(hashed, plain, cryptoutilSharedCryptoDigests.VerifySecret)
+	return compareSecretWithFn(hashed, plain, cryptoutilSharedCryptoDigests.VerifyClientSecret)
 }
 
 func compareSecretWithFn(

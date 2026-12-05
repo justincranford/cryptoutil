@@ -24,8 +24,8 @@ var (
 // Returns the hash as a string suitable for database storage.
 //
 // Security notes:
-//   - Uses PBKDF2-HMAC-SHA256 with 210,000 iterations (FIPS-140-3 approved).
-//   - Hash format: pbkdf2$iterations$base64(salt)$base64(dk).
+//   - Uses PBKDF2-HMAC-SHA256 with the default parameter set.
+//   - Hash format: {version}$pbkdf2-sha256$iterations$base64(salt)$base64(dk).
 //   - Safe for concurrent use (PBKDF2 is stateless).
 //   - CRITICAL: Store hash in database, NEVER store plaintext token.
 func HashToken(plaintext string) (string, error) {
@@ -43,10 +43,9 @@ func HashToken(plaintext string) (string, error) {
 
 // VerifyToken compares a plaintext token against a PBKDF2 hash.
 // Returns nil if token matches, ErrTokenMismatch if mismatch.
-// Supports legacy hashes during migration (read-only).
 //
 // Security notes:
-//   - Constant-time comparison via PBKDF2 or legacy hash verification.
+//   - Constant-time comparison via PBKDF2 verification.
 //   - Safe against timing attacks.
 //   - Validates hash format before comparison.
 func VerifyToken(plaintext, hash string) error {

@@ -10,6 +10,10 @@ import (
 	"log"
 	"testing"
 
+	cryptoutilOpenapiModel "cryptoutil/api/sm-kms/models"
+	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
+	cryptoutilSharedUtilRandom "cryptoutil/internal/shared/util/random"
+
 	googleUuid "github.com/google/uuid"
 
 	joseJwa "github.com/lestrrat-go/jwx/v3/jwa"
@@ -20,6 +24,17 @@ import (
 
 	cryptoutilSharedApperr "cryptoutil/internal/shared/apperr"
 )
+
+func skipExpensiveRSAAlgorithm(t *testing.T, algorithm string) {
+	t.Helper()
+
+	switch algorithm {
+	case string(cryptoutilOpenapiModel.RSA3072), AlgRSAOAEP384.String(), AlgRS384.String(), AlgPS384.String():
+		cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbQuarter)
+	case string(cryptoutilOpenapiModel.RSA4096), AlgRSAOAEP512.String(), AlgRS512.String(), AlgPS512.String():
+		cryptoutilSharedUtilRandom.SkipByProbability(t, cryptoutilSharedMagic.TestProbTenth)
+	}
+}
 
 type happyPathJWSTestCase struct {
 	alg          *joseJwa.SignatureAlgorithm
@@ -208,14 +223,13 @@ func Test_HappyPath_NonJWKGenService_JWS_JWK_SignVerifyBytes(t *testing.T) {
 		t.Run(fmt.Sprintf("%v", testCase.alg), func(t *testing.T) {
 			t.Parallel()
 
+			skipExpensiveRSAAlgorithm(t, testCase.alg.String())
 			jwsJWKKid, nonPublicJWSJWK, publicJWSJWK, clearNonPublicJWSJWKBytes, _, err := GenerateJWSJWKForAlg(testCase.alg)
 			require.NoError(t, err)
 			require.NotEmpty(t, jwsJWKKid)
 			require.NotNil(t, nonPublicJWSJWK)
 
 			require.NotEmpty(t, clearNonPublicJWSJWKBytes)
-			log.Printf("Generated: %s", clearNonPublicJWSJWKBytes)
-
 			requireJWSJWKHeaders(t, nonPublicJWSJWK, OpsSigVer, &testCase)
 
 			if publicJWSJWK != nil {

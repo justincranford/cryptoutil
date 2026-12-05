@@ -26,7 +26,7 @@ func TestClientRepository_Create(t *testing.T) {
 
 	client := &cryptoutilIdentityDomain.Client{
 		ID:                      googleUuid.Must(googleUuid.NewV7()),
-		ClientID:                "test-client-create",
+		ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 		Name:                    cryptoutilSharedMagic.TestClientName,
@@ -118,7 +118,7 @@ func TestClientRepository_GetByClientID(t *testing.T) {
 
 	testClient := &cryptoutilIdentityDomain.Client{
 		ID:                      googleUuid.Must(googleUuid.NewV7()),
-		ClientID:                testTestClientGet,
+		ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 		Name:                    cryptoutilSharedMagic.TestClientName,
@@ -144,7 +144,7 @@ func TestClientRepository_GetByClientID(t *testing.T) {
 	}{
 		{
 			name:     "client found",
-			clientID: testTestClientGet,
+			clientID: testClient.ClientID,
 			wantErr:  nil,
 		},
 		{
@@ -181,7 +181,7 @@ func TestClientRepository_Update(t *testing.T) {
 
 	client := &cryptoutilIdentityDomain.Client{
 		ID:                      googleUuid.Must(googleUuid.NewV7()),
-		ClientID:                "test-client-update",
+		ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 		Name:                    cryptoutilSharedMagic.TestClientName,
@@ -218,7 +218,7 @@ func TestClientRepository_Delete(t *testing.T) {
 
 	client := &cryptoutilIdentityDomain.Client{
 		ID:                      googleUuid.Must(googleUuid.NewV7()),
-		ClientID:                "test-client-delete",
+		ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 		ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 		Name:                    cryptoutilSharedMagic.TestClientName,
@@ -252,10 +252,12 @@ func TestClientRepository_List(t *testing.T) {
 	repo := NewClientRepository(testDB.db)
 	ctx := context.Background()
 
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	clientIDs := make([]googleUuid.UUID, 0, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		client := &cryptoutilIdentityDomain.Client{
 			ID:                      googleUuid.Must(googleUuid.NewV7()),
-			ClientID:                "test-client-" + string(rune('0'+i)),
+			ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 			ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 			ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 			Name:                    cryptoutilSharedMagic.TestClientName,
@@ -272,15 +274,18 @@ func TestClientRepository_List(t *testing.T) {
 		}
 		err := repo.Create(ctx, client)
 		require.NoError(t, err)
+
+		clientIDs = append(clientIDs, client.ID)
 	}
 
-	clients, err := repo.List(ctx, 0, test3)
+	scopedRepo := NewClientRepository(testDB.db.Where("id IN ?", clientIDs))
+	clients, err := scopedRepo.List(ctx, 0, test3)
 	require.NoError(t, err)
 	require.Len(t, clients, test3)
 
-	clients, err = repo.List(ctx, test3, test3)
+	clients, err = scopedRepo.List(ctx, test3, test3)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(clients), 2)
+	require.Len(t, clients, 2)
 }
 
 func TestClientRepository_Count(t *testing.T) {
@@ -290,10 +295,12 @@ func TestClientRepository_Count(t *testing.T) {
 	repo := NewClientRepository(testDB.db)
 	ctx := context.Background()
 
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	clientIDs := make([]googleUuid.UUID, 0, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		client := &cryptoutilIdentityDomain.Client{
 			ID:                      googleUuid.Must(googleUuid.NewV7()),
-			ClientID:                "test-client-count-" + string(rune('0'+i)),
+			ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 			ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 			ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 			Name:                    cryptoutilSharedMagic.TestClientName,
@@ -310,11 +317,14 @@ func TestClientRepository_Count(t *testing.T) {
 		}
 		err := repo.Create(ctx, client)
 		require.NoError(t, err)
+
+		clientIDs = append(clientIDs, client.ID)
 	}
 
-	count, err := repo.Count(ctx)
+	scopedRepo := NewClientRepository(testDB.db.Where("id IN ?", clientIDs))
+	count, err := scopedRepo.Count(ctx)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, count, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries))
+	require.Equal(t, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries), count)
 }
 
 func TestClientRepository_GetAll(t *testing.T) {
@@ -324,10 +334,12 @@ func TestClientRepository_GetAll(t *testing.T) {
 	repo := NewClientRepository(testDB.db)
 	ctx := context.Background()
 
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	clientIDs := make([]googleUuid.UUID, 0, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		client := &cryptoutilIdentityDomain.Client{
 			ID:                      googleUuid.Must(googleUuid.NewV7()),
-			ClientID:                "test-client-getall-" + string(rune('0'+i)),
+			ClientID:                googleUuid.Must(googleUuid.NewV7()).String(),
 			ClientSecret:            googleUuid.Must(googleUuid.NewV7()).String(),
 			ClientType:              cryptoutilIdentityDomain.ClientTypeConfidential,
 			Name:                    cryptoutilSharedMagic.TestClientName,
@@ -344,9 +356,12 @@ func TestClientRepository_GetAll(t *testing.T) {
 		}
 		err := repo.Create(ctx, client)
 		require.NoError(t, err)
+
+		clientIDs = append(clientIDs, client.ID)
 	}
 
-	clients, err := repo.GetAll(ctx)
+	scopedRepo := NewClientRepository(testDB.db.Where("id IN ?", clientIDs))
+	clients, err := scopedRepo.GetAll(ctx)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(clients), cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+	require.Len(t, clients, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
 }

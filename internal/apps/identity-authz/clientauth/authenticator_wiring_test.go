@@ -10,6 +10,11 @@ import (
 	cryptoutilSharedCryptoDigests "cryptoutil/internal/shared/crypto/digests"
 )
 
+const (
+	testBasicAuthenticator = "basic"
+	testPostAuthenticator  = "post"
+)
+
 func TestNewBasicAndPostAuthenticators_ProductionVerifierWiring(t *testing.T) {
 	t.Parallel()
 
@@ -17,8 +22,8 @@ func TestNewBasicAndPostAuthenticators_ProductionVerifierWiring(t *testing.T) {
 		name         string
 		verifySecret func(string, string) (bool, error)
 	}{
-		{name: "basic", verifySecret: NewBasicAuthenticator(nil).verifySecretFn},
-		{name: "post", verifySecret: NewPostAuthenticator(nil).verifySecretFn},
+		{name: testBasicAuthenticator, verifySecret: NewBasicAuthenticator(nil).verifySecretFn},
+		{name: testPostAuthenticator, verifySecret: NewPostAuthenticator(nil).verifySecretFn},
 	}
 
 	for _, authenticator := range authenticators {
@@ -27,7 +32,7 @@ func TestNewBasicAndPostAuthenticators_ProductionVerifierWiring(t *testing.T) {
 
 			require.Equal(
 				t,
-				reflect.ValueOf(cryptoutilSharedCryptoDigests.VerifySecret).Pointer(),
+				reflect.ValueOf(cryptoutilSharedCryptoDigests.VerifyClientSecret).Pointer(),
 				reflect.ValueOf(authenticator.verifySecret).Pointer(),
 			)
 		})

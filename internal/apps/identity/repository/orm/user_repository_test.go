@@ -26,9 +26,9 @@ func TestUserRepository_Create(t *testing.T) {
 
 	user := &cryptoutilIdentityDomain.User{
 		ID:                googleUuid.Must(googleUuid.NewV7()),
-		Sub:               "user-create-sub",
-		PreferredUsername: "createuser",
-		Email:             "create@example.com",
+		Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+		PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      testHash123,
 		Enabled:           true,
@@ -81,9 +81,9 @@ func TestUserRepository_GetBySub(t *testing.T) {
 
 	testUser := &cryptoutilIdentityDomain.User{
 		ID:                googleUuid.Must(googleUuid.NewV7()),
-		Sub:               testUserSubTest,
-		PreferredUsername: "subuser",
-		Email:             "sub@example.com",
+		Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+		PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      testHash123,
 		Enabled:           true,
@@ -99,7 +99,7 @@ func TestUserRepository_GetBySub(t *testing.T) {
 	}{
 		{
 			name:    testUserFound,
-			sub:     testUserSubTest,
+			sub:     testUser.Sub,
 			wantErr: nil,
 		},
 		{
@@ -136,9 +136,9 @@ func TestUserRepository_GetByUsername(t *testing.T) {
 
 	testUser := &cryptoutilIdentityDomain.User{
 		ID:                googleUuid.Must(googleUuid.NewV7()),
-		Sub:               "user-username-test",
-		PreferredUsername: testTestusername,
-		Email:             "username@example.com",
+		Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+		PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      testHash123,
 		Enabled:           true,
@@ -154,7 +154,7 @@ func TestUserRepository_GetByUsername(t *testing.T) {
 	}{
 		{
 			name:     testUserFound,
-			username: testTestusername,
+			username: testUser.PreferredUsername,
 			wantErr:  nil,
 		},
 		{
@@ -191,8 +191,8 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 
 	testUser := &cryptoutilIdentityDomain.User{
 		ID:                googleUuid.Must(googleUuid.NewV7()),
-		Sub:               "user-email-test",
-		PreferredUsername: "emailuser",
+		Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+		PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
 		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      testHash123,
@@ -246,9 +246,9 @@ func TestUserRepository_Update(t *testing.T) {
 
 	user := &cryptoutilIdentityDomain.User{
 		ID:                googleUuid.Must(googleUuid.NewV7()),
-		Sub:               "user-update-test",
-		PreferredUsername: "updateuser",
-		Email:             "update@example.com",
+		Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+		PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     false,
 		PasswordHash:      testHash123,
 		Enabled:           true,
@@ -275,9 +275,9 @@ func TestUserRepository_Delete(t *testing.T) {
 
 	user := &cryptoutilIdentityDomain.User{
 		ID:                googleUuid.Must(googleUuid.NewV7()),
-		Sub:               "user-delete-test",
-		PreferredUsername: "deleteuser",
-		Email:             "delete@example.com",
+		Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+		PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+		Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 		EmailVerified:     true,
 		PasswordHash:      testHash123,
 		Enabled:           true,
@@ -302,12 +302,12 @@ func TestUserRepository_List(t *testing.T) {
 	ctx := context.Background()
 
 	userIDs := make([]googleUuid.UUID, 0, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		user := &cryptoutilIdentityDomain.User{
 			ID:                googleUuid.Must(googleUuid.NewV7()),
-			Sub:               "user-list-" + string(rune('0'+i)),
-			PreferredUsername: "listuser" + string(rune('0'+i)),
-			Email:             "list" + string(rune('0'+i)) + "@example.com",
+			Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+			PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+			Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 			EmailVerified:     true,
 			PasswordHash:      testHash123,
 			Enabled:           true,
@@ -318,13 +318,14 @@ func TestUserRepository_List(t *testing.T) {
 		userIDs = append(userIDs, user.ID)
 	}
 
-	users, err := repo.List(ctx, 0, test3)
+	scopedRepo := NewUserRepository(testDB.db.Where("id IN ?", userIDs))
+	users, err := scopedRepo.List(ctx, 0, test3)
 	require.NoError(t, err)
 	require.Len(t, users, test3)
 
-	users, err = repo.List(ctx, test3, test3)
+	users, err = scopedRepo.List(ctx, test3, test3)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(users), 2)
+	require.Len(t, users, 2)
 
 	for _, id := range userIDs {
 		user, err := repo.GetByID(ctx, id)
@@ -340,21 +341,26 @@ func TestUserRepository_Count(t *testing.T) {
 	repo := NewUserRepository(testDB.db)
 	ctx := context.Background()
 
-	for i := range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
+	userIDs := make([]googleUuid.UUID, 0, cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries)
+
+	for range cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries {
 		user := &cryptoutilIdentityDomain.User{
 			ID:                googleUuid.Must(googleUuid.NewV7()),
-			Sub:               "user-count-" + string(rune('0'+i)),
-			PreferredUsername: "countuser" + string(rune('0'+i)),
-			Email:             "count" + string(rune('0'+i)) + "@example.com",
+			Sub:               googleUuid.Must(googleUuid.NewV7()).String(),
+			PreferredUsername: googleUuid.Must(googleUuid.NewV7()).String(),
+			Email:             googleUuid.Must(googleUuid.NewV7()).String() + "@example.com",
 			EmailVerified:     true,
 			PasswordHash:      testHash123,
 			Enabled:           true,
 		}
 		err := repo.Create(ctx, user)
 		require.NoError(t, err)
+
+		userIDs = append(userIDs, user.ID)
 	}
 
-	count, err := repo.Count(ctx)
+	scopedRepo := NewUserRepository(testDB.db.Where("id IN ?", userIDs))
+	count, err := scopedRepo.Count(ctx)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, count, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries))
+	require.Equal(t, int64(cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries), count)
 }

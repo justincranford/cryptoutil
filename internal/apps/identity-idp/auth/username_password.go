@@ -10,7 +10,7 @@ import (
 
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 
-	cryptoutilSharedCryptoDigests "cryptoutil/internal/shared/crypto/digests"
+	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 
 	cryptoutilIdentityAppErr "cryptoutil/internal/apps/identity/apperr"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
@@ -62,8 +62,8 @@ func (p *UsernamePasswordProfile) Authenticate(ctx context.Context, credentials 
 		return nil, fmt.Errorf("%w: account locked", cryptoutilIdentityAppErr.ErrInvalidCredentials)
 	}
 
-	// Validate password hash using configured crypto wrapper (PBKDF2 default). Supports legacy hashes.
-	ok, verr := cryptoutilSharedCryptoDigests.VerifySecret(user.PasswordHash, password)
+	// Validate versioned and historical password hashes.
+	ok, _, verr := cryptoutilSharedCryptoPassword.VerifyPassword(password, user.PasswordHash)
 	if verr != nil {
 		return nil, fmt.Errorf("%w: password verification error: %w", cryptoutilIdentityAppErr.ErrInvalidCredentials, verr)
 	}

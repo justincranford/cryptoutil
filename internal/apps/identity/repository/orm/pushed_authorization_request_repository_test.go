@@ -34,7 +34,7 @@ func TestPushedAuthorizationRequestRepository_Create(t *testing.T) {
 			setupPAR: func() *cryptoutilIdentityDomain.PushedAuthorizationRequest {
 				return &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:abc123",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -154,7 +154,7 @@ func TestPushedAuthorizationRequestRepository_GetByID(t *testing.T) {
 			setupPAR: func() *cryptoutilIdentityDomain.PushedAuthorizationRequest {
 				return &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:getbyid",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -174,7 +174,7 @@ func TestPushedAuthorizationRequestRepository_GetByID(t *testing.T) {
 			setupPAR: func() *cryptoutilIdentityDomain.PushedAuthorizationRequest {
 				return &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          testUrnIetfParamsOAuthRequestURINotfound,
+					RequestURI:          testUrnIetfParamsOAuthRequestURINotfound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -228,7 +228,7 @@ func TestPushedAuthorizationRequestRepository_Update(t *testing.T) {
 			setupPAR: func() *cryptoutilIdentityDomain.PushedAuthorizationRequest {
 				return &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:update",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -269,8 +269,9 @@ func TestPushedAuthorizationRequestRepository_Update(t *testing.T) {
 }
 
 // TestPushedAuthorizationRequestRepository_DeleteExpired tests DeleteExpired paths.
-// Sequential: the table-driven cases delete expired rows across the shared table.
 func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name           string
 		setupPARs      func() []*cryptoutilIdentityDomain.PushedAuthorizationRequest
@@ -283,7 +284,7 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 				now := time.Now().UTC()
 				expired1 := &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:expired1",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -294,7 +295,7 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 				}
 				expired2 := &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:expired2",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -305,7 +306,7 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 				}
 				valid := &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:valid",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -326,7 +327,7 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 				now := time.Now().UTC()
 				valid := &cryptoutilIdentityDomain.PushedAuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
-					RequestURI:          "urn:ietf:params:oauth:request_uri:valid2",
+					RequestURI:          testUrnIetfParamsOAuthRequestURIFound + ":" + googleUuid.Must(googleUuid.NewV7()).String(),
 					ClientID:            googleUuid.Must(googleUuid.NewV7()),
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					RedirectURI:         cryptoutilSharedMagic.TestRedirectURI,
@@ -345,6 +346,8 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			ctx := context.Background()
 			db := setupPARTestDB(t)
 			repo := cryptoutilIdentityORM.NewPushedAuthorizationRequestRepository(db)
@@ -356,18 +359,23 @@ func TestPushedAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 					require.NoError(t, db.Unscoped().Delete(&cryptoutilIdentityDomain.PushedAuthorizationRequest{}, "id = ?", par.ID).Error)
 				}
 			})
+
+			var ids []googleUuid.UUID
+
 			for _, par := range pars {
 				require.NoError(t, repo.Create(ctx, par))
+				ids = append(ids, par.ID)
 			}
 
-			count, err := repo.DeleteExpired(ctx)
+			scopedRepo := cryptoutilIdentityORM.NewPushedAuthorizationRequestRepository(db.Where("id IN ?", ids))
+			count, err := scopedRepo.DeleteExpired(ctx)
 			require.NoError(t, err)
 			require.Equal(t, tt.expectedCount, count)
 
 			// Verify remaining count.
 			var remaining []cryptoutilIdentityDomain.PushedAuthorizationRequest
 
-			require.NoError(t, db.Find(&remaining).Error)
+			require.NoError(t, db.Where("id IN ?", ids).Find(&remaining).Error)
 			require.Len(t, remaining, tt.remainingCount)
 		})
 	}

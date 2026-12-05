@@ -17,6 +17,7 @@ import (
 
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
 	cryptoutilIdentityRepository "cryptoutil/internal/apps/identity/repository"
+	cryptoutilIdentityORM "cryptoutil/internal/apps/identity/repository/orm"
 )
 
 func TestRecoveryCodeRepository_DeleteByUserID(t *testing.T) {
@@ -99,15 +100,14 @@ func TestRecoveryCodeRepository_DeleteByUserID(t *testing.T) {
 	}
 }
 
-// Sequential: the table-driven cases delete expired rows across the shared table.
 func TestRecoveryCodeRepository_DeleteExpired(t *testing.T) {
+	t.Parallel()
 
 	tests := []struct {
 		name                 string
 		setupCodes           []*cryptoutilIdentityDomain.RecoveryCode
 		expectedError        string
 		expectedRowsAffected int64
-		validateResult       func(t *testing.T, repo cryptoutilIdentityRepository.RecoveryCodeRepository)
 	}{
 		{
 			name: "DeleteExpiredCodes",
@@ -131,11 +131,6 @@ func TestRecoveryCodeRepository_DeleteExpired(t *testing.T) {
 			},
 			expectedError:        "",
 			expectedRowsAffected: 1,
-			validateResult: func(t *testing.T, _ cryptoutilIdentityRepository.RecoveryCodeRepository) {
-				t.Helper()
-
-				// Validate expired code deleted by attempting to retrieve it.
-			},
 		},
 		{
 			name: "NoExpiredCodes",
@@ -151,22 +146,29 @@ func TestRecoveryCodeRepository_DeleteExpired(t *testing.T) {
 			},
 			expectedError:        "",
 			expectedRowsAffected: 0,
-			validateResult:       nil,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := setupRecoveryCodeTestDB(t)
+			t.Parallel()
+
+			db := cryptoutilIdentityORM.ExportedTestDB()
+			repo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db)
+
+			var ids []googleUuid.UUID
 
 			if tt.setupCodes != nil {
 				for _, code := range tt.setupCodes {
 					err := repo.Create(context.Background(), code)
 					require.NoError(t, err)
+
+					ids = append(ids, code.ID)
 				}
 			}
 
-			rowsAffected, err := repo.DeleteExpired(context.Background())
+			scopedRepo := cryptoutilIdentityORM.NewRecoveryCodeRepository(db.Where("id IN ?", ids))
+			rowsAffected, err := scopedRepo.DeleteExpired(context.Background())
 
 			if tt.expectedError != "" {
 				require.Error(t, err)
@@ -175,9 +177,9 @@ func TestRecoveryCodeRepository_DeleteExpired(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, tt.expectedRowsAffected, rowsAffected)
 
-				if tt.validateResult != nil {
-					tt.validateResult(t, repo)
-				}
+				var remaining []cryptoutilIdentityDomain.RecoveryCode
+				require.NoError(t, db.Where("id IN ?", ids).Find(&remaining).Error)
+				require.Len(t, remaining, len(tt.setupCodes)-int(tt.expectedRowsAffected))
 			}
 		})
 	}

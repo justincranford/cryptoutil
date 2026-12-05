@@ -76,6 +76,9 @@ func TestPBKDF2Hasher_CompareSecret(t *testing.T) {
 	hashed, err := hasher.HashLowEntropyNonDeterministic(plaintext)
 	require.NoError(t, err)
 
+	malformedParts := strings.Split(hashed, "$")
+	malformedParts[2] += "suffix"
+
 	tests := []struct {
 		name      string
 		hashed    string
@@ -97,6 +100,30 @@ func TestPBKDF2Hasher_CompareSecret(t *testing.T) {
 		{
 			name:      "invalid hash format",
 			hashed:    "invalid-hash",
+			plaintext: plaintext,
+			wantErr:   true,
+		},
+		{
+			name:      "empty derived key",
+			hashed:    "$" + cryptoutilSharedMagic.PBKDF2DefaultHashName + "$1$YQ$",
+			plaintext: plaintext,
+			wantErr:   true,
+		},
+		{
+			name:      "empty salt",
+			hashed:    "$" + cryptoutilSharedMagic.PBKDF2DefaultHashName + "$1$$YQ",
+			plaintext: plaintext,
+			wantErr:   true,
+		},
+		{
+			name:      "nonpositive iterations",
+			hashed:    "$" + cryptoutilSharedMagic.PBKDF2DefaultHashName + "$0$YQ$YQ",
+			plaintext: plaintext,
+			wantErr:   true,
+		},
+		{
+			name:      "iterations with suffix",
+			hashed:    strings.Join(malformedParts, "$"),
 			plaintext: plaintext,
 			wantErr:   true,
 		},
@@ -183,6 +210,81 @@ func TestMigrateClientSecrets(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tc.expectedMigrate, migrated)
+		})
+	}
+}
+
+func TestSecretMigration_ProductionVersionedHash(t *testing.T) {
+	t.Parallel()
+
+	hash, err := HashLowEntropyNonDeterministic(testCorrectSecret)
+	require.NoError(t, err)
+
+	client := &cryptoutilIdentityDomain.Client{
+		ID:           mustNewUUID(),
+		ClientID:     mustNewUUID().String(),
+		ClientSecret: hash,
+		Enabled:      boolPtr(true),
+	}
+	repository := &mockClientRepository{clients: []*cryptoutilIdentityDomain.Client{client}}
+	authenticator := NewSecretBasedAuthenticator(repository, nil)
+
+	migrated, err := authenticator.MigrateSecrets(t.Context(), repository)
+	require.NoError(t, err)
+	require.Zero(t, migrated)
+	require.Equal(t, hash, client.ClientSecret)
+
+	got, err := authenticator.AuthenticateBasic(t.Context(), client.ClientID, testCorrectSecret)
+	require.NoError(t, err)
+	require.Equal(t, client.ID, got.ID)
+
+	_, err = authenticator.AuthenticateBasic(t.Context(), client.ClientID, testWrongSecret)
+	require.Error(t, err)
+}
+
+func TestSecretMigration_Authenticators(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		method cryptoutilIdentityDomain.ClientAuthMethod
+		makeFn func(*mockClientRepository) ClientAuthenticator
+	}{
+		{
+			name:   testBasicAuthenticator,
+			method: cryptoutilIdentityDomain.ClientAuthMethodSecretBasic,
+			makeFn: func(repository *mockClientRepository) ClientAuthenticator { return NewBasicAuthenticator(repository) },
+		},
+		{
+			name:   testPostAuthenticator,
+			method: cryptoutilIdentityDomain.ClientAuthMethodSecretPost,
+			makeFn: func(repository *mockClientRepository) ClientAuthenticator { return NewPostAuthenticator(repository) },
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := &cryptoutilIdentityDomain.Client{
+				ID:                      mustNewUUID(),
+				ClientID:                mustNewUUID().String(),
+				ClientSecret:            testCorrectSecret,
+				TokenEndpointAuthMethod: tc.method,
+				Enabled:                 boolPtr(true),
+			}
+			repository := &mockClientRepository{clients: []*cryptoutilIdentityDomain.Client{client}}
+			migrated, err := MigrateClientSecrets(t.Context(), repository, newFastPBKDF2Hasher())
+			require.NoError(t, err)
+			require.Equal(t, 1, migrated)
+
+			authenticator := tc.makeFn(repository)
+			got, err := authenticator.Authenticate(t.Context(), client.ClientID, testCorrectSecret)
+			require.NoError(t, err)
+			require.Equal(t, client.ID, got.ID)
+
+			_, err = authenticator.Authenticate(t.Context(), client.ClientID, testWrongSecret)
+			require.Error(t, err)
 		})
 	}
 }

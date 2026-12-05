@@ -40,9 +40,10 @@ func TestNullableUUID_SQLiteIntegration(t *testing.T) {
 
 	// Create client WITH ClientProfileID.
 	profileID := googleUuid.Must(googleUuid.NewV7())
+	secondClientID := googleUuid.Must(googleUuid.NewV7())
 	testClient2 := &cryptoutilIdentityDomain.Client{
-		ID:                      googleUuid.Must(googleUuid.NewV7()),
-		ClientID:                "test-client-2",
+		ID:                      secondClientID,
+		ClientID:                secondClientID.String(),
 		ClientType:              testConfidential,
 		Name:                    "Test Client 2",
 		TokenEndpointAuthMethod: cryptoutilSharedMagic.ClientAuthMethodSecretPost,

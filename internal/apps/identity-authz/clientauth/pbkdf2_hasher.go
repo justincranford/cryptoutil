@@ -10,10 +10,13 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"golang.org/x/crypto/pbkdf2"
 
+	cryptoutilSharedCryptoDigests "cryptoutil/internal/shared/crypto/digests"
+	cryptoutilSharedCryptoPbkdf2 "cryptoutil/internal/shared/crypto/pbkdf2"
 	cryptoutilSharedMagic "cryptoutil/internal/shared/magic"
 )
 
@@ -58,15 +61,32 @@ func (h *PBKDF2Hasher) HashLowEntropyNonDeterministic(plaintext string) (string,
 
 // CompareSecret compares a hashed secret with a plaintext secret using constant-time comparison.
 func (h *PBKDF2Hasher) CompareSecret(hashed, plaintext string) error {
+	if strings.HasPrefix(hashed, "{") {
+		match, err := cryptoutilSharedCryptoDigests.VerifySecret(hashed, plaintext)
+		if err != nil {
+			return fmt.Errorf("invalid versioned hash: %w", err)
+		}
+
+		if !match {
+			return fmt.Errorf("client secret mismatch")
+		}
+
+		return nil
+	}
+
 	// Parse stored hash format: $pbkdf2-sha256$iterations$salt$hash.
 	parts := strings.Split(hashed, "$")
-	if len(parts) != cryptoutilSharedMagic.DefaultSidecarHealthCheckMaxRetries || parts[0] != "" || parts[1] != cryptoutilSharedMagic.PBKDF2DefaultHashName {
+	if len(parts) != cryptoutilSharedCryptoPbkdf2.PHCFormatParts || parts[0] != "" || parts[1] != cryptoutilSharedMagic.PBKDF2DefaultHashName {
 		return fmt.Errorf("invalid hash format")
 	}
 
-	var iterations int
-	if _, err := fmt.Sscanf(parts[2], "%d", &iterations); err != nil {
+	iterations, err := strconv.Atoi(parts[2])
+	if err != nil {
 		return fmt.Errorf("invalid iterations: %w", err)
+	}
+
+	if iterations <= 0 {
+		return fmt.Errorf("invalid iterations: must be positive")
 	}
 
 	salt, err := base64.RawStdEncoding.DecodeString(parts[3])
@@ -77,6 +97,10 @@ func (h *PBKDF2Hasher) CompareSecret(hashed, plaintext string) error {
 	storedHash, err := base64.RawStdEncoding.DecodeString(parts[4])
 	if err != nil {
 		return fmt.Errorf("invalid hash encoding: %w", err)
+	}
+
+	if len(salt) == 0 || len(storedHash) == 0 {
+		return fmt.Errorf("salt and derived key must not be empty")
 	}
 
 	// Derive key from plaintext using stored salt and iterations.

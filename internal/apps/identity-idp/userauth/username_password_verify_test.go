@@ -15,7 +15,50 @@ import (
 
 	cryptoutilIdentityIdpUserauth "cryptoutil/internal/apps/identity-idp/userauth"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
+	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
+	cryptoutilSharedCryptoPassword "cryptoutil/internal/shared/crypto/password"
 )
+
+func TestUsernamePasswordAuthenticator_ProductionPasswordRoundTrip(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		hash func(string) (string, error)
+	}{
+		{name: "legacy unversioned", hash: cryptoutilSharedCryptoPassword.HashPassword},
+		{name: "versioned", hash: cryptoutilSharedCryptoHash.HashLowEntropyNonDeterministic},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := context.Background()
+			credentialStore := newMockPasswordCredentialStore()
+			challengeStore := cryptoutilIdentityIdpUserauth.NewInMemoryChallengeStore()
+			userStore := newMockUserStore()
+			userID, err := googleUuid.NewV7()
+			require.NoError(t, err)
+
+			userStore.AddUser(&cryptoutilIdentityDomain.User{ID: userID, Enabled: true})
+			authenticator := cryptoutilIdentityIdpUserauth.NewUsernamePasswordAuthenticator(credentialStore, challengeStore, userStore, nil, false)
+			oldHash, err := tc.hash(testOldPassword)
+			require.NoError(t, err)
+			require.NoError(t, credentialStore.StoreCredential(ctx, userID.String(), []byte(oldHash)))
+			require.NoError(t, authenticator.UpdatePassword(ctx, userID.String(), testOldPassword, testNewPassword))
+
+			challenge, err := authenticator.InitiateAuth(ctx, userID.String())
+			require.NoError(t, err)
+			_, err = authenticator.VerifyAuth(ctx, challenge.ID, testOldPassword)
+			require.ErrorContains(t, err, "invalid password")
+
+			user, err := authenticator.VerifyAuth(ctx, challenge.ID, testNewPassword)
+			require.NoError(t, err)
+			require.Equal(t, userID, user.ID)
+		})
+	}
+}
 
 func TestUsernamePasswordAuthenticator_VerifyAuth(t *testing.T) {
 	t.Parallel()

@@ -34,7 +34,7 @@ func TestAuthorizationRequestRepository_Create(t *testing.T) {
 		Nonce:               "random-nonce",
 		CodeChallenge:       "challenge-hash",
 		CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-		Code:                "auth-code-12345",
+		Code:                googleUuid.Must(googleUuid.NewV7()).String(),
 		CreatedAt:           time.Now().UTC(),
 		ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute),
 		ConsentGranted:      false,
@@ -71,12 +71,14 @@ func TestAuthorizationRequestRepository_GetByCode(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		setup   func() string
+		setup   func(*testing.T) string
 		wantErr error
 	}{
 		{
 			name: "authorization_request_found",
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				request := &cryptoutilIdentityDomain.AuthorizationRequest{
 					ID:                  googleUuid.Must(googleUuid.NewV7()),
 					ClientID:            "client-123",
@@ -84,7 +86,7 @@ func TestAuthorizationRequestRepository_GetByCode(t *testing.T) {
 					ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 					CodeChallenge:       testChallenge,
 					CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-					Code:                "test-code-123",
+					Code:                googleUuid.Must(googleUuid.NewV7()).String(),
 					CreatedAt:           time.Now().UTC(),
 					ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute),
 				}
@@ -97,7 +99,9 @@ func TestAuthorizationRequestRepository_GetByCode(t *testing.T) {
 		},
 		{
 			name: "authorization_request_not_found",
-			setup: func() string {
+			setup: func(t *testing.T) string {
+				t.Helper()
+
 				return "nonexistent-code"
 			},
 			wantErr: cryptoutilIdentityAppErr.ErrAuthorizationRequestNotFound,
@@ -108,7 +112,7 @@ func TestAuthorizationRequestRepository_GetByCode(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			code := tc.setup()
+			code := tc.setup(t)
 			_, err := repo.GetByCode(context.Background(), code)
 
 			if tc.wantErr != nil {
@@ -133,7 +137,7 @@ func TestAuthorizationRequestRepository_Update(t *testing.T) {
 		ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 		CodeChallenge:       testChallenge,
 		CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-		Code:                "update-code",
+		Code:                googleUuid.Must(googleUuid.NewV7()).String(),
 		CreatedAt:           time.Now().UTC(),
 		ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute),
 		ConsentGranted:      false,
@@ -165,7 +169,7 @@ func TestAuthorizationRequestRepository_Delete(t *testing.T) {
 		ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 		CodeChallenge:       testChallenge,
 		CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-		Code:                "delete-code",
+		Code:                googleUuid.Must(googleUuid.NewV7()).String(),
 		CreatedAt:           time.Now().UTC(),
 		ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute),
 	}
@@ -185,8 +189,10 @@ func TestAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 	testDB := setupTestDB(t)
 	repo := NewAuthorizationRequestRepository(testDB.db)
 
-	// Create expired requests.
-	for i := 0; i < test3; i++ {
+	expiredIDs := make([]googleUuid.UUID, 0, test3)
+	validIDs := make([]googleUuid.UUID, 0, 2)
+
+	for range test3 {
 		expiredRequest := &cryptoutilIdentityDomain.AuthorizationRequest{
 			ID:                  googleUuid.Must(googleUuid.NewV7()),
 			ClientID:            "client-expired",
@@ -194,16 +200,17 @@ func TestAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 			ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 			CodeChallenge:       testChallenge,
 			CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-			Code:                "expired-code-" + string(rune('a'+i)),
+			Code:                googleUuid.Must(googleUuid.NewV7()).String(),
 			CreatedAt:           time.Now().UTC().Add(-cryptoutilSharedMagic.MaxErrorDisplay * time.Minute),
 			ExpiresAt:           time.Now().UTC().Add(-cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute), // Expired.
 		}
 		err := repo.Create(context.Background(), expiredRequest)
 		require.NoError(t, err)
+
+		expiredIDs = append(expiredIDs, expiredRequest.ID)
 	}
 
-	// Create valid (not expired) requests.
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		validRequest := &cryptoutilIdentityDomain.AuthorizationRequest{
 			ID:                  googleUuid.Must(googleUuid.NewV7()),
 			ClientID:            "client-valid",
@@ -211,15 +218,30 @@ func TestAuthorizationRequestRepository_DeleteExpired(t *testing.T) {
 			ResponseType:        cryptoutilSharedMagic.ResponseTypeCode,
 			CodeChallenge:       testChallenge,
 			CodeChallengeMethod: cryptoutilSharedMagic.PKCEMethodS256,
-			Code:                "valid-code-" + string(rune('a'+i)),
+			Code:                googleUuid.Must(googleUuid.NewV7()).String(),
 			CreatedAt:           time.Now().UTC(),
 			ExpiresAt:           time.Now().UTC().Add(cryptoutilSharedMagic.JoseJADefaultMaxMaterials * time.Minute), // Not expired.
 		}
 		err := repo.Create(context.Background(), validRequest)
 		require.NoError(t, err)
+
+		validIDs = append(validIDs, validRequest.ID)
 	}
 
-	deletedCount, err := repo.DeleteExpired(context.Background())
+	ownedIDs := append(expiredIDs, validIDs...)
+	scopedRepo := NewAuthorizationRequestRepository(testDB.db.Where("id IN ?", ownedIDs))
+
+	deletedCount, err := scopedRepo.DeleteExpired(context.Background())
 	require.NoError(t, err)
 	require.Equal(t, int64(test3), deletedCount)
+
+	for _, id := range expiredIDs {
+		_, err := repo.GetByID(context.Background(), id)
+		require.ErrorIs(t, err, cryptoutilIdentityAppErr.ErrAuthorizationRequestNotFound)
+	}
+
+	for _, id := range validIDs {
+		_, err := repo.GetByID(context.Background(), id)
+		require.NoError(t, err)
+	}
 }

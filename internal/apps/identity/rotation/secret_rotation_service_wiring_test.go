@@ -23,7 +23,7 @@ func TestNewSecretRotationService_ProductionHashingWiring(t *testing.T) {
 	)
 	require.Equal(
 		t,
-		reflect.ValueOf(cryptoutilSharedCryptoDigests.VerifySecret).Pointer(),
+		reflect.ValueOf(cryptoutilSharedCryptoDigests.VerifyClientSecret).Pointer(),
 		reflect.ValueOf(service.verifySecretFn).Pointer(),
 	)
 }

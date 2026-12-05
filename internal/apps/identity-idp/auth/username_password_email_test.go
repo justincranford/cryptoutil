@@ -16,7 +16,70 @@ import (
 	cryptoutilIdentityClientAuth "cryptoutil/internal/apps/identity-authz/clientauth"
 	cryptoutilIdentityAuth "cryptoutil/internal/apps/identity-idp/auth"
 	cryptoutilIdentityDomain "cryptoutil/internal/apps/identity/domain"
+	cryptoutilSharedCryptoHash "cryptoutil/internal/shared/crypto/hash"
+	cryptoutilSharedCryptoPbkdf2 "cryptoutil/internal/shared/crypto/pbkdf2"
 )
+
+func TestPasswordProfiles_StoredHashCompatibility(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		hash func(string) (string, error)
+	}{
+		{name: "versioned SHA-256", hash: cryptoutilSharedCryptoHash.HashSecretPBKDF2},
+		{name: "legacy SHA3-256", hash: cryptoutilSharedCryptoPbkdf2.HashPassword},
+		{name: "legacy SHA-256", hash: cryptoutilIdentityClientAuth.NewPBKDF2Hasher().HashLowEntropyNonDeterministic},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			hash, err := test.hash(testPassword)
+			require.NoError(t, err)
+
+			id, err := googleUuid.NewV7()
+			require.NoError(t, err)
+
+			repo := newMockUserRepo()
+			user := &cryptoutilIdentityDomain.User{
+				ID:                id,
+				Sub:               id.String(),
+				PreferredUsername: id.String(),
+				Email:             id.String() + "@example.test",
+				PasswordHash:      hash,
+				Enabled:           true,
+			}
+			repo.AddUser(user)
+
+			profiles := []struct {
+				name         string
+				authenticate func(context.Context, map[string]string) (*cryptoutilIdentityDomain.User, error)
+				identity     string
+				value        string
+			}{
+				{name: "username", authenticate: cryptoutilIdentityAuth.NewUsernamePasswordProfile(repo).Authenticate, identity: testUsername, value: user.PreferredUsername},
+				{name: "email profile", authenticate: cryptoutilIdentityAuth.NewEmailPasswordProfile(repo).Authenticate, identity: cryptoutilSharedMagic.ClaimEmail, value: user.Email},
+			}
+
+			for _, profile := range profiles {
+				t.Run(profile.name, func(t *testing.T) {
+					t.Parallel()
+
+					credentials := map[string]string{profile.identity: profile.value, testPasswordValue5E884898: testPassword}
+					got, authErr := profile.authenticate(context.Background(), credentials)
+					require.NoError(t, authErr)
+					require.Equal(t, user.ID, got.ID)
+
+					credentials[testPasswordValue5E884898] = "incorrect"
+					_, authErr = profile.authenticate(context.Background(), credentials)
+					require.Error(t, authErr)
+				})
+			}
+		})
+	}
+}
 
 func TestEmailPasswordProfile_NewProfile(t *testing.T) {
 	t.Parallel()

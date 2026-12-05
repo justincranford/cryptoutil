@@ -5,6 +5,7 @@
 package crypto
 
 import (
+	"crypto/subtle"
 	json "encoding/json"
 	"fmt"
 	"log"
@@ -239,12 +240,12 @@ func Test_HappyPath_NonJWKGenService_JWE_JWK_EncryptDecryptBytes(t *testing.T) {
 		t.Run(fmt.Sprintf("%s %s", testCase.enc, testCase.alg), func(t *testing.T) {
 			t.Parallel()
 
-			actualKeyKid, nonPublicJWEJWK, publicJWEJWK, clearNonPublicJWEJWKBytes, clearPublicJWEJWKBytes, err := GenerateJWEJWKForEncAndAlg(testCase.enc, testCase.alg)
+			skipExpensiveRSAAlgorithm(t, testCase.alg.String())
+			actualKeyKid, nonPublicJWEJWK, publicJWEJWK, clearNonPublicJWEJWKBytes, _, err := GenerateJWEJWKForEncAndAlg(testCase.enc, testCase.alg)
 			require.NoError(t, err)
 			require.NotNil(t, nonPublicJWEJWK)
 			require.NotEmpty(t, clearNonPublicJWEJWKBytes)
 			require.NotEmpty(t, actualKeyKid)
-			log.Printf("Generated:\n%s\n%s", clearNonPublicJWEJWKBytes, clearPublicJWEJWKBytes)
 
 			var encryptJWK joseJwk.Key
 
@@ -327,13 +328,12 @@ func Test_HappyPath_NonJWKGenService_JWE_JWK_EncryptDecryptKey(t *testing.T) {
 		t.Run(fmt.Sprintf("%s %s", testCase.enc, testCase.alg), func(t *testing.T) {
 			t.Parallel()
 
-			_, nonPublicJWKKek, publicJWEJWKKek, clearNonPublicKekJWKBytes, _, err := GenerateJWEJWKForEncAndAlg(testCase.enc, testCase.alg)
+			skipExpensiveRSAAlgorithm(t, testCase.alg.String())
+			_, nonPublicJWKKek, publicJWEJWKKek, _, _, err := GenerateJWEJWKForEncAndAlg(testCase.enc, testCase.alg)
 			require.NoError(t, err)
-			log.Printf("KEK: %s", string(clearNonPublicKekJWKBytes))
 
 			_, nonPublicJWK, _, clearNonPublicJWEJWKBytes, _, err := GenerateJWEJWKForEncAndAlg(testCase.enc, testCase.alg)
 			require.NoError(t, err)
-			log.Printf("Original Key: %s", string(clearNonPublicJWEJWKBytes))
 
 			var encryptJWKKek joseJwk.Key
 			if publicJWEJWKKek == nil {
@@ -353,8 +353,8 @@ func Test_HappyPath_NonJWKGenService_JWE_JWK_EncryptDecryptKey(t *testing.T) {
 
 			decryptedEncodedKey, err := json.Marshal(decryptedNonPublicJWK)
 			require.NoError(t, err)
-			log.Printf("Decrypted Key: %s", string(decryptedEncodedKey))
 
+			require.Equal(t, 1, subtle.ConstantTimeCompare(clearNonPublicJWEJWKBytes, decryptedEncodedKey), "decrypted key does not match original")
 			require.ElementsMatch(t, nonPublicJWK.Keys(), decryptedNonPublicJWK.Keys())
 		})
 	}

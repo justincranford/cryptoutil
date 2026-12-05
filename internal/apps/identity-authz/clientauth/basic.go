@@ -26,7 +26,7 @@ type BasicAuthenticator struct {
 func NewBasicAuthenticator(clientRepo cryptoutilIdentityRepository.ClientRepository) *BasicAuthenticator {
 	return &BasicAuthenticator{
 		clientRepo:     clientRepo,
-		verifySecretFn: cryptoutilSharedCryptoDigests.VerifySecret,
+		verifySecretFn: cryptoutilSharedCryptoDigests.VerifyClientSecret,
 	}
 }
 
@@ -51,9 +51,7 @@ func (b *BasicAuthenticator) Authenticate(ctx context.Context, clientID, credent
 		return nil, cryptoutilIdentityAppErr.ErrClientNotFound
 	}
 
-	// Validate client secret using PBKDF2-HMAC-SHA256 hash comparison.
-	// Use cryptoutilCrypto.VerifySecret (format: pbkdf2$iter$salt$hash) instead of
-	// clientauth.CompareSecret (format: salt:hash).
+	// Validate versioned and legacy client-secret hashes.
 	match, err := b.verifySecretFn(client.ClientSecret, clientSecret)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compare client secret: %w", err)

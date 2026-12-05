@@ -291,7 +291,7 @@ func TestTOTPModels_GenerateIDsWhenMissing(t *testing.T) {
 
 	backupCode := &BackupCode{
 		UserID:    userID,
-		CodeHash:  "stored-hash",
+		CodeHash:  googleUuid.Must(googleUuid.NewV7()).String(),
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
