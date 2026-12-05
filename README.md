@@ -192,7 +192,7 @@ Grafana-OTEL-LGTM (Prometheus) → OpenTelemetry Collector Contrib (HTTP:8888/me
 
 ### Prerequisites
 
-- Go 1.27.3+
+- Go 1.27.4+
 - Docker Desktop (required for integration tests using testcontainers)
 - Docker and Docker Compose (for PostgreSQL)
 

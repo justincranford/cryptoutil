@@ -84,7 +84,7 @@ jobs:
       uses: ./.github/actions/docker-images-pull
       with:
         images: |
-          golang:1.27.3
+          golang:1.27.4
           postgres:latest
           alpine:latest
           otel/opentelemetry-collector-contrib:latest

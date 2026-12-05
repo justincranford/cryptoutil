@@ -125,7 +125,7 @@ jobs:
         images: |
           postgres:latest
           alpine:latest
-          golang:1.27.3
+          golang:1.27.4
           otel/opentelemetry-collector-contrib:latest
           grafana/otel-lgtm:latest
 

@@ -434,7 +434,7 @@ See the [beast-mode agent](../.github/agents/beast-mode.agent.md) for the full a
 
 #### Go Best Practices
 
-- **Go Version**: 1.27.3+ (same everywhere: dev, CI/CD, Docker)
+- **Go Version**: 1.27.4+ (same everywhere: dev, CI/CD, Docker)
 - **CGO Ban**: CGO_ENABLED=0 (except race detector) for maximum portability
 - **Import Aliases**: `cryptoutil<Package>` for internal, `<vendor><Package>` for external
 - **Magic Values**: `internal/shared/magic/magic_*.go` for shared, package-specific for domain
@@ -2615,7 +2615,7 @@ Docker Desktop version upgrades (e.g., .55 → .62) may introduce Docker API ver
 
 ```dockerfile
 # Global ARGs
-ARG GO_VERSION=1.27.3
+ARG GO_VERSION=1.27.4
 ARG VCS_REF
 ARG BUILD_DATE
 
@@ -3955,7 +3955,7 @@ developers regardless of platform.
 Docker container:
 
 ```bash
-docker run --rm -v ${PWD}:/workspace golang:1.27.3 \
+docker run --rm -v ${PWD}:/workspace golang:1.27.4 \
   sh -c "cd /workspace && go test -race -count=2 ./..."
 ```
 
@@ -4031,8 +4031,8 @@ See [evidence-based instructions](../.github/instructions/06-01.evidence-based.i
 #### 11.1.1 Go Version Consistency
 
 - MANDATORY: Use same Go version everywhere (development, CI/CD, Docker, documentation)
-- Current Version: 1.27.3 (check go.mod)
-- Enforcement Locations: go.mod (go 1.27.3), .github/workflows/*.yml (GO_VERSION: '1.27.3'), Dockerfile (FROM golang:1.27.3-alpine), README.md (document Go 1.27.3+ requirement)
+- Current Version: 1.27.4 (check go.mod)
+- Enforcement Locations: go.mod (go 1.27.4), .github/workflows/*.yml (GO_VERSION: '1.27.4'), Dockerfile (FROM golang:1.27.4-alpine), README.md (document Go 1.27.4+ requirement)
 - Update Policy: Security patches (apply immediately), minor versions (update monthly), major versions (evaluate quarterly)
 
 #### 11.1.2 CGO Ban - CRITICAL
@@ -5420,7 +5420,7 @@ otlp-tls-ca-file:   /certs/{PS-ID}/otel-collector-contrib-https-client-issuing-c
 
 | Parameter | Default | Notes |
 |-----------|---------|-------|
-| `GO_VERSION` | `1.27.3` | Must match go.mod (always identical everywhere) |
+| `GO_VERSION` | `1.27.4` | Must match go.mod (always identical everywhere) |
 | `ALPINE_VERSION` | `latest` | With `# hadolint ignore=DL3007` |
 | `CGO_ENABLED` | `0` | CGO ban is MANDATORY |
 | `CONTAINER_UID` | `65532` | Well-known `nonroot` convention |

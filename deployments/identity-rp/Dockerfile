@@ -12,7 +12,7 @@ ARG APP_VERSION=UNSET
 ARG VCS_REF=UNSET
 ARG BUILD_DATE=UNSET
 #############################################################################################
-ARG GO_VERSION=1.27.3
+ARG GO_VERSION=1.27.4
 # hadolint ignore=DL3007
 ARG ALPINE_VERSION=latest
 # Design intent is to NEVER set CGO_ENABLED=1

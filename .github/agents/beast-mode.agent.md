@@ -106,7 +106,7 @@ Before any Git mutation, follow the End-of-Turn Protocol below. Verify the assig
 **Before starting work:**
 
 1. **Build Health**: `go build ./...` AND `go build -tags e2e,integration ./...`
-2. **Go Version**: `go version` (1.27.3+)
+2. **Go Version**: `go version` (1.27.4+)
 3. **Docker**: `docker ps` (if needed)
 
 **If fails**: Treat as a blocker and fix it immediately; do NOT stop and do NOT defer

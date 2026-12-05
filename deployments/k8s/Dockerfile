@@ -1,7 +1,7 @@
 # Current-source local Kubernetes suite image. Build the repository with
 # --platform=linux/amd64 and its adjacent source-only Docker ignore file.
-# The base is the inspected golang:1.27.3 linux/amd64 digest, not an invented pin.
-FROM golang:1.27.3@sha256:2920bb124f1a2e12a1d39f0cab756ae0068441ee1da7655dec7f5e374944095b AS builder
+# The base is the inspected golang:1.27.4 linux/amd64 digest, not an invented pin.
+FROM golang:1.27.4@sha256:e65b9442d27a8cbb2fde9128832d75154664528d8ab6b5b6e951800d613cc12a AS builder
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

@@ -118,6 +118,19 @@ jobs:
           go-mod-verify: true
           go-mod-tidy: true
 
+      - name: Install locked Helm
+        shell: bash
+        run: |
+          set -euo pipefail
+          lock=api/cryptosuite-registry/k8s/k8s-toolchain.lock.json
+          version=$(jq -er '.kubernetes.helm.version | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$lock")
+          digest=$(jq -er '.kubernetes.helm.linuxAmd64TarGzSha256 | select(test("^[a-f0-9]{64}$"))' "$lock")
+          archive="$RUNNER_TEMP/helm.tar.gz"
+          curl --fail --silent --show-error --location "https://get.helm.sh/helm-${version}-linux-amd64.tar.gz" --output "$archive"
+          echo "$digest  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" linux-amd64/helm
+          echo "$RUNNER_TEMP/linux-amd64" >> "$GITHUB_PATH"
+
       - name: Run race condition detection tests
         working-directory: .
         run: |
