@@ -6,7 +6,8 @@
 
 // Package test_orch_e2e_test provides E2E tests for OTel Collector TLS connectivity.
 // These tests reuse a complete running PS-ID stack or initialize one only when no containers or
-// certificate volumes exist. The test override exposes OTel OTLP ports to the host; tests verify:
+// certificate volumes exist. CRYPTOUTIL_TLS_E2E_TIER=product reuses the SM product stack.
+// The test override exposes OTel OTLP ports to the host; tests verify:
 //  1. OTel server TLS: server cert is Cat 2 (public-https-server-entity-otel-collector-contrib)
 //  2. App→OTel mTLS: Cat 9 app client cert accepted; no-cert connection rejected
 package test_orch_e2e_test
@@ -37,7 +38,12 @@ var (
 	composeManager *cryptoutilTestOrchE2E.ComposeManager
 )
 
-const tlsE2EPSIDEnvVarName = "CRYPTOUTIL_TLS_E2E_PSID"
+const (
+	tlsE2EPSIDEnvVarName = "CRYPTOUTIL_TLS_E2E_PSID"
+	tlsE2ETierEnvVarName = "CRYPTOUTIL_TLS_E2E_TIER"
+	tlsE2EServiceTier    = "service"
+	tlsE2EProductTier    = "product"
+)
 
 func resolveTLSPSID() string {
 	psid := strings.TrimSpace(os.Getenv(tlsE2EPSIDEnvVarName))
@@ -60,6 +66,12 @@ func TestMain(m *testing.M) {
 			err,
 		)
 
+		os.Exit(1)
+	}
+
+	spec, err = configureTLSStack(spec, strings.TrimSpace(os.Getenv(tlsE2ETierEnvVarName)))
+	if err != nil {
+		fmt.Printf("ERROR: invalid TLS E2E stack configuration: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -147,6 +159,77 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+func configureTLSStack(spec cryptoutilTestOrchE2E.TLSPSIDSpec, tier string) (cryptoutilTestOrchE2E.TLSPSIDSpec, error) {
+	switch tier {
+	case "", tlsE2EServiceTier:
+	case tlsE2EProductTier:
+		if spec.PSID != cryptoutilSharedMagic.OTLPServiceSMKMS {
+			return spec, fmt.Errorf("product-tier TLS E2E is only supported for %q, not %q", cryptoutilSharedMagic.OTLPServiceSMKMS, spec.PSID)
+		}
+
+		deploymentsDir := filepath.Dir(filepath.Dir(spec.ComposeFile))
+		spec.ComposeFile = filepath.Join(deploymentsDir, "sm", cryptoutilSharedMagic.COMPOSE_YML)
+
+		spec.AppVariants = append([]cryptoutilTestOrchE2E.TLSAppVariantSpec(nil), spec.AppVariants...)
+		for i := range spec.AppVariants {
+			spec.AppVariants[i].PublicPort += int(cryptoutilSharedMagic.ServiceToProductPortOffset)
+		}
+	default:
+		return spec, fmt.Errorf("unsupported %s value %q; expected service or product", tlsE2ETierEnvVarName, tier)
+	}
+
+	return spec, nil
+}
+
+func TestConfigureTLSStack(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		psid        string
+		tier        string
+		wantProduct bool
+		wantErr     string
+	}{
+		{name: "default service", psid: cryptoutilSharedMagic.OTLPServiceSMKMS},
+		{name: "explicit service", psid: cryptoutilSharedMagic.OTLPServiceSMKMS, tier: tlsE2EServiceTier},
+		{name: "SM product", psid: cryptoutilSharedMagic.OTLPServiceSMKMS, tier: tlsE2EProductTier, wantProduct: true},
+		{name: "unsupported product", psid: cryptoutilSharedMagic.OTLPServiceIdentityIDP, tier: tlsE2EProductTier, wantErr: "only supported"},
+		{name: "unsupported tier", psid: cryptoutilSharedMagic.OTLPServiceSMKMS, tier: "suite", wantErr: "unsupported"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			original, err := cryptoutilTestOrchE2E.NewTLSPSIDSpec(tc.psid)
+			require.NoError(t, err)
+
+			configured, err := configureTLSStack(original, tc.tier)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.Equal(t, original.ComposeOverrideFile, configured.ComposeOverrideFile)
+			require.Len(t, configured.AppVariants, len(original.AppVariants))
+
+			if tc.wantProduct {
+				require.Equal(t, filepath.Join(filepath.Dir(filepath.Dir(original.ComposeFile)), "sm", cryptoutilSharedMagic.COMPOSE_YML), configured.ComposeFile)
+
+				for i, variant := range configured.AppVariants {
+					require.Equal(t, original.AppVariants[i].PublicPort+int(cryptoutilSharedMagic.ServiceToProductPortOffset), variant.PublicPort)
+				}
+			} else {
+				require.Equal(t, original.ComposeFile, configured.ComposeFile)
+				require.Equal(t, original.AppVariants, configured.AppVariants)
+			}
+		})
+	}
+}
+
 func runningInCIEnvironment() bool {
 	ciValue := strings.TrimSpace(os.Getenv("CI"))
 
@@ -227,7 +310,7 @@ func materializeRuntimeTLSCredentials(
 	}
 
 	copyFromCertVolume := func(hostPath string) (string, error) {
-		certRoot := filepath.Join(filepath.Dir(spec.ComposeFile), "certs", spec.PSID)
+		certRoot := filepath.Join(projectRoot, "deployments", spec.PSID, "certs", spec.PSID)
 
 		relativePath, relErr := filepath.Rel(certRoot, hostPath)
 		if relErr != nil {

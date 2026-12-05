@@ -159,6 +159,24 @@ jobs:
         wait_for_public_ready sm-kms-app-postgresql-1 postgres-serviceuser-db
         wait_for_public_ready sm-kms-app-postgresql-2 postgres-serviceuser-db
 
+    - name: Run product telemetry E2E tests
+      env:
+        CRYPTOUTIL_TLS_E2E_TIER: product
+      run: |
+        set -euo pipefail
+
+        # Recreate only the already-running Collector in the existing SM project.
+        # --no-deps avoids starting a second stack or rerunning certificate initialization.
+        docker compose \
+          --project-directory ./deployments/sm \
+          --file ./deployments/sm/compose.yml \
+          --file ./deployments/sm-kms/compose-test-otel-expose.yml \
+          up --detach --no-deps --force-recreate opentelemetry-collector-contrib
+
+        go test -tags=e2e -count=1 -shuffle=on -timeout=30m \
+          -run '^(TestOtelHealthTLSRejection|TestOtelCollectorOutagePreservesAppLiveness|TestOtelServerTLS_GRPC|TestOtelServerTLS_HTTP|TestOtelMTLS_Rejection|TestOTelApplicationStartupLogDeliveredToLoki)$' \
+          ./internal/apps-framework/service/test_orch_e2e
+
     - name: Run E2E tests
       run: |
         echo "🧪 Running end-to-end tests..."
