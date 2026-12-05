@@ -199,6 +199,68 @@ func TestShardManager_GetDB_SchemaLevel_EnsureSchemaError(t *testing.T) {
 	require.Contains(t, err.Error(), "failed to create schema")
 }
 
+func TestShardManager_GetDB_SchemaLevel_CachesSession(t *testing.T) {
+	t.Parallel()
+
+	db := setupTestDB(t)
+	cfg := &ShardConfig{
+		Strategy:        StrategySchemaLevel,
+		SchemaPrefix:    cryptoutilSharedMagic.SCHEMA_PREFIX_TENANT,
+		DefaultSchema:   cryptoutilSharedMagic.SubjectTypePublic,
+		EnableMigration: true,
+	}
+	manager := NewShardManager(db, cfg)
+	tenantID := googleUuid.Must(googleUuid.NewV7())
+	schemaName := cfg.SchemaPrefix + tenantID.String()
+	ctx := WithTenantContext(context.Background(), &TenantContext{TenantID: tenantID})
+
+	var queries []string
+
+	manager.execFn = func(_ *gorm.DB, query string) error {
+		queries = append(queries, query)
+
+		return nil
+	}
+
+	firstDB, err := manager.GetDB(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, firstDB)
+
+	secondDB, err := manager.GetDB(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, secondDB)
+
+	require.Equal(t, []string{
+		fmt.Sprintf(`CREATE SCHEMA IF NOT EXISTS "%s"`, schemaName),
+		fmt.Sprintf(`SET search_path TO "%s"`, schemaName),
+	}, queries)
+}
+
+func TestShardManager_DropTenantSchema(t *testing.T) {
+	t.Parallel()
+
+	db := setupTestDB(t)
+	cfg := DefaultShardConfig()
+	manager := NewShardManager(db, cfg)
+	tenantID := googleUuid.Must(googleUuid.NewV7())
+	schemaName := manager.GetTenantSchemaName(tenantID)
+	manager.schemaCache.Store(schemaName, db.Session(&gorm.Session{NewDB: true}))
+
+	var query string
+
+	manager.execFn = func(_ *gorm.DB, gotQuery string) error {
+		query = gotQuery
+
+		return nil
+	}
+
+	require.NoError(t, manager.DropTenantSchema(tenantID))
+
+	_, cached := manager.schemaCache.Load(schemaName)
+	require.False(t, cached)
+	require.Equal(t, fmt.Sprintf(`DROP SCHEMA IF EXISTS "%s" CASCADE`, schemaName), query)
+}
+
 func TestShardStrategyString(t *testing.T) {
 	t.Parallel()
 

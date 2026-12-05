@@ -68,6 +68,7 @@ func DefaultShardConfig() *ShardConfig {
 type ShardManager struct {
 	config *ShardConfig
 	baseDB *gorm.DB
+	execFn func(*gorm.DB, string) error
 
 	// schemaCache caches GORM sessions per tenant schema.
 	schemaCache sync.Map
@@ -82,6 +83,9 @@ func NewShardManager(baseDB *gorm.DB, config *ShardConfig) *ShardManager {
 	return &ShardManager{
 		config: config,
 		baseDB: baseDB,
+		execFn: func(db *gorm.DB, query string) error {
+			return db.Exec(query).Error
+		},
 	}
 }
 
@@ -137,7 +141,7 @@ func (sm *ShardManager) getSchemaLevelDB(ctx context.Context, tc *TenantContext)
 
 	// Create a session with the schema search_path.
 	db := sm.baseDB.Session(&gorm.Session{NewDB: true})
-	if err := db.Exec(fmt.Sprintf("SET search_path TO \"%s\"", schemaName)).Error; err != nil {
+	if err := sm.execFn(db, fmt.Sprintf("SET search_path TO \"%s\"", schemaName)); err != nil {
 		return nil, fmt.Errorf("failed to set search_path: %w", err)
 	}
 
@@ -151,7 +155,7 @@ func (sm *ShardManager) getSchemaLevelDB(ctx context.Context, tc *TenantContext)
 func (sm *ShardManager) ensureSchema(schemaName string) error {
 	query := fmt.Sprintf("CREATE SCHEMA IF NOT EXISTS \"%s\"", schemaName)
 
-	return sm.baseDB.Exec(query).Error
+	return sm.execFn(sm.baseDB, query)
 }
 
 // GetTenantSchemaName returns the schema name for a tenant.
@@ -171,7 +175,7 @@ func (sm *ShardManager) DropTenantSchema(tenantID googleUuid.UUID) error {
 
 	query := fmt.Sprintf("DROP SCHEMA IF EXISTS \"%s\" CASCADE", schemaName)
 
-	return sm.baseDB.Exec(query).Error
+	return sm.execFn(sm.baseDB, query)
 }
 
 // validateSchemaName ensures the schema name contains only safe characters.
