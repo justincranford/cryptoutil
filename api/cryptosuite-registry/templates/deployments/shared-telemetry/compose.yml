@@ -10,7 +10,7 @@
 #
 services:
   # Healthcheck for OpenTelemetry Collector availability.
-  # Ephemeral job that validates otel-collector is accepting connections before services start.
+  # Ephemeral job that validates the Collector readiness endpoint before services start.
   healthcheck-opentelemetry-collector-contrib:
     image: alpine:latest
     command:
@@ -20,14 +20,14 @@ services:
         apk add --no-cache curl
         last_error=""
         for i in $(seq 1 30); do
-          if last_error=$$(curl --fail --silent --show-error --connect-timeout 2 --max-time 2 --cacert "$$OTEL_HEALTH_CA_FILE" --cert "$$OTEL_HEALTH_CLIENT_CERT_FILE" --key "$$OTEL_HEALTH_CLIENT_KEY_FILE" https://opentelemetry-collector-contrib:13133/health 2>&1); then
+          if last_error=$$(curl --fail --silent --show-error --connect-timeout 2 --max-time 2 --cacert "$$OTEL_HEALTH_CA_FILE" --cert "$$OTEL_HEALTH_CLIENT_CERT_FILE" --key "$$OTEL_HEALTH_CLIENT_KEY_FILE" https://opentelemetry-collector-contrib:13133/livez 2>&1); then
             echo "OpenTelemetry Collector is ready"
             exit 0
           fi
           echo "Waiting for OpenTelemetry Collector... ($$i/30)"
           sleep 2
         done
-        echo "OpenTelemetry Collector readiness check failed at https://opentelemetry-collector-contrib:13133/health after 30 attempts: $${last_error}" >&2
+        echo "OpenTelemetry Collector readiness check failed at https://opentelemetry-collector-contrib:13133/livez after 30 attempts: $${last_error}" >&2
         exit 1
     depends_on:
       opentelemetry-collector-contrib:

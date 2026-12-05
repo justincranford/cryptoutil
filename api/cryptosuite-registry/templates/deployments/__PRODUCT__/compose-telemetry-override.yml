@@ -5,6 +5,12 @@ services:
       pki-init:
         condition: service_completed_successfully
         restart: true
+    volumes:
+      - __PRODUCT__-certs:/certs-source:ro
+    environment:
+      OTEL_HEALTH_CA_FILE: /certs-source/__PRODUCT__/public-https-server-issuing-ca/truststore/public-https-server-issuing-ca.crt
+      OTEL_HEALTH_CLIENT_CERT_FILE: /certs-source/__PRODUCT__/otel-collector-contrib-https-client-entity-infra/otel-collector-contrib-https-client-entity-infra.crt
+      OTEL_HEALTH_CLIENT_KEY_FILE: /certs-source/__PRODUCT__/otel-collector-contrib-https-client-entity-infra/otel-collector-contrib-https-client-entity-infra.key
 
   opentelemetry-collector-contrib:
     depends_on:

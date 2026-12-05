@@ -60,11 +60,13 @@ extensions:
   ###################################################################
   health_check:
     endpoint: 0.0.0.0:13133
-    path: "/health"
+    # Move readiness-specific checks to supported healthcheckv2 when available in the deployed distribution.
+    path: "/livez"
     tls:
       cert_file: /etc/pki-init/certs/public-https-server-entity-otel-collector-contrib/public-https-server-entity-otel-collector-contrib.crt
       key_file: /etc/pki-init/certs/public-https-server-entity-otel-collector-contrib/public-https-server-entity-otel-collector-contrib.key
       client_ca_file: /etc/pki-init/certs/otel-collector-contrib-https-client-issuing-ca/truststore/otel-collector-contrib-https-client-issuing-ca.crt
+      min_version: "1.3"
 
   ###################################################################
   # pprof provides CPU/memory profiling (useful for debugging)
