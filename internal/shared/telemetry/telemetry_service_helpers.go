@@ -70,18 +70,18 @@ func buildOTLPTLSConfig(settings *TelemetrySettings) (*tls.Config, error) {
 }
 
 // buildOTLPGRPCCredentials returns gRPC transport credentials for OTLP mTLS.
-// Returns nil when OTLPTLSCertFile is empty (use default system CAs).
-func buildOTLPGRPCCredentials(settings *TelemetrySettings) googleGRPCCredentials.TransportCredentials {
+// Without a client certificate, it uses system CAs and TLS 1.3.
+func buildOTLPGRPCCredentials(settings *TelemetrySettings) (googleGRPCCredentials.TransportCredentials, error) {
 	if settings.OTLPTLSCertFile == "" {
-		return nil
+		return googleGRPCCredentials.NewTLS(&tls.Config{MinVersion: tls.VersionTLS13}), nil
 	}
 
 	tlsCfg, err := buildOTLPTLSConfig(settings)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("failed to configure OTLP gRPC TLS: %w", err)
 	}
 
-	return googleGRPCCredentials.NewTLS(tlsCfg)
+	return googleGRPCCredentials.NewTLS(tlsCfg), nil
 }
 
 func doExampleTracesSpans(ctx context.Context, tracesProvider *traceSdk.TracerProvider, slogger *stdoutLogExporter.Logger) {
@@ -137,36 +137,119 @@ func parseProtocolAndEndpoint(otlpEndpoint *string) (bool, bool, bool, bool, *st
 	return false, false, false, false, nil, fmt.Errorf("invalid OTLP endpoint protocol, must start with https://, grpcs://, http://, or grpc://")
 }
 
-// checkSidecarHealth performs a connectivity check to the OTLP sidecar during startup.
+type otlpSidecarProtocol uint8
+
+const (
+	otlpSidecarProtocolHTTP otlpSidecarProtocol = iota
+	otlpSidecarProtocolHTTPS
+	otlpSidecarProtocolGRPC
+	otlpSidecarProtocolGRPCS
+)
+
+// checkSidecarHealth validates OTLP sidecar exporter configuration during startup.
 func checkSidecarHealth(ctx context.Context, settings *TelemetrySettings) error {
-	// Parse the endpoint to determine protocol and address
+	return checkSidecarHealthWithExporter(ctx, settings, newOTLPSidecarExporter)
+}
+
+func checkSidecarHealthWithExporter(
+	ctx context.Context,
+	settings *TelemetrySettings,
+	newExporterFn func(context.Context, *TelemetrySettings, otlpSidecarProtocol, string) error,
+) error {
+	if newExporterFn == nil {
+		return fmt.Errorf("sidecar exporter function cannot be nil")
+	}
+
 	isHTTP, isHTTPS, isGRPC, isGRPCS, endpoint, err := parseProtocolAndEndpoint(&settings.OTLPEndpoint)
 	if err != nil {
 		return fmt.Errorf("failed to parse OTLP endpoint: %w", err)
 	}
 
-	// For now, we do a basic connectivity check by attempting to create an exporter
-	// This will fail if the sidecar is not reachable
 	if isGRPC {
-		_, _ = grpcTraceExporterotlptracegrpc.New(ctx,
-			grpcTraceExporterotlptracegrpc.WithEndpoint(*endpoint),
-			grpcTraceExporterotlptracegrpc.WithInsecure())
+		err = newExporterFn(ctx, settings, otlpSidecarProtocolGRPC, *endpoint)
+		if err != nil {
+			return fmt.Errorf("gRPC sidecar connectivity check failed: %w", err)
+		}
 	} else if isGRPCS {
-		_, _ = grpcTraceExporterotlptracegrpc.New(ctx,
-			grpcTraceExporterotlptracegrpc.WithEndpoint(*endpoint))
+		err = newExporterFn(ctx, settings, otlpSidecarProtocolGRPCS, *endpoint)
+		if err != nil {
+			return fmt.Errorf("gRPC sidecar connectivity check failed: %w", err)
+		}
 	} else if isHTTP {
-		_, err = httpTraceExporterotlptracehttp.New(ctx,
-			httpTraceExporterotlptracehttp.WithEndpoint(*endpoint),
-			httpTraceExporterotlptracehttp.WithInsecure())
+		err = newExporterFn(ctx, settings, otlpSidecarProtocolHTTP, *endpoint)
 		if err != nil {
 			return fmt.Errorf("HTTP sidecar connectivity check failed: %w", err)
 		}
 	} else if isHTTPS {
-		_, _ = httpTraceExporterotlptracehttp.New(ctx,
-			httpTraceExporterotlptracehttp.WithEndpoint(*endpoint))
+		err = newExporterFn(ctx, settings, otlpSidecarProtocolHTTPS, *endpoint)
+		if err != nil {
+			return fmt.Errorf("HTTPS sidecar connectivity check failed: %w", err)
+		}
 	}
 
 	return nil
+}
+
+func newOTLPSidecarExporter(ctx context.Context, settings *TelemetrySettings, protocol otlpSidecarProtocol, endpoint string) error {
+	switch protocol {
+	case otlpSidecarProtocolGRPC:
+		_, err := grpcTraceExporterotlptracegrpc.New(ctx,
+			grpcTraceExporterotlptracegrpc.WithEndpoint(endpoint),
+			grpcTraceExporterotlptracegrpc.WithInsecure())
+		if err != nil {
+			return fmt.Errorf("failed to create OTLP gRPC sidecar exporter: %w", err)
+		}
+
+		return nil
+	case otlpSidecarProtocolGRPCS:
+		options := make([]grpcTraceExporterotlptracegrpc.Option, 0, 2)
+		options = append(options, grpcTraceExporterotlptracegrpc.WithEndpoint(endpoint))
+
+		credentials, err := buildOTLPGRPCCredentials(settings)
+		if err != nil {
+			return fmt.Errorf("failed to configure OTLP gRPC sidecar TLS: %w", err)
+		}
+
+		options = append(options, grpcTraceExporterotlptracegrpc.WithTLSCredentials(credentials))
+
+		_, err = grpcTraceExporterotlptracegrpc.New(ctx, options...)
+		if err != nil {
+			return fmt.Errorf("failed to create OTLP gRPCS sidecar exporter: %w", err)
+		}
+
+		return nil
+	case otlpSidecarProtocolHTTP:
+		_, err := httpTraceExporterotlptracehttp.New(ctx,
+			httpTraceExporterotlptracehttp.WithEndpoint(endpoint),
+			httpTraceExporterotlptracehttp.WithInsecure())
+		if err != nil {
+			return fmt.Errorf("failed to create OTLP HTTP sidecar exporter: %w", err)
+		}
+
+		return nil
+	case otlpSidecarProtocolHTTPS:
+		options := []httpTraceExporterotlptracehttp.Option{
+			httpTraceExporterotlptracehttp.WithEndpoint(endpoint),
+		}
+
+		if settings.OTLPTLSCertFile != "" {
+			tlsCfg, err := buildOTLPTLSConfig(settings)
+			if err != nil {
+				return fmt.Errorf("failed to configure OTLP HTTPS sidecar TLS: %w", err)
+			}
+
+			options = append(options, httpTraceExporterotlptracehttp.WithTLSClientConfig(tlsCfg))
+		}
+
+		_, err := httpTraceExporterotlptracehttp.New(ctx, options...)
+		if err != nil {
+			return fmt.Errorf("failed to create OTLP HTTPS sidecar exporter: %w", err)
+		}
+
+		return nil
+	default:
+		return fmt.Errorf("unsupported OTLP sidecar protocol %d", protocol)
+	}
 }
 
 // checkSidecarHealthWithRetry performs connectivity check to OTLP sidecar with retry logic, before init logsProvider; caller must log results.
@@ -185,7 +268,9 @@ func checkSidecarHealthWithRetryUsing(
 	afterFn func(time.Duration) <-chan time.Time,
 	checkFn func(context.Context, *TelemetrySettings) error,
 ) ([]error, error) {
-	if maxRetries < 0 {
+	if ctx == nil {
+		return nil, fmt.Errorf("context cannot be nil")
+	} else if maxRetries < 0 {
 		return nil, fmt.Errorf("max retries cannot be negative")
 	}
 

@@ -16,6 +16,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,7 +45,7 @@ func TestBuildOTLPTLSConfig_ErrorAndSuccessPaths(t *testing.T) {
 				OTLPTLSCertFile: missingFile,
 				OTLPTLSKeyFile:  missingFile,
 			},
-			wantError: "failed to load OTLP client cert/key",
+			wantError: testInvalidOTLPClientCertErr,
 		},
 		{
 			name: "CA certificate missing",
@@ -104,16 +105,16 @@ func TestBuildOTLPGRPCCredentials_ErrorAndSuccessPaths(t *testing.T) {
 	tests := []struct {
 		name     string
 		settings *TelemetrySettings
-		wantNil  bool
+		wantErr  string
 	}{
-		{name: "certificate omitted", settings: &TelemetrySettings{}, wantNil: true},
+		{name: "certificate omitted", settings: &TelemetrySettings{}},
 		{
 			name: "invalid certificate material",
 			settings: &TelemetrySettings{
 				OTLPTLSCertFile: missingFile,
 				OTLPTLSKeyFile:  missingFile,
 			},
-			wantNil: true,
+			wantErr: "failed to load OTLP client cert/key",
 		},
 		{
 			name: "valid certificate material",
@@ -129,14 +130,110 @@ func TestBuildOTLPGRPCCredentials_ErrorAndSuccessPaths(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			credentials := buildOTLPGRPCCredentials(tc.settings)
-			if tc.wantNil {
+			credentials, err := buildOTLPGRPCCredentials(tc.settings)
+			if tc.wantErr != "" {
+				require.ErrorContains(t, err, tc.wantErr)
 				require.Nil(t, credentials)
 
 				return
 			}
 
+			require.NoError(t, err)
 			require.NotNil(t, credentials)
+		})
+	}
+}
+
+func TestInitOTLPProviders_InvalidConfiguration(t *testing.T) {
+	t.Parallel()
+
+	const (
+		invalidEndpointErr = "failed to parse OTLP endpoint"
+	)
+
+	slogger := stdoutLogExporter.New(stdoutLogExporter.NewTextHandler(io.Discard, nil))
+	missingFile := filepath.Join(t.TempDir(), "missing.pem")
+
+	tests := []struct {
+		name      string
+		endpoint  string
+		certFile  string
+		wantError string
+	}{
+		{
+			name:      "invalid logs protocol",
+			endpoint:  testUnsupportedFTPEndpoint,
+			wantError: invalidEndpointErr,
+		},
+		{
+			name:      "invalid metrics protocol",
+			endpoint:  testUnsupportedFTPEndpoint,
+			wantError: invalidEndpointErr,
+		},
+		{
+			name:      "invalid traces protocol",
+			endpoint:  testUnsupportedFTPEndpoint,
+			wantError: invalidEndpointErr,
+		},
+		{
+			name:      "invalid HTTPS logs client certificate",
+			endpoint:  testHTTPSEndpoint,
+			certFile:  missingFile,
+			wantError: testInvalidOTLPClientCertErr,
+		},
+		{
+			name:      "invalid HTTPS metrics client certificate",
+			endpoint:  testHTTPSEndpoint,
+			certFile:  missingFile,
+			wantError: testInvalidOTLPClientCertErr,
+		},
+		{
+			name:      "invalid HTTPS traces client certificate",
+			endpoint:  testHTTPSEndpoint,
+			certFile:  missingFile,
+			wantError: testInvalidOTLPClientCertErr,
+		},
+		{
+			name:      "invalid gRPC logs client certificate",
+			endpoint:  testGRPCSEndpoint,
+			certFile:  missingFile,
+			wantError: testInvalidOTLPClientCertErr,
+		},
+		{
+			name:      "invalid gRPC metrics client certificate",
+			endpoint:  testGRPCSEndpoint,
+			certFile:  missingFile,
+			wantError: testInvalidOTLPClientCertErr,
+		},
+		{
+			name:      "invalid gRPC traces client certificate",
+			endpoint:  testGRPCSEndpoint,
+			certFile:  missingFile,
+			wantError: testInvalidOTLPClientCertErr,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			settings := NewTestTelemetrySettings("test_invalid_otlp")
+			settings.OTLPEnabled = true
+			settings.OTLPEndpoint = tc.endpoint
+			settings.OTLPTLSCertFile = tc.certFile
+			settings.OTLPTLSKeyFile = tc.certFile
+
+			switch {
+			case strings.Contains(tc.name, "logs"):
+				_, _, err := initLogger(context.Background(), settings)
+				require.ErrorContains(t, err, tc.wantError)
+			case strings.Contains(tc.name, "metrics"):
+				_, err := initMetrics(context.Background(), slogger, settings, nil)
+				require.ErrorContains(t, err, tc.wantError)
+			default:
+				_, err := initTraces(context.Background(), slogger, settings, nil)
+				require.ErrorContains(t, err, tc.wantError)
+			}
 		})
 	}
 }
@@ -210,6 +307,60 @@ func TestTelemetryInitializers_ApplyMTLSCredentials(t *testing.T) {
 			require.NoError(t, logsProvider.Shutdown(ctx))
 			require.NoError(t, metricsProvider.Shutdown(ctx))
 			require.NoError(t, tracesProvider.Shutdown(ctx))
+		})
+	}
+}
+
+func TestTelemetryInitializers_InsecureProtocols(t *testing.T) {
+	t.Parallel()
+
+	slogger := stdoutLogExporter.New(stdoutLogExporter.NewTextHandler(io.Discard, nil))
+	tests := []struct {
+		name     string
+		endpoint string
+	}{
+		{name: testTelemetryProtocolHTTP, endpoint: testHTTPEndpoint},
+		{name: testTelemetryProtocolGRPC, endpoint: testGRPCEndpoint},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := context.Background()
+			settings := NewTestTelemetrySettings("test_insecure_" + tc.name)
+			settings.OTLPEnabled = true
+			settings.OTLPEndpoint = tc.endpoint
+
+			logger, logsProvider, err := initLogger(ctx, settings)
+			require.NoError(t, err)
+			require.NotNil(t, logger)
+
+			metricsProvider, err := initMetrics(ctx, slogger, settings, nil)
+			require.NoError(t, err)
+			require.NotNil(t, metricsProvider)
+
+			tracesProvider, err := initTraces(ctx, slogger, settings, nil)
+			require.NoError(t, err)
+			require.NotNil(t, tracesProvider)
+
+			canceledCtx, cancel := context.WithCancel(ctx)
+			cancel()
+			t.Cleanup(func() {
+				if shutdownErr := logsProvider.Shutdown(canceledCtx); shutdownErr != nil {
+					require.ErrorIs(t, shutdownErr, context.Canceled)
+				}
+			})
+			t.Cleanup(func() {
+				if shutdownErr := metricsProvider.Shutdown(canceledCtx); shutdownErr != nil {
+					require.ErrorIs(t, shutdownErr, context.Canceled)
+				}
+			})
+			t.Cleanup(func() {
+				if shutdownErr := tracesProvider.Shutdown(canceledCtx); shutdownErr != nil {
+					require.ErrorIs(t, shutdownErr, context.Canceled)
+				}
+			})
 		})
 	}
 }

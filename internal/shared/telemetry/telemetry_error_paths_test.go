@@ -7,6 +7,7 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"io"
 	"testing"
 	"time"
 
@@ -97,6 +98,119 @@ func TestNewTelemetryService_Initializers(t *testing.T) {
 			service.Shutdown()
 		})
 	}
+}
+
+func TestNewTelemetryService_NilSettings(t *testing.T) {
+	t.Parallel()
+
+	service, err := newTelemetryServiceWithInitializers(context.Background(), nil, defaultTelemetryServiceInitializers())
+
+	require.Nil(t, service)
+	require.ErrorContains(t, err, "settings must be non-nil")
+}
+
+func TestNewTestTelemetryServiceInitializers_InvalidEndpoint(t *testing.T) {
+	t.Parallel()
+
+	settings := NewTestTelemetrySettings("test_invalid_endpoint")
+	settings.OTLPEnabled = true
+	settings.OTLPEndpoint = testInvalidFTPEndpoint
+
+	_, _, err := newTestTelemetryServiceInitializers().initLogger(context.Background(), settings)
+
+	require.ErrorContains(t, err, "invalid OTLP endpoint protocol")
+}
+
+func TestInitOTLPExporterErrors(t *testing.T) {
+	t.Parallel()
+
+	const injectedErrorText = "injected OTLP exporter initialization error"
+
+	injectedErr := fmt.Errorf("%s", injectedErrorText)
+	settings := NewTestTelemetrySettings("test_otlp_exporter_error")
+	settings.OTLPEnabled = true
+	slogger := stdoutLogExporter.New(stdoutLogExporter.NewTextHandler(io.Discard, nil))
+	tests := []struct {
+		name        string
+		run         func() error
+		wantErrText string
+	}{
+		{
+			name: "logs",
+			run: func() error {
+				_, _, err := initLoggerWithOTLPExporter(context.Background(), settings, func(context.Context, *TelemetrySettings) (logSdk.Exporter, error) {
+					return nil, injectedErr
+				})
+
+				return err
+			},
+			wantErrText: "create Otel logs exporter failed",
+		},
+		{
+			name: "metrics",
+			run: func() error {
+				_, err := initMetricsWithOTLPExporter(
+					context.Background(),
+					slogger,
+					settings,
+					nil,
+					func(context.Context, *TelemetrySettings) (metricSdk.Exporter, error) {
+						return nil, injectedErr
+					},
+				)
+
+				return err
+			},
+			wantErrText: "create Otel metrics exporter failed",
+		},
+		{
+			name: "traces",
+			run: func() error {
+				_, err := initTracesWithOTLPExporter(
+					context.Background(),
+					slogger,
+					settings,
+					nil,
+					func(context.Context, *TelemetrySettings) (traceSdk.SpanExporter, error) {
+						return nil, injectedErr
+					},
+				)
+
+				return err
+			},
+			wantErrText: "create Otel traces exporter failed",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := tc.run()
+
+			require.ErrorIs(t, err, injectedErr)
+			require.ErrorContains(t, err, tc.wantErrText)
+		})
+	}
+}
+
+func TestNewTelemetryService_SidecarFailureContinuesDegraded(t *testing.T) {
+	t.Parallel()
+
+	settings := NewTestTelemetrySettings("test_sidecar_degraded")
+	settings.OTLPEnabled = true
+	initializers := newTestTelemetryServiceInitializers()
+	initializers.checkSidecarHealthWithRetry = func(context.Context, *TelemetrySettings) ([]error, error) {
+		err := fmt.Errorf("injected sidecar health error")
+
+		return []error{err}, err
+	}
+
+	service, err := newTelemetryServiceWithInitializers(context.Background(), settings, initializers)
+
+	require.NoError(t, err)
+	require.NotNil(t, service)
+	service.Shutdown()
 }
 
 // TestShutdown_ForceFlushTracesError tests the Shutdown error path when traces ForceFlush fails.

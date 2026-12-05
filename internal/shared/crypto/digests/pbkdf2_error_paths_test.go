@@ -41,14 +41,14 @@ func TestPBKDF2WithParams_ErrorPaths(t *testing.T) {
 			secret:        "",
 			params:        validParams,
 			expectedError: true,
-			errorContains: "secret is empty",
+			errorContains: valueSecretEmpty,
 		},
 		{
 			name:          "nil_params",
 			secret:        testTestSecret,
 			params:        nil,
 			expectedError: true,
-			errorContains: "parameter set is nil",
+			errorContains: valueParameterSetNil,
 		},
 		{
 			name:          "valid_short_secret",
@@ -123,7 +123,7 @@ func TestVerifySecret_ErrorPaths(t *testing.T) {
 			provided:      testTestSecret,
 			expectedValid: false,
 			expectedError: true,
-			errorContains: "invalid versioned hash format",
+			errorContains: "invalid versioned hash format (expected",
 		},
 		{
 			name:          "malformed_version",
@@ -228,6 +228,41 @@ func TestVerifySecret_ErrorPaths(t *testing.T) {
 				require.NoError(t, err, "Expected no error for %s", tt.name)
 				require.Equal(t, tt.expectedValid, valid, "Valid flag should match expected")
 			}
+		})
+	}
+}
+
+func TestVerifySecretWithParams_InvalidInputs(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		provided      string
+		params        *PBKDF2Params
+		errorContains string
+	}{
+		{
+			name:          "empty secret input",
+			provided:      "",
+			params:        &PBKDF2Params{},
+			errorContains: valueSecretEmpty,
+		},
+		{
+			name:          "nil parameters",
+			provided:      testTestSecret,
+			params:        nil,
+			errorContains: valueParameterSetNil,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			valid, err := VerifySecretWithParams("{1}$pbkdf2-sha256$1$c2FsdA$ZGVyaXZlZA", tc.provided, tc.params)
+
+			require.ErrorContains(t, err, tc.errorContains)
+			require.False(t, valid)
 		})
 	}
 }

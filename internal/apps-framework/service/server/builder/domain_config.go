@@ -45,6 +45,15 @@ func Build(
 	settings *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings,
 	domain *DomainConfig,
 ) (*ServiceResources, error) {
+	return buildDomainConfigWithOperations(ctx, settings, domain, defaultServerBuilderOperations())
+}
+
+func buildDomainConfigWithOperations(
+	ctx context.Context,
+	settings *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings,
+	domain *DomainConfig,
+	operations serverBuilderOperations,
+) (*ServiceResources, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("context cannot be nil")
 	}
@@ -69,7 +78,7 @@ func Build(
 		b.readinessChecks = append([]cryptoutilAppsFrameworkServiceServerReadiness.Check(nil), domain.ReadinessChecks...)
 	}
 
-	resources, err := b.Build()
+	resources, err := b.buildWithOperations(operations)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build service: %w", err)
 	}

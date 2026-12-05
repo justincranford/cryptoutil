@@ -41,7 +41,7 @@ func TestDomainConfig_Build_NilDomain(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), cryptoutilSharedMagic.TestIntegrationTimeout)
 	defer cancel()
 
-	resources, err := Build(ctx, getMinimalSettings(), nil)
+	resources, err := buildDomainConfigWithOperations(ctx, getMinimalSettings(), nil, newLightweightServerBuilderOperations(t))
 
 	require.NoError(t, err)
 	require.NotNil(t, resources)
@@ -66,10 +66,10 @@ func TestDomainConfig_Build_WithMigrations(t *testing.T) {
 		},
 	}
 
-	resources, err := Build(ctx, getMinimalSettings(), &DomainConfig{
+	resources, err := buildDomainConfigWithOperations(ctx, getMinimalSettings(), &DomainConfig{
 		MigrationsFS:   domainFS,
 		MigrationsPath: valueMigrations,
-	})
+	}, newLightweightServerBuilderOperations(t))
 
 	require.NoError(t, err)
 	require.NotNil(t, resources)
@@ -94,7 +94,7 @@ func TestDomainConfig_Build_MigrationPreflightRunsBeforeMigrations(t *testing.T)
 		},
 	}
 
-	resources, err := Build(ctx, getMinimalSettings(), &DomainConfig{
+	resources, err := buildDomainConfigWithOperations(ctx, getMinimalSettings(), &DomainConfig{
 		MigrationsFS:   domainFS,
 		MigrationsPath: valueMigrations,
 		MigrationPreflight: func(_ context.Context, _ *sql.DB, databaseType string) error {
@@ -106,7 +106,7 @@ func TestDomainConfig_Build_MigrationPreflightRunsBeforeMigrations(t *testing.T)
 
 			return preflightErr
 		},
-	})
+	}, newLightweightServerBuilderOperations(t))
 
 	require.Nil(t, resources)
 	require.ErrorIs(t, err, preflightErr)
@@ -122,13 +122,13 @@ func TestDomainConfig_Build_WithRouteRegistration(t *testing.T) {
 
 	routeRegistered := false
 
-	resources, err := Build(ctx, getMinimalSettings(), &DomainConfig{
+	resources, err := buildDomainConfigWithOperations(ctx, getMinimalSettings(), &DomainConfig{
 		RouteRegistration: func(_ *cryptoutilAppsFrameworkServiceServer.PublicServerBase, _ *ServiceResources) error {
 			routeRegistered = true
 
 			return nil
 		},
-	})
+	}, newLightweightServerBuilderOperations(t))
 
 	require.NoError(t, err)
 	require.NotNil(t, resources)
@@ -146,11 +146,11 @@ func TestDomainConfig_Build_Error(t *testing.T) {
 	settings := getMinimalSettings()
 	settings.TLSPrivateProvisionMode = "invalid-mode"
 
-	resources, err := Build(ctx, settings, &DomainConfig{
+	resources, err := buildDomainConfigWithOperations(ctx, settings, &DomainConfig{
 		RouteRegistration: func(*cryptoutilAppsFrameworkServiceServer.PublicServerBase, *ServiceResources) error {
 			return errors.New("route registration must not run")
 		},
-	})
+	}, newLightweightServerBuilderOperations(t))
 
 	require.Nil(t, resources)
 	require.ErrorContains(t, err, "failed to build service")

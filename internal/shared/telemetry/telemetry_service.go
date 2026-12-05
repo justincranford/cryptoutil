@@ -19,12 +19,6 @@ import (
 
 	stdoutLogExporter "log/slog"
 
-	grpcLogExporter "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
-	httpLogExporter "go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
-	grpcMetricExporter "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
-	httpMetricExporter "go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
-	grpcTraceExporterotlptracegrpc "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
-	httpTraceExporterotlptracehttp "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	stdoutMetricExporter "go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	stdoutTraceExporter "go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
 
@@ -98,6 +92,8 @@ func newTelemetryServiceWithInitializers(ctx context.Context, settings *Telemetr
 
 	if ctx == nil {
 		return nil, fmt.Errorf("context must be non-nil")
+	} else if settings == nil {
+		return nil, fmt.Errorf("settings must be non-nil")
 	} else if len(settings.OTLPService) == 0 {
 		return nil, fmt.Errorf("service name must be non-empty")
 	}
@@ -119,6 +115,8 @@ func newTelemetryServiceWithInitializers(ctx context.Context, settings *Telemetr
 	// logsProvider is initialized, now we can log the sidecar health checks done just before logsProvider initialization
 	if overallErr == nil {
 		slogger.Info("sidecar health check succeeded", "attempts", len(retryErrors), "errors", errors.Join(retryErrors...))
+	} else {
+		slogger.Warn("sidecar health check failed; continuing with degraded telemetry", "attempts", len(retryErrors), "errors", errors.Join(retryErrors...), cryptoutilSharedMagic.StringError, overallErr)
 	}
 
 	metricsProvider, err := initializers.initMetrics(ctx, slogger, settings)
@@ -260,6 +258,14 @@ func (s *TelemetryService) Shutdown() {
 }
 
 func initLogger(ctx context.Context, settings *TelemetrySettings) (*stdoutLogExporter.Logger, *logSdk.LoggerProvider, error) {
+	return initLoggerWithOTLPExporter(ctx, settings, newOTLPLogsExporter)
+}
+
+func initLoggerWithOTLPExporter(
+	ctx context.Context,
+	settings *TelemetrySettings,
+	newExporterFn func(context.Context, *TelemetrySettings) (logSdk.Exporter, error),
+) (*stdoutLogExporter.Logger, *logSdk.LoggerProvider, error) {
 	slogLevel, err := ParseLogLevel(settings.LogLevel)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to parse log level: %w", err)
@@ -277,35 +283,11 @@ func initLogger(ctx context.Context, settings *TelemetrySettings) (*stdoutLogExp
 
 	otelLogsResource := resourceSdk.NewWithAttributes("", getOtelLogsAttributes(settings)...)
 
-	isHTTP, isHTTPS, isGRPC, isGRPCS, endpoint, err := parseProtocolAndEndpoint(&settings.OTLPEndpoint)
+	otelExporter, err := newExporterFn(ctx, settings)
 	if err != nil {
-		slogger.Error("parse protocol and endpoint failed", cryptoutilSharedMagic.StringError, err)
+		slogger.Error("create Otel logs exporter failed", cryptoutilSharedMagic.StringError, err)
 
-		return nil, nil, fmt.Errorf("parse protocol and endpoint failed: %w", err)
-	}
-
-	var otelExporter logSdk.Exporter
-	if isHTTP {
-		otelExporter, _ = httpLogExporter.New(ctx, httpLogExporter.WithEndpoint(*endpoint), httpLogExporter.WithInsecure())
-	} else if isHTTPS {
-		httpLogOpts := []httpLogExporter.Option{httpLogExporter.WithEndpoint(*endpoint)}
-
-		if settings.OTLPTLSCertFile != "" {
-			if tlsCfg, tlsErr := buildOTLPTLSConfig(settings); tlsErr == nil {
-				httpLogOpts = append(httpLogOpts, httpLogExporter.WithTLSClientConfig(tlsCfg))
-			}
-		}
-
-		otelExporter, _ = httpLogExporter.New(ctx, httpLogOpts...)
-	} else if isGRPC {
-		otelExporter, _ = grpcLogExporter.New(ctx, grpcLogExporter.WithEndpoint(*endpoint), grpcLogExporter.WithInsecure())
-	} else if isGRPCS {
-		grpcLogOpts := []grpcLogExporter.Option{grpcLogExporter.WithEndpoint(*endpoint)}
-		if creds := buildOTLPGRPCCredentials(settings); creds != nil {
-			grpcLogOpts = append(grpcLogOpts, grpcLogExporter.WithTLSCredentials(creds))
-		}
-
-		otelExporter, _ = grpcLogExporter.New(ctx, grpcLogOpts...)
+		return nil, nil, fmt.Errorf("create Otel logs exporter failed: %w", err)
 	}
 
 	otelProviderOptions := []logSdk.LoggerProviderOption{
@@ -327,6 +309,16 @@ func initLogger(ctx context.Context, settings *TelemetrySettings) (*stdoutLogExp
 }
 
 func initMetrics(ctx context.Context, slogger *stdoutLogExporter.Logger, settings *TelemetrySettings, newMetricExporterFn func(...stdoutMetricExporter.Option) (metricSdk.Exporter, error)) (*metricSdk.MeterProvider, error) {
+	return initMetricsWithOTLPExporter(ctx, slogger, settings, newMetricExporterFn, newOTLPMetricsExporter)
+}
+
+func initMetricsWithOTLPExporter(
+	ctx context.Context,
+	slogger *stdoutLogExporter.Logger,
+	settings *TelemetrySettings,
+	newMetricExporterFn func(...stdoutMetricExporter.Option) (metricSdk.Exporter, error),
+	newOTLPExporterFn func(context.Context, *TelemetrySettings) (metricSdk.Exporter, error),
+) (*metricSdk.MeterProvider, error) {
 	if settings.VerboseMode {
 		slogger.Debug("initializing metrics provider")
 	}
@@ -338,51 +330,14 @@ func initMetrics(ctx context.Context, slogger *stdoutLogExporter.Logger, setting
 	metricsOptions = append(metricsOptions, metricSdk.WithResource(otelMeterTracerTags))
 
 	if settings.OTLPEnabled {
-		isHTTP, isHTTPS, isGRPC, isGRPCS, endpoint, _ := parseProtocolAndEndpoint(&settings.OTLPEndpoint)
-
-		var httpMetricsExporter *httpMetricExporter.Exporter
-
-		var grpcMetricsExporter *grpcMetricExporter.Exporter
-
-		var err error
-
-		if isHTTP {
-			httpMetricsExporter, err = httpMetricExporter.New(ctx, httpMetricExporter.WithEndpoint(*endpoint), httpMetricExporter.WithInsecure())
-		} else if isHTTPS {
-			httpMetricOpts := []httpMetricExporter.Option{httpMetricExporter.WithEndpoint(*endpoint)}
-
-			if settings.OTLPTLSCertFile != "" {
-				if tlsCfg, tlsErr := buildOTLPTLSConfig(settings); tlsErr == nil {
-					httpMetricOpts = append(httpMetricOpts, httpMetricExporter.WithTLSClientConfig(tlsCfg))
-				}
-			}
-
-			httpMetricsExporter, err = httpMetricExporter.New(ctx, httpMetricOpts...)
-		} else if isGRPC {
-			grpcMetricsExporter, err = grpcMetricExporter.New(ctx, grpcMetricExporter.WithEndpoint(*endpoint), grpcMetricExporter.WithInsecure())
-		} else if isGRPCS {
-			grpcMetricOpts := []grpcMetricExporter.Option{grpcMetricExporter.WithEndpoint(*endpoint)}
-			if creds := buildOTLPGRPCCredentials(settings); creds != nil {
-				grpcMetricOpts = append(grpcMetricOpts, grpcMetricExporter.WithTLSCredentials(creds))
-			}
-
-			grpcMetricsExporter, err = grpcMetricExporter.New(ctx, grpcMetricOpts...)
-		}
-
+		otlpExporter, err := newOTLPExporterFn(ctx, settings)
 		if err != nil {
 			slogger.Error("create Otel metrics exporter failed", cryptoutilSharedMagic.StringError, err)
 
 			return nil, fmt.Errorf("create Otel metrics exporter failed: %w", err)
 		}
 
-		var metricsReader metricSdk.Reader
-		if httpMetricsExporter != nil {
-			metricsReader = metricSdk.NewPeriodicReader(httpMetricsExporter, metricSdk.WithInterval(MetricsTimeout))
-		} else if grpcMetricsExporter != nil {
-			metricsReader = metricSdk.NewPeriodicReader(grpcMetricsExporter, metricSdk.WithInterval(MetricsTimeout))
-		}
-
-		metricsOptions = append(metricsOptions, metricSdk.WithReader(metricsReader))
+		metricsOptions = append(metricsOptions, metricSdk.WithReader(metricSdk.NewPeriodicReader(otlpExporter, metricSdk.WithInterval(MetricsTimeout))))
 	}
 
 	if settings.OTLPConsole {
@@ -405,6 +360,16 @@ func initMetrics(ctx context.Context, slogger *stdoutLogExporter.Logger, setting
 }
 
 func initTraces(ctx context.Context, slogger *stdoutLogExporter.Logger, settings *TelemetrySettings, newTraceExporterFn func(...stdoutTraceExporter.Option) (*stdoutTraceExporter.Exporter, error)) (*traceSdk.TracerProvider, error) {
+	return initTracesWithOTLPExporter(ctx, slogger, settings, newTraceExporterFn, newOTLPTracesExporter)
+}
+
+func initTracesWithOTLPExporter(
+	ctx context.Context,
+	slogger *stdoutLogExporter.Logger,
+	settings *TelemetrySettings,
+	newTraceExporterFn func(...stdoutTraceExporter.Option) (*stdoutTraceExporter.Exporter, error),
+	newOTLPExporterFn func(context.Context, *TelemetrySettings) (traceSdk.SpanExporter, error),
+) (*traceSdk.TracerProvider, error) {
 	if settings.VerboseMode {
 		slogger.Debug("initializing traces provider")
 	}
@@ -416,34 +381,7 @@ func initTraces(ctx context.Context, slogger *stdoutLogExporter.Logger, settings
 	tracesOptions = append(tracesOptions, traceSdk.WithResource(otelMeterTracerResource))
 
 	if settings.OTLPEnabled {
-		isHTTP, isHTTPS, isGRPC, isGRPCS, endpoint, _ := parseProtocolAndEndpoint(&settings.OTLPEndpoint)
-
-		var tracesSpanExporter traceSdk.SpanExporter
-
-		var err error
-		if isHTTP {
-			tracesSpanExporter, err = httpTraceExporterotlptracehttp.New(ctx, httpTraceExporterotlptracehttp.WithEndpoint(*endpoint), httpTraceExporterotlptracehttp.WithInsecure())
-		} else if isHTTPS {
-			httpTraceOpts := []httpTraceExporterotlptracehttp.Option{httpTraceExporterotlptracehttp.WithEndpoint(*endpoint)}
-
-			if settings.OTLPTLSCertFile != "" {
-				if tlsCfg, tlsErr := buildOTLPTLSConfig(settings); tlsErr == nil {
-					httpTraceOpts = append(httpTraceOpts, httpTraceExporterotlptracehttp.WithTLSClientConfig(tlsCfg))
-				}
-			}
-
-			tracesSpanExporter, err = httpTraceExporterotlptracehttp.New(ctx, httpTraceOpts...)
-		} else if isGRPC {
-			tracesSpanExporter, err = grpcTraceExporterotlptracegrpc.New(ctx, grpcTraceExporterotlptracegrpc.WithEndpoint(*endpoint), grpcTraceExporterotlptracegrpc.WithInsecure())
-		} else if isGRPCS {
-			grpcTraceOpts := []grpcTraceExporterotlptracegrpc.Option{grpcTraceExporterotlptracegrpc.WithEndpoint(*endpoint)}
-			if creds := buildOTLPGRPCCredentials(settings); creds != nil {
-				grpcTraceOpts = append(grpcTraceOpts, grpcTraceExporterotlptracegrpc.WithTLSCredentials(creds))
-			}
-
-			tracesSpanExporter, err = grpcTraceExporterotlptracegrpc.New(ctx, grpcTraceOpts...)
-		}
-
+		tracesSpanExporter, err := newOTLPExporterFn(ctx, settings)
 		if err != nil {
 			slogger.Error("create Otel traces exporter failed", cryptoutilSharedMagic.StringError, err)
 

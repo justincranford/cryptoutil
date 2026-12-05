@@ -142,6 +142,7 @@ func TestVerifyPassword_BcryptAndUnknownRejected(t *testing.T) {
 		name string
 		hash string
 	}{
+		{name: "malformed versioned hash", hash: "{"},
 		{name: "bcrypt 2a prefix", hash: test2a12Abcdefghijklmnopqrstuv},
 		{name: "bcrypt 2b prefix", hash: "$2b$12$abcdefghijklmnopqrstuv"},
 		{name: "plain text", hash: "not-a-real-hash"},

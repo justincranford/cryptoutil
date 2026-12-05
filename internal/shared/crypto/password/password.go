@@ -55,22 +55,35 @@ func VerifyPassword(password, storedHash string) (bool, bool, error) {
 
 	switch hashType {
 	case cryptoutilSharedMagic.PBKDF2:
-		match, needsUpgrade, err := verifyPasswordInternal(password, storedHash, cryptoutilSharedCryptoPbkdf2.VerifyPassword)
-		if err != nil || match {
-			return match, needsUpgrade, err
-		}
-
-		// Older email-password profiles used SHA-256 with the same unversioned label.
-		match, err = cryptoutilSharedCryptoDigests.VerifySecret("{legacy}"+storedHash, password)
-		if err != nil {
-			return false, false, fmt.Errorf("legacy pbkdf2 verification failed: %w", err)
-		}
-
-		return match, false, nil
+		return verifyLegacyPasswordWithFallback(
+			password,
+			storedHash,
+			cryptoutilSharedCryptoPbkdf2.VerifyPassword,
+			cryptoutilSharedCryptoDigests.VerifySecret,
+		)
 
 	default:
 		return false, false, fmt.Errorf("unknown hash type: %s", hashType)
 	}
+}
+
+func verifyLegacyPasswordWithFallback(
+	password, storedHash string,
+	legacySHA3VerifyFn func(string, string) (bool, error),
+	legacySHA256VerifyFn func(string, string) (bool, error),
+) (bool, bool, error) {
+	match, needsUpgrade, err := verifyPasswordInternal(password, storedHash, legacySHA3VerifyFn)
+	if err != nil || match {
+		return match, needsUpgrade, err
+	}
+
+	// Older email-password profiles used SHA-256 with the same unversioned label.
+	match, err = legacySHA256VerifyFn("{legacy}"+storedHash, password)
+	if err != nil {
+		return false, false, fmt.Errorf("legacy pbkdf2 verification failed: %w", err)
+	}
+
+	return match, false, nil
 }
 
 // DetectHashType returns the hash algorithm type from the hash string.

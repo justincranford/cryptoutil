@@ -5,6 +5,7 @@ import (
 	crand "crypto/rand"
 	sha256 "crypto/sha256"
 	sha512 "crypto/sha512"
+	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -58,9 +59,9 @@ func PBKDF2WithParams(secret string, params *PBKDF2Params) (string, error) {
 // pbkdf2WithParamsInternal is the testable core of PBKDF2WithParams with injectable randReadFn.
 func pbkdf2WithParamsInternal(secret string, params *PBKDF2Params, randReadFn func([]byte) (int, error)) (string, error) {
 	if secret == "" {
-		return "", errors.New("secret is empty")
+		return "", errors.New(valueSecretEmpty)
 	} else if params == nil {
-		return "", errors.New("parameter set is nil")
+		return "", errors.New(valueParameterSetNil)
 	}
 
 	salt := make([]byte, params.SaltLength)
@@ -112,7 +113,13 @@ func VerifyClientSecret(stored, provided string) (bool, error) {
 // Reference: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#peppering
 // Pattern: PBKDF2(password||pepper, salt, iterations, keyLength).
 func VerifySecretWithParams(stored, provided string, params *PBKDF2Params) (bool, error) {
-	version, hashname, iter, salt, expectedDK, err := parsePbkdf2Params(stored)
+	if provided == "" {
+		return false, errors.New(valueSecretEmpty)
+	} else if params == nil {
+		return false, errors.New(valueParameterSetNil)
+	}
+
+	_, hashname, iter, salt, expectedDK, err := parsePbkdf2Params(stored)
 	if err != nil {
 		return false, err
 	}
@@ -138,22 +145,7 @@ func VerifySecretWithParams(stored, provided string, params *PBKDF2Params) (bool
 
 	derived := pbkdf2.Key([]byte(pepperedSecret), salt, iter, len(expectedDK), hashFunc)
 
-	if len(derived) != len(expectedDK) {
-		return false, nil
-	}
-
-	// Constant-time compare
-	equal := true
-
-	for i := 0; i < len(derived); i++ {
-		if derived[i] != expectedDK[i] {
-			equal = false
-		}
-	}
-
-	_ = version // Version extracted but not yet used for parameter set lookup
-
-	return equal, nil
+	return subtle.ConstantTimeCompare(derived, expectedDK) == 1, nil
 }
 
 func parsePbkdf2Params(stored string) (string, string, int, []byte, []byte, error) {

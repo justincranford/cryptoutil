@@ -19,7 +19,6 @@ import (
 	cryptoutilAppsFrameworkServiceServer "cryptoutil/internal/apps-framework/service/server"
 	cryptoutilAppsFrameworkServiceServerApplication "cryptoutil/internal/apps-framework/service/server/application"
 	cryptoutilAppsFrameworkServiceServerListener "cryptoutil/internal/apps-framework/service/server/listener"
-	cryptoutilAppsFrameworkTestDB "cryptoutil/internal/apps-framework/service/test_help_db"
 
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -71,8 +70,6 @@ func TestBuild_SimpleErrors(t *testing.T) {
 // TestBuild_PublicRouteRegistrationError tests Build failure when route registration fails.
 func TestBuild_OperationErrors(t *testing.T) {
 	t.Parallel()
-
-	testDB := cryptoutilAppsFrameworkTestDB.NewInMemorySQLiteDB(t)
 
 	tests := []struct {
 		name             string
@@ -139,12 +136,6 @@ func TestBuild_OperationErrors(t *testing.T) {
 		{
 			name: "public server creation error",
 			configure: func(operations *serverBuilderOperations) {
-				operations.startCore = func(context.Context, *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings) (*cryptoutilAppsFrameworkServiceServerApplication.Core, error) {
-					return &cryptoutilAppsFrameworkServiceServerApplication.Core{DB: testDB}, nil
-				}
-				operations.initServicesOnCore = func(_ context.Context, core *cryptoutilAppsFrameworkServiceServerApplication.Core, _ *cryptoutilAppsFrameworkServiceConfig.ServiceFrameworkServerSettings) (*cryptoutilAppsFrameworkServiceServerApplication.CoreWithServices, error) {
-					return &cryptoutilAppsFrameworkServiceServerApplication.CoreWithServices{Core: core}, nil
-				}
 				operations.newPublicServerBase = func(*cryptoutilAppsFrameworkServiceServer.PublicServerConfig) (*cryptoutilAppsFrameworkServiceServer.PublicServerBase, error) {
 					return nil, errors.New(testInjectedBuilderOperationError)
 				}
@@ -181,7 +172,7 @@ func TestBuild_OperationErrors(t *testing.T) {
 				tc.configureBuilder(builder)
 			}
 
-			operations := defaultServerBuilderOperations()
+			operations := newLightweightServerBuilderOperations(t)
 			if tc.configure != nil {
 				tc.configure(&operations)
 			}
@@ -227,7 +218,7 @@ func TestBuild_PublicRouteRegistrationError(t *testing.T) {
 		return fmt.Errorf("intentional route registration failure")
 	})
 
-	resources, err := builder.Build()
+	resources, err := builder.buildWithOperations(newLightweightServerBuilderOperations(t))
 
 	require.Nil(t, resources)
 	require.Error(t, err)
@@ -250,7 +241,7 @@ func TestBuild_PublicTLSError(t *testing.T) {
 
 	builder := NewServerBuilder(ctx, settings)
 
-	resources, err := builder.Build()
+	resources, err := builder.buildWithOperations(newLightweightServerBuilderOperations(t))
 
 	require.Nil(t, resources)
 	require.Error(t, err)
@@ -276,7 +267,7 @@ func TestBuild_MigrationError(t *testing.T) {
 	builder := NewServerBuilder(ctx, settings)
 	builder.WithDomainMigrations(invalidMigrations, valueMigrations)
 
-	resources, err := builder.Build()
+	resources, err := builder.buildWithOperations(newLightweightServerBuilderOperations(t))
 
 	require.Nil(t, resources)
 	require.Error(t, err)
@@ -302,36 +293,34 @@ func TestBuild_Success(t *testing.T) {
 		},
 	}
 
-	// Build with domain migrations and route registration.
-	builder := NewServerBuilder(ctx, settings)
-	builder.WithDomainMigrations(domainMigrations, valueMigrations)
-
 	routeRegistered := false
 
-	builder.WithPublicRouteRegistration(func(
-		base *cryptoutilAppsFrameworkServiceServer.PublicServerBase,
-		res *ServiceResources,
-	) error {
-		routeRegistered = true
+	resources, err := Build(ctx, settings, &DomainConfig{
+		MigrationsFS:   domainMigrations,
+		MigrationsPath: valueMigrations,
+		RouteRegistration: func(
+			base *cryptoutilAppsFrameworkServiceServer.PublicServerBase,
+			res *ServiceResources,
+		) error {
+			routeRegistered = true
 
-		require.NotNil(t, base)
-		require.NotNil(t, res)
-		require.NotNil(t, res.DB)
-		require.NotNil(t, res.TelemetryService)
-		require.NotNil(t, res.JWKGenService)
-		require.NotNil(t, res.BarrierService)
-		require.NotNil(t, res.UnsealKeysService)
-		require.NotNil(t, res.SessionManager)
-		require.NotNil(t, res.UserRepository)
-		require.NotNil(t, res.RealmService)
-		require.NotNil(t, res.RealmRepository)
-		require.NotNil(t, res.ShutdownCore)
-		require.NotNil(t, res.ShutdownContainer)
-		// Note: res.Application is nil during callback - it's created after route registration.
-		return nil
+			require.NotNil(t, base)
+			require.NotNil(t, res)
+			require.NotNil(t, res.DB)
+			require.NotNil(t, res.TelemetryService)
+			require.NotNil(t, res.JWKGenService)
+			require.NotNil(t, res.BarrierService)
+			require.NotNil(t, res.UnsealKeysService)
+			require.NotNil(t, res.SessionManager)
+			require.NotNil(t, res.UserRepository)
+			require.NotNil(t, res.RealmService)
+			require.NotNil(t, res.RealmRepository)
+			require.NotNil(t, res.ShutdownCore)
+			require.NotNil(t, res.ShutdownContainer)
+			// Note: res.Application is nil during callback - it's created after route registration.
+			return nil
+		},
 	})
-
-	resources, err := builder.Build()
 
 	// Verify Build succeeded.
 	require.NoError(t, err)
@@ -416,7 +405,7 @@ func TestBuild_AutoConfig(t *testing.T) {
 			settings := getMinimalSettings()
 
 			builder := NewServerBuilder(ctx, settings)
-			resources, err := builder.Build()
+			resources, err := builder.buildWithOperations(newLightweightServerBuilderOperations(t))
 
 			require.NoError(t, err)
 			require.NotNil(t, resources)
@@ -491,7 +480,7 @@ func TestBuild_ExplicitConfigPreserved(t *testing.T) {
 			builder := NewServerBuilder(ctx, settings)
 			tt.setupFn(builder)
 
-			resources, err := builder.Build()
+			resources, err := builder.buildWithOperations(newLightweightServerBuilderOperations(t))
 
 			require.NoError(t, err)
 			require.NotNil(t, resources)

@@ -13,11 +13,16 @@ import (
 
 // Test constants for telemetry endpoint tests.
 const (
-	testHTTPEndpoint       = "http://localhost:4318"
-	testHTTPSEndpoint      = "https://localhost:4318"
-	testGRPCEndpoint       = "grpc://localhost:4317"
-	testGRPCSEndpoint      = "grpcs://localhost:4317"
-	testInvalidFTPEndpoint = "ftp://invalid:1234"
+	testHTTPEndpoint               = "http://localhost:4318"
+	testHTTPSEndpoint              = "https://localhost:4318"
+	testGRPCEndpoint               = "grpc://localhost:4317"
+	testGRPCSEndpoint              = "grpcs://localhost:4317"
+	testInvalidFTPEndpoint         = "ftp://invalid:1234"
+	testUnsupportedFTPEndpoint     = "ftp://localhost:4317"
+	testTelemetryProtocolHTTP      = "HTTP"
+	testTelemetryProtocolGRPC      = "gRPC"
+	testInvalidOTLPClientCertErr   = "failed to load OTLP client cert/key"
+	testGRPCSidecarConnectivityErr = "gRPC sidecar connectivity check failed"
 )
 
 // TestNewTelemetryService_NilContext tests that NewTelemetryService fails with nil context.

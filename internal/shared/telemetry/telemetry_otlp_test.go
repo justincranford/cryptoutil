@@ -29,9 +29,9 @@ func TestParseProtocolAndEndpoint_AllProtocols(t *testing.T) {
 		wantAddr  string
 		wantErr   bool
 	}{
-		{"HTTP", testHTTPEndpoint, true, false, false, false, testLocalhost4318, false},
+		{testTelemetryProtocolHTTP, testHTTPEndpoint, true, false, false, false, testLocalhost4318, false},
 		{testTelemetryProtocolHTTPS, testHTTPSEndpoint, false, true, false, false, testLocalhost4318, false},
-		{"gRPC", testGRPCEndpoint, false, false, true, false, testLocalhost4317, false},
+		{testTelemetryProtocolGRPC, testGRPCEndpoint, false, false, true, false, testLocalhost4317, false},
 		{testTelemetryProtocolGRPCS, testGRPCSEndpoint, false, false, false, true, testLocalhost4317, false},
 		{"Invalid", "ftp://localhost:4318", false, false, false, false, "", true},
 		{"NoProtocol", testLocalhost4318, false, false, false, false, "", true},

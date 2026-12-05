@@ -4,6 +4,7 @@ package telemetry
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -63,13 +64,108 @@ func TestCheckSidecarHealth_GRPCS(t *testing.T) {
 func TestCheckSidecarHealth_InvalidProtocol(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
-	settings := NewTestTelemetrySettings("test_sidecar_invalid")
-	settings.OTLPEndpoint = "ftp://localhost:4317"
+	tests := []struct {
+		name        string
+		endpoint    string
+		wantErrText string
+	}{
+		{
+			name:        "unsupported protocol",
+			endpoint:    testUnsupportedFTPEndpoint,
+			wantErrText: "failed to parse OTLP endpoint",
+		},
+	}
 
-	err := checkSidecarHealth(ctx, settings)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "failed to parse OTLP endpoint")
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			settings := NewTestTelemetrySettings("test_sidecar_invalid")
+			settings.OTLPEndpoint = tc.endpoint
+
+			err := checkSidecarHealth(context.Background(), settings)
+			require.ErrorContains(t, err, tc.wantErrText)
+		})
+	}
+}
+
+func TestCheckSidecarHealth_InvalidTLSMaterial(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		endpoint    string
+		wantErrText string
+	}{
+		{
+			name:        testTelemetryProtocolHTTPS,
+			endpoint:    testHTTPSEndpoint,
+			wantErrText: "failed to configure OTLP HTTPS sidecar TLS",
+		},
+		{
+			name:        testTelemetryProtocolGRPCS,
+			endpoint:    testGRPCSEndpoint,
+			wantErrText: "failed to configure OTLP gRPC sidecar TLS",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			settings := NewTestTelemetrySettings("test_sidecar_invalid_tls")
+			settings.OTLPEndpoint = tc.endpoint
+			settings.OTLPTLSCertFile = filepath.Join(t.TempDir(), "missing.pem")
+			settings.OTLPTLSKeyFile = settings.OTLPTLSCertFile
+
+			err := checkSidecarHealth(context.Background(), settings)
+			require.ErrorContains(t, err, tc.wantErrText)
+		})
+	}
+}
+
+func TestCheckSidecarHealth_ExporterErrors(t *testing.T) {
+	t.Parallel()
+
+	injectedErr := fmt.Errorf("injected sidecar exporter error")
+	tests := []struct {
+		name         string
+		endpoint     string
+		wantEndpoint string
+		protocol     otlpSidecarProtocol
+		wantErrText  string
+	}{
+		{name: testTelemetryProtocolHTTP, endpoint: testHTTPEndpoint, wantEndpoint: testLocalhost4318, protocol: otlpSidecarProtocolHTTP, wantErrText: "HTTP sidecar connectivity check failed"},
+		{name: testTelemetryProtocolHTTPS, endpoint: testHTTPSEndpoint, wantEndpoint: testLocalhost4318, protocol: otlpSidecarProtocolHTTPS, wantErrText: "HTTPS sidecar connectivity check failed"},
+		{name: testTelemetryProtocolGRPC, endpoint: testGRPCEndpoint, wantEndpoint: testLocalhost4317, protocol: otlpSidecarProtocolGRPC, wantErrText: testGRPCSidecarConnectivityErr},
+		{name: testTelemetryProtocolGRPCS, endpoint: testGRPCSEndpoint, wantEndpoint: testLocalhost4317, protocol: otlpSidecarProtocolGRPCS, wantErrText: testGRPCSidecarConnectivityErr},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			settings := NewTestTelemetrySettings("test_sidecar_exporter_error")
+			settings.OTLPEndpoint = tc.endpoint
+			called := false
+			err := checkSidecarHealthWithExporter(
+				context.Background(),
+				settings,
+				func(_ context.Context, _ *TelemetrySettings, protocol otlpSidecarProtocol, endpoint string) error {
+					called = true
+
+					require.Equal(t, tc.protocol, protocol)
+					require.Equal(t, tc.wantEndpoint, endpoint)
+
+					return injectedErr
+				},
+			)
+
+			require.True(t, called)
+			require.ErrorIs(t, err, injectedErr)
+			require.ErrorContains(t, err, tc.wantErrText)
+		})
+	}
 }
 
 // TestCheckSidecarHealthWithRetry_ContextCancellation tests retry with context cancellation.
@@ -186,6 +282,64 @@ func TestCheckSidecarHealthWithRetryUsing_ContextCancellation(t *testing.T) {
 	)
 	require.ErrorIs(t, err, context.Canceled)
 	require.Len(t, intermediateErrs, 1)
+}
+
+func TestCheckSidecarHealthWithRetryUsing_InvalidInputs(t *testing.T) {
+	t.Parallel()
+
+	settings := NewTestTelemetrySettings("test_sidecar_invalid_retry_inputs")
+	after := func(time.Duration) <-chan time.Time { return make(chan time.Time) }
+	check := func(context.Context, *TelemetrySettings) error { return nil }
+	tests := []struct {
+		name        string
+		ctx         context.Context
+		maxRetries  int
+		afterFn     func(time.Duration) <-chan time.Time
+		checkFn     func(context.Context, *TelemetrySettings) error
+		wantErrText string
+	}{
+		{
+			name:        "nil context",
+			ctx:         nil,
+			maxRetries:  0,
+			afterFn:     after,
+			checkFn:     check,
+			wantErrText: "context cannot be nil",
+		},
+		{
+			name:        "negative retry count",
+			ctx:         context.Background(),
+			maxRetries:  -1,
+			afterFn:     after,
+			checkFn:     check,
+			wantErrText: "max retries cannot be negative",
+		},
+		{
+			name:        "nil retry delay function",
+			ctx:         context.Background(),
+			maxRetries:  0,
+			checkFn:     check,
+			wantErrText: "retry after function cannot be nil",
+		},
+		{
+			name:        "nil health check function",
+			ctx:         context.Background(),
+			maxRetries:  0,
+			afterFn:     after,
+			wantErrText: "sidecar health check function cannot be nil",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			intermediateErrs, err := checkSidecarHealthWithRetryUsing(tc.ctx, settings, tc.maxRetries, time.Millisecond, tc.afterFn, tc.checkFn)
+
+			require.ErrorContains(t, err, tc.wantErrText)
+			require.Empty(t, intermediateErrs)
+		})
+	}
 }
 
 // TestTelemetryService_ExampleTracesSpans tests the example traces spans helper.
