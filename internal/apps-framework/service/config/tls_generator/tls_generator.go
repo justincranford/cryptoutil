@@ -2,6 +2,7 @@
 package tls_generator
 
 import (
+	"bytes"
 	"crypto/elliptic"
 	"crypto/tls"
 	"crypto/x509"
@@ -144,6 +145,7 @@ func generateTLSMaterialStatic(cfg *TLSGeneratedSettings) (*cryptoutilAppsFramew
 // GenerateServerCertFromCA generates a server certificate signed by the provided CA
 // and returns a TLSGeneratedSettings containing StaticCertPEM (server cert + CA chain)
 // and StaticKeyPEM (server private key). The CA material is expected to be PEM-encoded.
+// The complete CA certificate chain is preserved in the generated server chain.
 func GenerateServerCertFromCA(caCertPEM, caKeyPEM []byte, dns []string, ips []string, validityDays int) (*TLSGeneratedSettings, error) {
 	return generateServerCertFromCAWithOperations(caCertPEM, caKeyPEM, dns, ips, validityDays, defaultTLSGenerationOperations())
 }
@@ -155,16 +157,12 @@ func generateServerCertFromCAWithOperations(caCertPEM, caKeyPEM []byte, dns []st
 		return nil, fmt.Errorf("mixed mode requires CA private key PEM")
 	}
 
-	// Parse CA certificate chain (use first block as issuer).
-	block, _ := pem.Decode(caCertPEM)
-	if block == nil || block.Type != cryptoutilSharedMagic.StringPEMTypeCertificate {
-		return nil, fmt.Errorf("failed to decode CA certificate PEM")
+	caCertChain, err := parseCACertificateChain(caCertPEM)
+	if err != nil {
+		return nil, err
 	}
 
-	caCert, err := x509.ParseCertificate(block.Bytes)
-	if err != nil {
-		return nil, fmt.Errorf("failed to parse CA certificate: %w", err)
-	}
+	caCert := caCertChain[0]
 
 	// Parse CA private key using shared PEM decoder (handles RSA, EC, PKCS8 automatically).
 	caPrivateKey, err := cryptoutilSharedCryptoAsn1.PEMDecode(caKeyPEM)
@@ -194,13 +192,13 @@ func generateServerCertFromCAWithOperations(caCertPEM, caKeyPEM []byte, dns []st
 
 	duration := time.Duration(validityDays) * cryptoutilSharedMagic.HoursPerDay * time.Hour //nolint:mnd // Duration calculation (24 hours per day).
 
-	// Create CA Subject from parsed certificate.
+	// Create CA Subject from parsed certificate chain.
 	issuerSubject := &cryptoutilSharedCryptoCertificate.Subject{
 		SubjectName: caCert.Subject.CommonName,
 		IssuerName:  caCert.Issuer.CommonName,
 		IsCA:        true,
 		KeyMaterial: cryptoutilSharedCryptoCertificate.KeyMaterial{
-			CertificateChain: []*x509.Certificate{caCert},
+			CertificateChain: caCertChain,
 			PrivateKey:       caPrivateKey,
 		},
 	}
@@ -247,6 +245,31 @@ func generateServerCertFromCAWithOperations(caCertPEM, caKeyPEM []byte, dns []st
 		MixedCACertPEM: caCertPEM,
 		MixedCAKeyPEM:  caKeyPEM,
 	}, nil
+}
+
+func parseCACertificateChain(caCertPEM []byte) ([]*x509.Certificate, error) {
+	var caCertChain []*x509.Certificate
+
+	for remaining := caCertPEM; len(bytes.TrimSpace(remaining)) > 0; {
+		block, rest := pem.Decode(remaining)
+		if block == nil || block.Type != cryptoutilSharedMagic.StringPEMTypeCertificate {
+			return nil, fmt.Errorf("failed to decode CA certificate PEM")
+		}
+
+		caCert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return nil, fmt.Errorf("failed to parse CA certificate: %w", err)
+		}
+
+		caCertChain = append(caCertChain, caCert)
+		remaining = rest
+	}
+
+	if len(caCertChain) == 0 {
+		return nil, fmt.Errorf("failed to decode CA certificate PEM")
+	}
+
+	return caCertChain, nil
 }
 
 // GenerateAutoTLSGeneratedSettings creates a new CA hierarchy and a server certificate

@@ -46,6 +46,39 @@ func TestGenerateTLSMaterialMixed_MissingCAKeyPEM(t *testing.T) {
 	require.Contains(t, err.Error(), "CA private key PEM")
 }
 
+func TestGenerateServerCertFromCA_RejectsMalformedChainSuffix(t *testing.T) {
+	t.Parallel()
+
+	caCertPEM, caKeyPEM, err := GenerateTestCA()
+	require.NoError(t, err)
+
+	tests := []struct {
+		name   string
+		suffix []byte
+	}{
+		{name: "non-certificate PEM block", suffix: pem.EncodeToMemory(&pem.Block{
+			Type:  cryptoutilSharedMagic.StringPEMTypePKCS8PrivateKey,
+			Bytes: nil,
+		})},
+		{name: "trailing non-PEM data", suffix: []byte("invalid trailing data")},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			combinedCACertPEM := append(append([]byte(nil), caCertPEM...), tc.suffix...)
+			_, err := GenerateServerCertFromCA(
+				combinedCACertPEM,
+				caKeyPEM,
+				[]string{cryptoutilSharedMagic.DefaultOTLPHostnameDefault},
+				[]string{cryptoutilSharedMagic.IPv4Loopback},
+				cryptoutilSharedMagic.TLSTestEndEntityCertValidity1Year,
+			)
+			require.ErrorContains(t, err, "failed to decode CA certificate PEM")
+		})
+	}
+}
+
 // TestGenerateTLSMaterialMixed_InvalidIPAddress verifies error when IP address is invalid.
 func TestGenerateTLSMaterialMixed_InvalidIPAddress(t *testing.T) {
 	t.Parallel()
